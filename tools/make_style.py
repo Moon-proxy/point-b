@@ -37,11 +37,11 @@ SAND = "#f1e7c6"
 WATER = "#a9d2f0"
 BUILDING = "#e4dfd5"
 BUILDING_LINE = "#cfc9bc"
-BUILDING_3D = "#ebe6dd"
+BUILDING_3D = "#ece7dd"
 AERO = "#e2dfd8"
 RAIL = "#b4afa7"
 LRT = "#d24a40"
-PATH = "#c8b79e"
+PATH = "#d6cab6"
 
 TXT_ROAD = "#5d574d"
 TXT_PLACE = "#3c3a36"
@@ -234,12 +234,12 @@ def path_and_rail(group):
         add(id="bridge-path-deck", type="line", source_layer="transportation", minzoom=15,
             filter=["all", IS_LINE, g, cls("path", "pedestrian")],
             paint={"line-color": "#fbf8f2", "line-width": zexp(1.4, 15, 2, 18, 5, 20, 11)})
-    add(id=f"{group}-path", type="line", source_layer="transportation", minzoom=14.5,
+    add(id=f"{group}-path", type="line", source_layer="transportation", minzoom=15,
         filter=["all", IS_LINE, g, cls("path", "pedestrian", "track")],
         layout={"line-cap": "butt", "line-join": "round"},
         paint={"line-color": ["match", ["get", "subclass"], "cycleway", "#7fa6c9", PATH],
-               "line-width": zexp(1.4, 14.5, 0.7, 17, 1.6, 20, 4),
-               "line-dasharray": [2.5, 1.5], "line-opacity": op})
+               "line-width": zexp(1.4, 15, 0.6, 17, 1.2, 20, 3.5),
+               "line-dasharray": [3, 2], "line-opacity": op})
     add(id=f"{group}-rail", type="line", source_layer="transportation", minzoom=11,
         filter=["all", IS_LINE, g, cls("rail")],
         paint={"line-color": RAIL, "line-width": zexp(1.4, 11, 0.6, 15, 1.6, 19, 4), "line-opacity": op})
@@ -263,13 +263,20 @@ road_layers("ground")
 add(id="building", type="fill", source_layer="building", minzoom=13, maxzoom=15.3,
     paint={"fill-color": BUILDING, "fill-outline-color": BUILDING_LINE,
            "fill-opacity": zlin(13, 0.0, 13.6, 1, 15.0, 1, 15.3, 0.0)})
+# Close-up buildings come in two flavours and the app shows one of them:
+# extruded when the camera is tilted, flat when looking straight down (extrusions
+# seen from directly above splay outwards and hide the streets between towers).
+add(id="building-flat", type="fill", source_layer="building", minzoom=15,
+    layout={"visibility": "none"},
+    paint={"fill-color": BUILDING, "fill-outline-color": BUILDING_LINE,
+           "fill-opacity": zlin(15.0, 0.0, 15.3, 1)})
 add(id="building-3d", type="fill-extrusion", source_layer="building", minzoom=15,
     filter=["!=", ["get", "hide_3d"], True],
     paint={"fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 5],
-                                    0, BUILDING_3D, 40, "#e6e0d6", 150, "#dfd9ce"],
+                                    0, BUILDING_3D, 40, "#ece7de", 150, "#e6e0d6"],
            "fill-extrusion-height": zlin(15, 0, 15.6, ["coalesce", ["get", "render_height"], 5]),
            "fill-extrusion-base": zlin(15, 0, 15.6, ["coalesce", ["get", "render_min_height"], 0]),
-           "fill-extrusion-opacity": 0.92})
+           "fill-extrusion-opacity": 0.88})
 
 # bridges are drawn above buildings so elevated roads stay readable
 road_layers("bridge")
@@ -381,6 +388,8 @@ style = {
     "version": 8,
     "name": "Point B",
     "glyphs": "__GLYPHS__",
+    # soft, even light: building walls only slightly darker than the roofs
+    "light": {"anchor": "viewport", "color": "#ffffff", "intensity": 0.18},
     "sources": {
         "omt": {"type": "vector", "url": "__TILES__"},
         "pois": {"type": "geojson", "data": EMPTY},

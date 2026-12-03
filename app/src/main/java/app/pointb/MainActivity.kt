@@ -42,6 +42,8 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.OnMapReadyCallback
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.Point
@@ -92,6 +94,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingIntent: Intent? = null
     private var suppressSearch = false
     private var installing = false
+    private var flatBuildings: Boolean? = null
 
     private val searchRunnable = Runnable { runSearch(pickFirst = false) }
 
@@ -341,6 +344,8 @@ class MainActivity : AppCompatActivity() {
         m.setStyle(Style.Builder().fromJson(json), object : Style.OnStyleLoaded {
             override fun onStyleLoaded(loaded: Style) {
                 style = loaded
+                flatBuildings = null
+                applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
                 Log.i(TAG, "map ready, data " + pk.version)
                 refreshPois()
                 pendingIntent?.let { handleIntent(it) }
@@ -350,8 +355,15 @@ class MainActivity : AppCompatActivity() {
         })
         m.addOnCameraIdleListener(object : MapLibreMap.OnCameraIdleListener {
             override fun onCameraIdle() {
+                applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
                 refreshPois()
                 update3dLabel()
+            }
+        })
+        m.addOnCameraMoveListener(object : MapLibreMap.OnCameraMoveListener {
+            override fun onCameraMove() {
+                // Raise the buildings as soon as the camera starts to tilt.
+                if (flatBuildings == true && m.cameraPosition.tilt >= FLAT_TILT) applyBuildingMode(false)
             }
         })
         m.addOnMapClickListener(object : MapLibreMap.OnMapClickListener {
@@ -360,6 +372,18 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
         })
+    }
+
+    /**
+     * Buildings are extruded while the camera is tilted and flat when it looks straight
+     * down: extrusions seen from directly above splay out and cover the streets.
+     */
+    private fun applyBuildingMode(flat: Boolean) {
+        val st = style ?: return
+        if (flatBuildings == flat) return
+        flatBuildings = flat
+        st.getLayer("building-3d")?.setProperties(PropertyFactory.visibility(if (flat) Property.NONE else Property.VISIBLE))
+        st.getLayer("building-flat")?.setProperties(PropertyFactory.visibility(if (flat) Property.VISIBLE else Property.NONE))
     }
 
     private fun setSource(id: String, geojson: String) {
@@ -655,7 +679,8 @@ class MainActivity : AppCompatActivity() {
         }
         btn3d.setOnClickListener {
             val m = map ?: return@setOnClickListener
-            val flat = m.cameraPosition.tilt < 5.0
+            val flat = m.cameraPosition.tilt < FLAT_TILT
+            if (flat) applyBuildingMode(false)
             m.animateCamera(CameraUpdateFactory.tiltTo(if (flat) TILT_3D else 0.0), 500)
         }
         findViewById<View>(R.id.btnLocate).setOnClickListener { locate() }
@@ -666,7 +691,7 @@ class MainActivity : AppCompatActivity() {
     private fun update3dLabel() {
         val m = map ?: return
         // The button shows what a tap will switch to.
-        btn3d.text = if (m.cameraPosition.tilt < 5.0) "3D" else "2D"
+        btn3d.text = if (m.cameraPosition.tilt < FLAT_TILT) "3D" else "2D"
     }
 
     private fun open(intent: Intent, failText: Int) {
@@ -806,6 +831,7 @@ class MainActivity : AppCompatActivity() {
         private const val START_LAT = 51.0461
         private const val START_LON = -114.0652
         private const val TILT_3D = 50.0
+        private const val FLAT_TILT = 8.0
         private const val EMPTY_FC = "{\"type\":\"FeatureCollection\",\"features\":[]}"
     }
 }
