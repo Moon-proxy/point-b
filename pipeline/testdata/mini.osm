@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<osm version="0.6" generator="handmade">
+  <node id="1" lat="51.0450" lon="-114.0700" version="1"><tag k="amenity" v="cafe"/><tag k="name" v="Café Rosso"/><tag k="opening_hours" v="Mo-Fr 07:00-17:00"/><tag k="phone" v="+1 403 555 0100"/><tag k="addr:housenumber" v="803"/><tag k="addr:street" v="24 Avenue SE"/><tag k="level" v="0"/></node>
+  <node id="2" lat="51.0460" lon="-114.0710" version="1"><tag k="amenity" v="atm"/></node>
+  <node id="3" lat="51.0470" lon="-114.0720" version="1"><tag k="place" v="neighbourhood"/><tag k="name" v="Beltline"/></node>
+  <node id="4" lat="51.0480" lon="-114.0730" version="1"><tag k="railway" v="station"/><tag k="name" v="City Hall"/></node>
+  <node id="5" lat="51.0500" lon="-114.0800" version="1"><tag k="addr:housenumber" v="999"/><tag k="addr:street" v="Imaginary Trail NW"/></node>
+  <node id="6" lat="55.0000" lon="-110.0000" version="1"><tag k="amenity" v="cafe"/><tag k="name" v="Far Away Cafe"/></node>
+  <node id="10" lat="51.0400" lon="-114.0600" version="1"/>
+  <node id="11" lat="51.0400" lon="-114.0590" version="1"/>
+  <node id="12" lat="51.0410" lon="-114.0590" version="1"/>
+  <node id="13" lat="51.0410" lon="-114.0600" version="1"/>
+  <node id="20" lat="51.0300" lon="-114.0700" version="1"/>
+  <node id="21" lat="51.0350" lon="-114.0700" version="1"/>
+  <node id="22" lat="51.0400" lon="-114.0700" version="1"/>
+  <way id="100" version="1"><nd ref="10"/><nd ref="11"/><nd ref="12"/><nd ref="13"/><nd ref="10"/><tag k="building" v="yes"/><tag k="shop" v="supermarket"/><tag k="name" v="Safeway"/><tag k="website" v="www.safeway.ca"/></way>
+  <way id="101" version="1"><nd ref="20"/><nd ref="21"/><nd ref="22"/><tag k="highway" v="primary"/><tag k="name" v="Macleod Trail SE"/></way>
+</osm>

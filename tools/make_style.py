@@ -1,0 +1,407 @@
+#!/usr/bin/env python3
+"""Generate the map style (MapLibre style JSON) for Point B.
+
+The style targets the OpenMapTiles schema produced by Planetiler. It is written
+as code rather than by hand because roads need the same set of layers three
+times (tunnel / ground / bridge) for every road class.
+
+    python3 tools/make_style.py            # writes app/src/main/assets/style.json
+
+Placeholders replaced by the app at runtime:
+    __TILES__   -> pmtiles://file:///.../calgary.pmtiles
+    __GLYPHS__  -> asset://fonts/{fontstack}/{range}.pbf
+"""
+
+import json
+import os
+import sys
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "assets", "style.json")
+
+REG = ["NotoSans-Regular"]
+MED = ["NotoSans-Medium"]
+
+# ------------------------------------------------------------ palette -------
+LAND = "#f4f0e8"
+RESIDENTIAL = "#f1ede4"
+COMMERCIAL = "#f3eae6"
+INDUSTRIAL = "#ebe8e2"
+EDU = "#f1ebd9"
+HOSPITAL = "#f7e4e1"
+GRASS = "#d5e9c6"
+WOOD = "#c9e0b9"
+PARK = "#cfe7bf"
+PITCH = "#c6e2b4"
+CEMETERY = "#dbe5d2"
+SAND = "#f1e7c6"
+WATER = "#a9d2f0"
+BUILDING = "#e4dfd5"
+BUILDING_LINE = "#cfc9bc"
+BUILDING_3D = "#ebe6dd"
+AERO = "#e2dfd8"
+RAIL = "#b4afa7"
+LRT = "#d24a40"
+PATH = "#c8b79e"
+
+TXT_ROAD = "#5d574d"
+TXT_PLACE = "#3c3a36"
+TXT_AREA = "#7a7468"
+TXT_WATER = "#3f7cab"
+TXT_PARK = "#4d7f3c"
+TXT_HOUSE = "#8d8578"
+HALO = "#ffffff"
+
+
+def zexp(base, *stops):
+    return ["interpolate", ["exponential", base], ["zoom"], *stops]
+
+
+def zlin(*stops):
+    return ["interpolate", ["linear"], ["zoom"], *stops]
+
+
+def cls(*names):
+    if len(names) == 1:
+        return ["==", ["get", "class"], names[0]]
+    return ["match", ["get", "class"], list(names), True, False]
+
+
+def sub(*names):
+    if len(names) == 1:
+        return ["==", ["get", "subclass"], names[0]]
+    return ["match", ["get", "subclass"], list(names), True, False]
+
+
+IS_LINE = ["match", ["geometry-type"], ["LineString", "MultiLineString"], True, False]
+IS_POLY = ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], True, False]
+NOT_RAMP = ["!=", ["get", "ramp"], 1]
+IS_RAMP = ["==", ["get", "ramp"], 1]
+NAME = ["coalesce", ["get", "name:latin"], ["get", "name"]]
+
+layers = []
+
+
+def add(**layer):
+    # python-friendly keys: source_layer -> source-layer
+    out = {}
+    for k, v in layer.items():
+        out[k.replace("_", "-") if k in ("source_layer",) else k] = v
+    if "source" not in out and out.get("type") != "background":
+        out["source"] = "omt"
+    layers.append(out)
+
+
+# --------------------------------------------------------- base polygons ----
+add(id="background", type="background", paint={"background-color": LAND})
+
+add(id="landuse-residential", type="fill", source_layer="landuse", maxzoom=16,
+    filter=cls("residential", "suburb", "neighbourhood", "quarter"),
+    paint={"fill-color": RESIDENTIAL})
+add(id="landuse-commercial", type="fill", source_layer="landuse",
+    filter=cls("commercial", "retail"),
+    paint={"fill-color": COMMERCIAL})
+add(id="landuse-industrial", type="fill", source_layer="landuse",
+    filter=cls("industrial", "garages", "railway", "quarry", "dam"),
+    paint={"fill-color": INDUSTRIAL})
+add(id="landuse-edu", type="fill", source_layer="landuse",
+    filter=cls("school", "university", "college", "kindergarten", "library"),
+    paint={"fill-color": EDU})
+add(id="landuse-hospital", type="fill", source_layer="landuse",
+    filter=cls("hospital"), paint={"fill-color": HOSPITAL})
+add(id="landuse-cemetery", type="fill", source_layer="landuse",
+    filter=cls("cemetery"), paint={"fill-color": CEMETERY})
+
+add(id="landcover-grass", type="fill", source_layer="landcover",
+    filter=cls("grass", "farmland"),
+    paint={"fill-color": ["match", ["get", "subclass"],
+                          ["park", "garden", "recreation_ground", "village_green", "golf_course"], PARK,
+                          ["farmland", "farm", "orchard", "vineyard", "plant_nursery"], "#eef0dc",
+                          GRASS],
+           "fill-opacity": zlin(8, 0.6, 12, 1)})
+add(id="landcover-wood", type="fill", source_layer="landcover",
+    filter=cls("wood"), paint={"fill-color": WOOD, "fill-opacity": zlin(8, 0.6, 12, 1)})
+add(id="landcover-wetland", type="fill", source_layer="landcover",
+    filter=cls("wetland"), paint={"fill-color": "#cfe3d8"})
+add(id="landcover-sand", type="fill", source_layer="landcover",
+    filter=cls("sand"), paint={"fill-color": SAND})
+add(id="park", type="fill", source_layer="park",
+    filter=IS_POLY, paint={"fill-color": PARK, "fill-opacity": 0.55})
+add(id="landuse-pitch", type="fill", source_layer="landuse", minzoom=13,
+    filter=cls("pitch", "stadium", "playground", "track"),
+    paint={"fill-color": PITCH, "fill-outline-color": "#b3d3a0"})
+
+add(id="waterway", type="line", source_layer="waterway",
+    layout={"line-cap": "round", "line-join": "round"},
+    paint={"line-color": WATER,
+           "line-width": zexp(1.4,
+                              8, ["match", ["get", "class"], "river", 1.2, "canal", 0.6, 0.3],
+                              14, ["match", ["get", "class"], "river", 4, "canal", 2.5, 1.5],
+                              18, ["match", ["get", "class"], "river", 14, "canal", 8, 5])})
+add(id="water", type="fill", source_layer="water",
+    paint={"fill-color": WATER})
+
+add(id="aeroway-area", type="fill", source_layer="aeroway", minzoom=10,
+    filter=["all", IS_POLY, cls("aerodrome", "apron", "helipad", "heliport")],
+    paint={"fill-color": AERO, "fill-opacity": zlin(10, 0.4, 13, 0.9)})
+add(id="aeroway-taxiway", type="line", source_layer="aeroway", minzoom=11,
+    filter=["all", IS_LINE, cls("taxiway")],
+    layout={"line-cap": "round"},
+    paint={"line-color": "#cfcbc3", "line-width": zexp(1.5, 11, 0.6, 15, 6, 18, 24)})
+add(id="aeroway-runway", type="line", source_layer="aeroway", minzoom=10,
+    filter=["all", IS_LINE, cls("runway")],
+    paint={"line-color": "#c6c2ba", "line-width": zexp(1.5, 10, 1.5, 14, 14, 18, 110)})
+
+# pedestrian squares, piers, bridge decks that are mapped as areas
+add(id="road-area", type="fill", source_layer="transportation", minzoom=13,
+    filter=["all", IS_POLY, ["!=", ["get", "brunnel"], "tunnel"]],
+    paint={"fill-color": "#f9f6ef", "fill-outline-color": "#dcd6ca"})
+
+# ---------------------------------------------------------------- roads -----
+# name, filter, minzoom, fill colour, casing colour, width stops (zoom, px, ...)
+ROADS = [
+    ("service", ["all", cls("service"), ["!=", ["get", "service"], "parking_aisle"]], 14,
+     "#ffffff", "#e0dace", (14, 0.6, 16, 2.4, 18, 7, 20, 18)),
+    ("aisle", ["all", cls("service"), ["==", ["get", "service"], "parking_aisle"]], 16,
+     "#fbf9f4", "#e4dfd4", (16, 1.2, 18, 4.5, 20, 12)),
+    ("minor", cls("minor", "busway"), 12,
+     "#ffffff", "#dad4c8", (12, 0.5, 14, 2.0, 16, 6, 18, 15, 20, 36)),
+    ("tertiary", cls("tertiary"), 11,
+     "#ffffff", "#d5cfc2", (11, 0.6, 14, 3.2, 16, 8, 18, 19, 20, 42)),
+    ("secondary", cls("secondary"), 10,
+     "#fffbe6", "#d9cba2", (10, 0.7, 14, 3.8, 16, 9, 18, 21, 20, 46)),
+    ("ramp", ["all", cls("motorway", "trunk", "primary"), IS_RAMP], 11,
+     "#ffe7a3", "#dfb968", (11, 0.6, 14, 2.8, 16, 7, 18, 16, 20, 36)),
+    ("primary", ["all", cls("primary"), NOT_RAMP], 8,
+     "#ffeaa8", "#dfc07a", (8, 0.6, 12, 2.2, 14, 4.6, 16, 10.5, 18, 24, 20, 52)),
+    ("trunk", ["all", cls("trunk"), NOT_RAMP], 6,
+     "#ffd98a", "#e0aa52", (6, 0.6, 10, 1.6, 12, 2.8, 14, 5.6, 16, 12, 18, 27, 20, 58)),
+    ("motorway", ["all", cls("motorway"), NOT_RAMP], 5,
+     "#ffcd75", "#dd9c41", (5, 0.6, 10, 1.9, 12, 3.2, 14, 6.2, 16, 13, 18, 29, 20, 62)),
+]
+
+
+def casing_extra(z):
+    # casing is the fill width plus a hairline that grows a little with zoom
+    return 1.2 if z < 13 else (2.0 if z < 17 else 3.0)
+
+
+def road_layers(group):
+    """group: 'tunnel' | 'ground' | 'bridge'"""
+    if group == "tunnel":
+        g = ["==", ["get", "brunnel"], "tunnel"]
+    elif group == "bridge":
+        g = ["==", ["get", "brunnel"], "bridge"]
+    else:
+        g = ["all", ["!=", ["get", "brunnel"], "tunnel"], ["!=", ["get", "brunnel"], "bridge"]]
+
+    for name, flt, minz, fill, casing, stops in ROADS:
+        cstops = []
+        for i in range(0, len(stops), 2):
+            cstops += [stops[i], stops[i + 1] + casing_extra(stops[i])]
+        paint = {"line-color": casing, "line-width": zexp(1.4, *cstops)}
+        if group == "tunnel":
+            paint["line-dasharray"] = [0.6, 0.4]
+            paint["line-opacity"] = 0.7
+        add(id=f"{group}-{name}-casing", type="line", source_layer="transportation",
+            minzoom=max(minz, 11 if name in ("minor", "tertiary", "service", "aisle") else minz),
+            filter=["all", IS_LINE, g, flt],
+            layout={"line-cap": "butt" if group != "ground" else "round", "line-join": "round"},
+            paint=paint)
+    for name, flt, minz, fill, casing, stops in ROADS:
+        paint = {"line-color": fill, "line-width": zexp(1.4, *stops)}
+        if group == "tunnel":
+            paint["line-opacity"] = 0.55
+        add(id=f"{group}-{name}", type="line", source_layer="transportation", minzoom=minz,
+            filter=["all", IS_LINE, g, flt],
+            layout={"line-cap": "round", "line-join": "round"},
+            paint=paint)
+
+
+def path_and_rail(group):
+    if group == "tunnel":
+        g = ["==", ["get", "brunnel"], "tunnel"]
+        op = 0.45
+    elif group == "bridge":
+        g = ["==", ["get", "brunnel"], "bridge"]
+        op = 1.0
+    else:
+        g = ["all", ["!=", ["get", "brunnel"], "tunnel"], ["!=", ["get", "brunnel"], "bridge"]]
+        op = 1.0
+    if group == "bridge":
+        add(id="bridge-path-casing", type="line", source_layer="transportation", minzoom=15,
+            filter=["all", IS_LINE, g, cls("path", "pedestrian")],
+            paint={"line-color": "#d9d2c4", "line-width": zexp(1.4, 15, 3, 18, 7, 20, 14)})
+        add(id="bridge-path-deck", type="line", source_layer="transportation", minzoom=15,
+            filter=["all", IS_LINE, g, cls("path", "pedestrian")],
+            paint={"line-color": "#fbf8f2", "line-width": zexp(1.4, 15, 2, 18, 5, 20, 11)})
+    add(id=f"{group}-path", type="line", source_layer="transportation", minzoom=14.5,
+        filter=["all", IS_LINE, g, cls("path", "pedestrian", "track")],
+        layout={"line-cap": "butt", "line-join": "round"},
+        paint={"line-color": ["match", ["get", "subclass"], "cycleway", "#7fa6c9", PATH],
+               "line-width": zexp(1.4, 14.5, 0.7, 17, 1.6, 20, 4),
+               "line-dasharray": [2.5, 1.5], "line-opacity": op})
+    add(id=f"{group}-rail", type="line", source_layer="transportation", minzoom=11,
+        filter=["all", IS_LINE, g, cls("rail")],
+        paint={"line-color": RAIL, "line-width": zexp(1.4, 11, 0.6, 15, 1.6, 19, 4), "line-opacity": op})
+    add(id=f"{group}-rail-ties", type="line", source_layer="transportation", minzoom=14,
+        filter=["all", IS_LINE, g, cls("rail")],
+        paint={"line-color": RAIL, "line-width": zexp(1.4, 14, 2.5, 19, 9),
+               "line-dasharray": [0.25, 2.2], "line-opacity": op})
+    add(id=f"{group}-lrt", type="line", source_layer="transportation", minzoom=10,
+        filter=["all", IS_LINE, g, cls("transit")],
+        layout={"line-cap": "round", "line-join": "round"},
+        paint={"line-color": LRT, "line-width": zexp(1.4, 10, 1.0, 14, 2.2, 19, 5),
+               "line-opacity": 0.5 if group == "tunnel" else 0.9})
+
+
+path_and_rail("tunnel")
+road_layers("tunnel")
+path_and_rail("ground")
+road_layers("ground")
+
+# -------------------------------------------------------------- buildings ---
+add(id="building", type="fill", source_layer="building", minzoom=13, maxzoom=15.3,
+    paint={"fill-color": BUILDING, "fill-outline-color": BUILDING_LINE,
+           "fill-opacity": zlin(13, 0.0, 13.6, 1, 15.0, 1, 15.3, 0.0)})
+add(id="building-3d", type="fill-extrusion", source_layer="building", minzoom=15,
+    filter=["!=", ["get", "hide_3d"], True],
+    paint={"fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 5],
+                                    0, BUILDING_3D, 40, "#e6e0d6", 150, "#dfd9ce"],
+           "fill-extrusion-height": zlin(15, 0, 15.6, ["coalesce", ["get", "render_height"], 5]),
+           "fill-extrusion-base": zlin(15, 0, 15.6, ["coalesce", ["get", "render_min_height"], 0]),
+           "fill-extrusion-opacity": 0.92})
+
+# bridges are drawn above buildings so elevated roads stay readable
+road_layers("bridge")
+path_and_rail("bridge")
+
+# ------------------------------------------------------------------ labels --
+add(id="waterway-name", type="symbol", source_layer="waterway", minzoom=13,
+    filter=["has", "name"],
+    layout={"symbol-placement": "line", "text-field": NAME, "text-font": REG,
+            "text-size": zlin(13, 11, 18, 14), "symbol-spacing": 400, "text-letter-spacing": 0.1},
+    paint={"text-color": TXT_WATER, "text-halo-color": HALO, "text-halo-width": 1.2})
+add(id="water-name", type="symbol", source_layer="water_name", minzoom=11,
+    layout={"text-field": NAME, "text-font": REG, "text-size": zlin(11, 11, 16, 14),
+            "text-max-width": 7, "text-letter-spacing": 0.05},
+    paint={"text-color": TXT_WATER, "text-halo-color": HALO, "text-halo-width": 1.2})
+
+add(id="housenumber", type="symbol", source_layer="housenumber", minzoom=17,
+    layout={"text-field": ["get", "housenumber"], "text-font": REG,
+            "text-size": zlin(17, 10, 19, 12.5), "text-padding": 3},
+    paint={"text-color": TXT_HOUSE, "text-halo-color": "#f7f4ee", "text-halo-width": 1.2})
+
+ROAD_LABELS = [
+    ("minor", cls("minor", "service", "busway"), 15, (15, 10, 18, 13)),
+    ("mid", cls("tertiary", "secondary"), 13, (13, 10, 18, 14)),
+    ("major", cls("primary", "trunk", "motorway"), 11, (11, 10, 14, 12, 18, 15)),
+]
+for name, flt, minz, size in ROAD_LABELS:
+    add(id=f"road-name-{name}", type="symbol", source_layer="transportation_name", minzoom=minz,
+        filter=["all", flt, ["has", "name"]],
+        layout={"symbol-placement": "line", "text-field": NAME, "text-font": REG if name == "minor" else MED,
+                "text-size": zlin(*size), "symbol-spacing": 350, "text-max-angle": 30,
+                "text-letter-spacing": 0.02},
+        paint={"text-color": TXT_ROAD, "text-halo-color": HALO, "text-halo-width": 1.6})
+
+add(id="road-ref", type="symbol", source_layer="transportation_name", minzoom=9, maxzoom=14,
+    filter=["all", cls("motorway", "trunk", "primary"), ["has", "ref"], ["<=", ["coalesce", ["get", "ref_length"], 99], 4]],
+    layout={"symbol-placement": "line", "text-field": ["get", "ref"], "text-font": MED,
+            "text-size": 10.5, "symbol-spacing": 500, "text-rotation-alignment": "viewport"},
+    paint={"text-color": "#7a5a1e", "text-halo-color": "#fff6dc", "text-halo-width": 2})
+
+add(id="park-name", type="symbol", source_layer="poi", minzoom=13, maxzoom=14.5,
+    filter=["all", cls("park"), ["has", "name"], ["<=", ["coalesce", ["get", "rank"], 99], 12]],
+    layout={"text-field": NAME, "text-font": REG, "text-size": 11.5, "text-max-width": 7, "text-padding": 6},
+    paint={"text-color": TXT_PARK, "text-halo-color": HALO, "text-halo-width": 1.3})
+
+add(id="airport-name", type="symbol", source_layer="aerodrome_label", minzoom=9, maxzoom=15,
+    layout={"text-field": ["case", ["has", "iata"],
+                           ["concat", NAME, " (", ["get", "iata"], ")"], NAME],
+            "text-font": MED, "text-size": zlin(9, 10.5, 14, 13), "text-max-width": 8},
+    paint={"text-color": "#5a5f8a", "text-halo-color": HALO, "text-halo-width": 1.4})
+
+add(id="place-neighbourhood", type="symbol", source_layer="place", minzoom=12.5, maxzoom=16.5,
+    filter=cls("neighbourhood", "quarter"),
+    layout={"text-field": NAME, "text-font": REG, "text-size": zlin(12.5, 10, 16, 13),
+            "text-transform": "uppercase", "text-letter-spacing": 0.12, "text-max-width": 7, "text-padding": 8},
+    paint={"text-color": TXT_AREA, "text-halo-color": HALO, "text-halo-width": 1.4})
+add(id="place-suburb", type="symbol", source_layer="place", minzoom=10.5, maxzoom=15.5,
+    filter=cls("suburb"),
+    layout={"text-field": NAME, "text-font": MED, "text-size": zlin(10.5, 10, 15, 14),
+            "text-transform": "uppercase", "text-letter-spacing": 0.1, "text-max-width": 7, "text-padding": 6},
+    paint={"text-color": TXT_AREA, "text-halo-color": HALO, "text-halo-width": 1.5})
+add(id="place-village", type="symbol", source_layer="place", minzoom=9, maxzoom=15,
+    filter=cls("village", "hamlet"),
+    layout={"text-field": NAME, "text-font": REG, "text-size": zlin(9, 10, 14, 13), "text-max-width": 7},
+    paint={"text-color": TXT_PLACE, "text-halo-color": HALO, "text-halo-width": 1.5})
+add(id="place-town", type="symbol", source_layer="place", minzoom=6, maxzoom=14,
+    filter=cls("town"),
+    layout={"text-field": NAME, "text-font": MED, "text-size": zlin(6, 10, 12, 15), "text-max-width": 7},
+    paint={"text-color": TXT_PLACE, "text-halo-color": HALO, "text-halo-width": 1.6})
+add(id="place-city", type="symbol", source_layer="place", minzoom=3, maxzoom=12.5,
+    filter=cls("city"),
+    layout={"text-field": NAME, "text-font": MED, "text-size": zlin(4, 12, 11, 20), "text-max-width": 7},
+    paint={"text-color": TXT_PLACE, "text-halo-color": HALO, "text-halo-width": 1.8})
+
+# ------------------------------------------------- app-driven overlays ------
+EMPTY = {"type": "FeatureCollection", "features": []}
+
+add(id="me-accuracy", type="fill", source="me", filter=["==", ["get", "kind"], "accuracy"],
+    paint={"fill-color": "#1a73e8", "fill-opacity": 0.12})
+add(id="me-dot-halo", type="circle", source="me", filter=["==", ["get", "kind"], "dot"],
+    paint={"circle-radius": 10, "circle-color": "#ffffff", "circle-opacity": 0.95,
+           "circle-pitch-alignment": "map"})
+add(id="me-dot", type="circle", source="me", filter=["==", ["get", "kind"], "dot"],
+    paint={"circle-radius": 6.5, "circle-color": "#1a73e8", "circle-pitch-alignment": "map"})
+
+add(id="poi-dot", type="circle", source="pois",
+    paint={"circle-radius": zlin(13, 3.2, 16, 4.6, 19, 6.5),
+           "circle-color": ["coalesce", ["get", "color"], "#868e96"],
+           "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.4})
+add(id="poi-label", type="symbol", source="pois",
+    layout={"text-field": ["get", "name"], "text-font": MED, "text-size": zlin(13, 10.5, 17, 12.5),
+            "text-anchor": "top", "text-offset": [0, 0.55], "text-max-width": 8, "text-padding": 4,
+            "symbol-sort-key": ["-", 20, ["coalesce", ["get", "rank"], 1]]},
+    paint={"text-color": ["coalesce", ["get", "color"], "#495057"],
+           "text-halo-color": HALO, "text-halo-width": 1.5})
+
+add(id="sel-halo", type="circle", source="sel",
+    paint={"circle-radius": 15, "circle-color": "#e03131", "circle-opacity": 0.2})
+add(id="sel-dot", type="circle", source="sel",
+    paint={"circle-radius": 8, "circle-color": "#e03131",
+           "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5})
+add(id="sel-label", type="symbol", source="sel",
+    layout={"text-field": ["get", "name"], "text-font": MED, "text-size": 13.5, "text-anchor": "top",
+            "text-offset": [0, 0.9], "text-max-width": 9, "text-allow-overlap": True,
+            "text-ignore-placement": True},
+    paint={"text-color": "#c92a2a", "text-halo-color": HALO, "text-halo-width": 2})
+
+style = {
+    "version": 8,
+    "name": "Point B",
+    "glyphs": "__GLYPHS__",
+    "sources": {
+        "omt": {"type": "vector", "url": "__TILES__"},
+        "pois": {"type": "geojson", "data": EMPTY},
+        "sel": {"type": "geojson", "data": EMPTY},
+        "me": {"type": "geojson", "data": EMPTY},
+    },
+    "layers": layers,
+}
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else OUT
+    ids = [l["id"] for l in layers]
+    dup = {i for i in ids if ids.count(i) > 1}
+    if dup:
+        sys.exit(f"duplicate layer ids: {dup}")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(style, fh, ensure_ascii=False, separators=(",", ":"))
+    print(f"{out}: {len(layers)} layers, {os.path.getsize(out)} bytes")
+
+
+if __name__ == "__main__":
+    main()

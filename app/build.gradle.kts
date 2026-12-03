@@ -1,0 +1,81 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// Every CI run gets its own version: 0.1.<run number>.
+val ciRun = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt()
+
+// ABI list can be overridden for the emulator smoke test: -PpointbAbis=x86_64
+val abis = ((project.findProperty("pointbAbis") as String?) ?: "arm64-v8a").split(",")
+
+// Signing: a private keystore from CI secrets when present, otherwise the
+// development keystore that lives in the repository (see ci/README.md).
+fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotEmpty() }
+val ksPath: String = env("POINTB_KEYSTORE") ?: rootProject.file("ci/pointb-dev.p12").path
+val ksPass: String = env("POINTB_KEYSTORE_PASSWORD") ?: "pointb-dev"
+val ksAlias: String = env("POINTB_KEY_ALIAS") ?: "pointb"
+
+android {
+    namespace = "app.pointb"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "app.pointb"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 1000 + ciRun
+        versionName = "0.1.$ciRun"
+        ndk { abiFilters += abis }
+    }
+
+    signingConfigs {
+        create("pointb") {
+            storeFile = file(ksPath)
+            storeType = "pkcs12"
+            storePassword = ksPass
+            keyAlias = ksAlias
+            keyPassword = ksPass
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("pointb")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("pointb")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation("org.maplibre.gl:android-sdk-opengl:13.5.0")
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+}

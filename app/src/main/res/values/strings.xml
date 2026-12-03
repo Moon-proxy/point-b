@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Точка Б</string>
+    <string name="search_hint">Адрес, место или категория</string>
+    <string name="nothing_found">Ничего не найдено</string>
+    <string name="call">Позвонить</string>
+    <string name="site">Сайт</string>
+    <string name="close">Закрыть</string>
+    <string name="clear">Очистить</string>
+    <string name="my_location">Моё местоположение</string>
+    <string name="retry">Повторить</string>
+    <string name="setup_title">Карта Калгари</string>
+    <string name="setup_checking">Проверяю данные карты…</string>
+    <string name="setup_downloading">Загрузка карты: %1$s из %2$s МБ</string>
+    <string name="setup_unpacking">Распаковка…</string>
+    <string name="setup_hint">Скачивается один раз, дальше карта работает без интернета.</string>
+    <string name="setup_failed">Не удалось загрузить карту</string>
+    <string name="update_available">Вышло обновление карты</string>
+    <string name="update_action">Обновить</string>
+    <string name="location_denied">Нет доступа к геолокации</string>
+    <string name="location_wait">Определяю местоположение…</string>
+    <string name="location_off">Геолокация на телефоне выключена</string>
+    <string name="attribution_short">© OpenStreetMap · OpenMapTiles · City of Calgary · Overture</string>
+    <string name="about_title">О карте</string>
+    <string name="about_text">Точка Б %1$s\nДанные карты: %2$s\nМест: %3$s · адресов: %4$s\n\nКарта: © участники OpenStreetMap (ODbL), схема © OpenMapTiles.\nАдреса и реестр лицензий: содержит информацию по лицензии Open Government Licence – City of Calgary.\nОрганизации: Overture Maps Foundation (CDLA Permissive 2.0, Apache 2.0).\nШрифт: Noto Sans (SIL OFL).</string>
+    <string name="ok">Понятно</string>
+    <string name="kind_address">Адрес</string>
+    <string name="hours_prefix">Часы: %1$s</string>
+    <string name="no_dialer">Нет приложения для звонков</string>
+    <string name="no_browser">Нет браузера</string>
+</resources>

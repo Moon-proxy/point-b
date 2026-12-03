@@ -1,0 +1,4 @@
+{"type":"Feature","geometry":{"type":"Point","coordinates":[-114.07002,51.04502]},"properties":{"id":"a","names":{"primary":"Cafe Rosso"},"basic_category":"coffee_shop","confidence":0.93,"websites":["http://rossocoffeeroasters.com"],"phones":["+14035550100"],"addresses":[{"freeform":"803 24 Ave SE"}]}}
+{"type":"Feature","geometry":{"type":"Point","coordinates":[-114.0605,51.0406]},"properties":{"id":"b","names":{"primary":"Shoppers Drug Mart"},"categories":{"primary":"pharmacy"},"confidence":0.8,"brand":{"names":{"primary":"Shoppers"}}}}
+{"type":"Feature","geometry":{"type":"Point","coordinates":[-114.06,51.04]},"properties":{"id":"c","names":{"primary":"Ghost Place"},"basic_category":"restaurant","confidence":0.2}}
+{"type":"Feature","geometry":{"type":"Point","coordinates":[-114.06,51.041]},"properties":{"id":"d","names":{"primary":"Shut Diner"},"basic_category":"restaurant","confidence":0.9,"operating_status":"permanently_closed"}}
