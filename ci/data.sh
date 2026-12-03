@@ -48,38 +48,11 @@ ls -la "$WORK/calgary.osm.pbf"
 rm -f "$WORK/alberta.osm.pbf"
 
 step "City of Calgary open data"
-# Dataset ids are looked up by name so a re-published dataset does not break the build;
-# the known ids are the fallback.
-socrata_id() {  # $1 = search text, $2 = exact name (lower case), $3 = fallback id
-  local json
-  json="$(curl -fsS --max-time 60 -G "https://data.calgary.ca/api/catalog/v1" \
-      --data-urlencode "q=$1" --data-urlencode "only=datasets" --data-urlencode "limit=20" 2>/dev/null || true)"
-  printf '%s' "$json" | python3 -c '
-import json, sys
-want, fallback = sys.argv[1], sys.argv[2]
-try:
-    res = json.load(sys.stdin).get("results", [])
-except Exception:
-    res = []
-for r in res:
-    rs = r.get("resource") or {}
-    if (rs.get("name") or "").strip().lower() == want and rs.get("id"):
-        print(rs["id"]); break
-else:
-    print(fallback)
-' "$2" "$3"
-}
-fetch_csv() {  # $1 = dataset id, $2 = output file
-  curl -fL --retry 3 --retry-delay 10 -sS --max-time 1200 -o "$2" \
-    "https://data.calgary.ca/api/views/$1/rows.csv?accessType=DOWNLOAD" \
-    && { echo "  $1 -> $(wc -l < "$2") lines, $(du -h "$2" | cut -f1)"; head -1 "$2" | cut -c1-300; } \
-    || { echo "WARNING: dataset $1 could not be downloaded"; rm -f "$2"; }
-}
-ADDR_ID="$(socrata_id "Parcel Address" "parcel address" "9zvu-p8uz")"
-LIC_ID="$(socrata_id "Calgary Business Licences" "calgary business licences" "vdjc-pybd")"
-echo "parcel address dataset: $ADDR_ID; business licences dataset: $LIC_ID"
-fetch_csv "$ADDR_ID" "$WORK/addresses.csv"
-fetch_csv "$LIC_ID" "$WORK/licences.csv"
+# Optional sources: the pack is still built when the portal is unreachable.
+python3 pipeline/fetch_socrata.py --domain data.calgary.ca --name "Parcel Address" \
+  --fallback-id 9zvu-p8uz --out "$WORK/addresses.csv" || true
+python3 pipeline/fetch_socrata.py --domain data.calgary.ca --name "Calgary Business Licences" \
+  --fallback-id vdjc-pybd --out "$WORK/licences.csv" || true
 
 step "Overture Maps places"
 timeout 1500 overturemaps download --bbox="$BBOX" -f geojsonseq --type=place -o "$WORK/overture.geojsonseq" \
