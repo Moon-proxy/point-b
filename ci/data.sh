@@ -25,9 +25,22 @@ python3 pipeline/build_search.py --pbf pipeline/testdata/mini.osm \
   --overture pipeline/testdata/overture.geojsonseq --bbox="$BBOX" \
   --out "$WORK/selftest.db" --min-places 5
 
-step "OpenStreetMap extract (Alberta) from Geofabrik"
-curl -fL --retry 4 --retry-delay 10 -sS -o "$WORK/alberta.osm.pbf" \
-  https://download.geofabrik.de/north-america/canada/alberta-latest.osm.pbf
+step "OpenStreetMap extract (Alberta)"
+# Geofabrik first; the OSM France mirror as a fallback (cloud runners are sometimes refused).
+OSM_URLS=(
+  "https://download.geofabrik.de/north-america/canada/alberta-latest.osm.pbf"
+  "https://download.openstreetmap.fr/extracts/north-america/canada/alberta-latest.osm.pbf"
+)
+got=0
+for url in "${OSM_URLS[@]}"; do
+  echo "trying $url"
+  if curl -fL --retry 4 --retry-delay 15 --retry-all-errors --connect-timeout 30 -sS \
+       -o "$WORK/alberta.osm.pbf" "$url"; then
+    if [ "$(stat -c %s "$WORK/alberta.osm.pbf")" -gt 50000000 ]; then got=1; break; fi
+    echo "  file is too small, trying the next mirror"
+  fi
+done
+if [ "$got" != "1" ]; then echo "ERROR: could not download an OpenStreetMap extract"; exit 1; fi
 ls -la "$WORK/alberta.osm.pbf"
 osmium extract --bbox "$BBOX" --strategy smart --overwrite \
   -o "$WORK/calgary.osm.pbf" "$WORK/alberta.osm.pbf"
