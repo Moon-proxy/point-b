@@ -1,0 +1,832 @@
+--------- beginning of main
+12-04 19:25:58.671  6691  6691 I app.pointb: Late-enabling -Xcheck:jni
+12-04 19:25:58.695  6691  6691 I app.pointb: Using CollectorTypeCC GC.
+12-04 19:25:58.695  6691  6691 W app.pointb: Unexpected CPU variant for x86: x86_64.
+12-04 19:25:58.695  6691  6691 W app.pointb: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-04 19:25:59.080  6691  6691 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10192; state: ENABLED
+12-04 19:25:59.081  6691  6691 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10192; state: ENABLED
+12-04 19:25:59.105  6691  6691 W ziparchive: Unable to open '/data/app/~~18f--zq4EMpZ-mq0rayi8A==/app.pointb-ozU1OvhPGw5DOvptPR-h1Q==/base.dm': No such file or directory
+12-04 19:25:59.105  6691  6691 W ziparchive: Unable to open '/data/app/~~18f--zq4EMpZ-mq0rayi8A==/app.pointb-ozU1OvhPGw5DOvptPR-h1Q==/base.dm': No such file or directory
+12-04 19:25:59.616  6691  6691 D nativeloader: Configuring clns-6 for other apk /data/app/~~18f--zq4EMpZ-mq0rayi8A==/app.pointb-ozU1OvhPGw5DOvptPR-h1Q==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~18f--zq4EMpZ-mq0rayi8A==/app.pointb-ozU1OvhPGw5DOvptPR-h1Q==/lib/x86_64:/data/app/~~18f--zq4EMpZ-mq0rayi8A==/app.pointb-ozU1OvhPGw5DOvptPR-h1Q==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.pointb
+12-04 19:25:59.641  6691  6691 V GraphicsEnvironment: Currently set values for:
+12-04 19:25:59.641  6691  6691 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-04 19:25:59.641  6691  6691 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-04 19:25:59.642  6691  6691 V GraphicsEnvironment: ANGLE GameManagerService for app.pointb: false
+12-04 19:25:59.642  6691  6691 V GraphicsEnvironment: app.pointb is not listed in per-application setting
+12-04 19:25:59.642  6691  6691 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-04 19:25:59.706  6691  6741 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-04 19:25:59.707  6691  6741 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-04 19:25:59.709  6691  6741 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-04 19:25:59.732  6691  6691 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-04 19:25:59.756  6691  6691 W app.pointb: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (unsupported, reflection, allowed)
+12-04 19:25:59.761  6691  6691 W app.pointb: Accessing hidden field Landroid/graphics/Typeface;->sSystemFontMap:Ljava/util/Map; (unsupported, reflection, allowed)
+12-04 19:25:59.767  6691  6691 D CompatibilityChangeReporter: Compat change id reported: 210923482; UID 10192; state: ENABLED
+12-04 19:25:59.800  6691  6691 D CompatibilityChangeReporter: Compat change id reported: 171228096; UID 10192; state: ENABLED
+12-04 19:25:59.911  6691  6691 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-04 19:25:59.911  6691  6691 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-04 19:25:59.914  6691  6691 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10192; state: DISABLED
+12-04 19:25:59.915  6691  6691 W OpenGLRenderer: Unknown dataspace 0
+12-04 19:25:59.959  6691  6753 D TrafficStats: tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-04 19:26:00.080  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741824
+12-04 19:26:00.135  6691  6739 W OpenGLRenderer: Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-04 19:26:00.135  6691  6739 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-04 19:26:00.136  6691  6749 I Mbgl-EGLConfigChooser: In emulator: false
+12-04 19:26:00.207  6691  6749 I Gralloc4: mapper 4.x is not supported
+12-04 19:26:00.216  6691  6739 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-04 19:26:00.407  6691  6753 D TrafficStats: tagSocket(142) with statsTag=0xffffffff, statsUid=-1
+12-04 19:26:00.506  6691  6691 V Mbgl-ConnectivityReceiver: connected - true
+12-04 19:26:00.506  6691  6691 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-04 19:26:00.664  6691  6706 I OpenGLRenderer: Davey! duration=833ms; Flags=1, FrameTimelineVsyncId=4916, IntendedVsync=211296440824, Vsync=211546440814, InputEventId=0, HandleInputStart=211549444463, AnimationStart=211549448709, PerformTraversalsStart=211549564371, DrawStart=211844213835, FrameDeadline=211313107490, FrameInterval=211549251756, FrameStartTime=16666666, SyncQueued=211853992164, SyncStart=211854967510, IssueDrawCommandsStart=211856175727, SwapBuffers=212056370619, FrameCompleted=212131315149, DequeueBufferDuration=66114602, QueueBufferDuration=490410, GpuCompleted=212131315149, SwapBuffersCompleted=212130976681, DisplayPresentTime=0, CommandSubmissionCompleted=212056370619, 
+12-04 19:26:00.680  6691  6766 I Mbgl    : {RenderThread 57}[General]: GPU Identifier: Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-04 19:26:00.819  6691  6706 I OpenGLRenderer: Davey! duration=830ms; Flags=0, FrameTimelineVsyncId=4948, IntendedVsync=211596440812, Vsync=212129774124, InputEventId=0, HandleInputStart=212133181300, AnimationStart=212133183383, PerformTraversalsStart=212133465472, DrawStart=212133696185, FrameDeadline=212163107456, FrameInterval=212133013881, FrameStartTime=16666666, SyncQueued=212134209279, SyncStart=212136996184, IssueDrawCommandsStart=212137966146, SwapBuffers=212291565550, FrameCompleted=212430040360, DequeueBufferDuration=122691996, QueueBufferDuration=215200, GpuCompleted=212430040360, SwapBuffersCompleted=212429172354, DisplayPresentTime=0, CommandSubmissionCompleted=212291565550, 
+12-04 19:26:01.822  6691  6739 D EGL_emulation: app_time_stats: avg=221.97ms min=54.04ms max=525.82ms count=5
+12-04 19:26:03.077  6691  6739 D EGL_emulation: app_time_stats: avg=202.86ms min=41.65ms max=313.55ms count=6
+12-04 19:26:04.293  6691  6739 D EGL_emulation: app_time_stats: avg=303.84ms min=298.52ms max=317.90ms count=4
+12-04 19:26:05.223  6691  6778 D ProfileInstaller: Installing profile for app.pointb
+12-04 19:26:05.528  6691  6739 D EGL_emulation: app_time_stats: avg=308.83ms min=298.33ms max=319.66ms count=4
+12-04 19:26:06.693  6691  6739 D EGL_emulation: app_time_stats: avg=290.47ms min=267.73ms max=317.03ms count=4
+12-04 19:26:07.926  6691  6739 D EGL_emulation: app_time_stats: avg=308.11ms min=298.28ms max=317.84ms count=4
+12-04 19:26:09.159  6691  6739 D EGL_emulation: app_time_stats: avg=308.24ms min=246.91ms max=374.07ms count=4
+12-04 19:26:10.408  6691  6739 D EGL_emulation: app_time_stats: avg=312.07ms min=295.89ms max=318.71ms count=4
+12-04 19:26:11.459  6691  6739 D EGL_emulation: app_time_stats: avg=350.08ms min=168.57ms max=583.42ms count=3
+12-04 19:26:12.693  6691  6739 D EGL_emulation: app_time_stats: avg=308.50ms min=299.68ms max=334.49ms count=4
+12-04 19:26:13.941  6691  6739 D EGL_emulation: app_time_stats: avg=311.99ms min=300.65ms max=317.75ms count=4
+12-04 19:26:15.194  6691  6739 D EGL_emulation: app_time_stats: avg=313.25ms min=300.09ms max=334.84ms count=4
+12-04 19:26:15.909  6691  6691 I PointB  : enforcement cameras in the data pack: 58
+12-04 19:26:16.112  6691  6691 I PointB  : map ready, data 2026-12-04.15, light
+12-04 19:26:16.120  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741825
+12-04 19:26:16.121  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741826
+12-04 19:26:16.122  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741827
+12-04 19:26:16.123  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741828
+12-04 19:26:16.129  6691  6749 D EGL_emulation: app_time_stats: avg=3955.75ms min=17.07ms max=15325.72ms count=4
+12-04 19:26:16.335  6691  6739 D EGL_emulation: app_time_stats: avg=379.97ms min=161.61ms max=533.26ms count=3
+12-04 19:26:16.598  6691  6799 D TrafficStats: tagSocket(165) with statsTag=0xffffffff, statsUid=-1
+12-04 19:26:16.916  6691  6702 I app.pointb: Background young concurrent copying GC freed 53847(1886KB) AllocSpace objects, 64(2216KB) LOS objects, 38% free, 5678KB/9296KB, paused 27us,10us total 217.422ms
+12-04 19:26:17.335  6691  6749 D EGL_emulation: app_time_stats: avg=401.77ms min=186.73ms max=600.82ms count=3
+12-04 19:26:18.500  6691  6749 D EGL_emulation: app_time_stats: avg=266.08ms min=113.85ms max=353.37ms count=4
+12-04 19:26:24.030  6691  6691 I PointB  : traffic: 1 incidents, 221 cameras
+12-04 19:26:24.064  6691  6749 D EGL_emulation: app_time_stats: avg=2781.98ms min=344.95ms max=5219.00ms count=2
+12-04 19:26:25.081  6691  6749 D EGL_emulation: app_time_stats: avg=339.07ms min=321.99ms max=348.34ms count=3
+12-04 19:26:25.448  6691  6691 I PointB  : diag: labels placed=72, dots=249, icons=64, zoom=16.0
+12-04 19:26:35.475  6691  6739 D EGL_emulation: app_time_stats: avg=4759.92ms min=57.92ms max=18550.71ms count=4
+12-04 19:26:35.620  6691  6749 D EGL_emulation: app_time_stats: avg=5269.41ms min=338.42ms max=10200.41ms count=2
+12-04 19:26:36.498  6691  6739 D EGL_emulation: app_time_stats: avg=321.30ms min=64.41ms max=775.88ms count=3
+12-04 19:26:36.827  6691  6749 D EGL_emulation: app_time_stats: avg=603.39ms min=398.99ms max=807.78ms count=2
+12-04 19:26:45.843  6691  6739 D EGL_emulation: app_time_stats: avg=9311.74ms min=9311.74ms max=9311.74ms count=1
+12-04 19:26:45.886  6691  6749 D EGL_emulation: app_time_stats: avg=2264.60ms min=241.22ms max=8270.69ms count=4
+12-04 19:26:46.975  6691  6749 D EGL_emulation: app_time_stats: avg=216.21ms min=177.29ms max=258.14ms count=5
+12-04 19:26:51.290  6691  6739 D EGL_emulation: app_time_stats: avg=5446.12ms min=5446.12ms max=5446.12ms count=1
+12-04 19:26:56.230  6691  6749 D EGL_emulation: app_time_stats: avg=3084.73ms min=217.85ms max=8812.18ms count=3
+12-04 19:26:56.277  6691  6739 D EGL_emulation: app_time_stats: avg=4987.58ms min=4987.58ms max=4987.58ms count=1
+12-04 19:26:56.697  6691  6691 I PointB  : house numbers on the screen: 124
+12-04 19:26:57.430  6691  6749 D EGL_emulation: app_time_stats: avg=239.92ms min=162.35ms max=332.58ms count=5
+12-04 19:27:08.556  6691  6739 D EGL_emulation: app_time_stats: avg=12273.72ms min=12273.72ms max=12273.72ms count=1
+12-04 19:27:08.603  6691  6691 I PointB  : house numbers on the screen: 71
+12-04 19:27:08.709  6691  6749 D EGL_emulation: app_time_stats: avg=3759.55ms min=314.90ms max=10637.94ms count=3
+12-04 19:27:20.861  6691  6739 D EGL_emulation: app_time_stats: avg=12300.18ms min=12300.18ms max=12300.18ms count=1
+12-04 19:27:27.157  6691  6739 D EGL_emulation: app_time_stats: avg=1548.57ms min=34.08ms max=5993.10ms count=4
+12-04 19:27:33.643  6691  6739 D EGL_emulation: app_time_stats: avg=2148.83ms min=30.53ms max=6274.80ms count=3
+12-04 19:27:39.941  6691  6739 D EGL_emulation: app_time_stats: avg=2099.45ms min=47.68ms max=6102.85ms count=3
+12-04 19:27:40.089  6691  6691 I ImeTracker: app.pointb:7c167e35: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-04 19:27:40.233  6691  6691 I PointB  : building of 'Calgary Tower': 6 organisations
+12-04 19:27:40.503  6691  6691 I PointB  : entrance shown: 1 doors, bearing 142.8
+12-04 19:27:40.926  6691  6749 D EGL_emulation: app_time_stats: avg=5369.49ms min=141.47ms max=31422.76ms count=6
+12-04 19:27:41.456  6691  6739 D EGL_emulation: app_time_stats: avg=208.27ms min=46.13ms max=566.22ms count=6
+12-04 19:27:41.516  6691  6691 I PointB  : house numbers on the screen: 9
+12-04 19:27:42.091  6691  6749 D EGL_emulation: app_time_stats: avg=227.92ms min=25.08ms max=411.02ms count=5
+12-04 19:27:43.120  6691  6749 D EGL_emulation: app_time_stats: avg=205.84ms min=194.71ms max=209.65ms count=5
+12-04 19:27:44.143  6691  6749 D EGL_emulation: app_time_stats: avg=204.23ms min=199.51ms max=210.46ms count=5
+12-04 19:27:45.178  6691  6749 D EGL_emulation: app_time_stats: avg=207.02ms min=204.52ms max=209.14ms count=5
+12-04 19:27:46.215  6691  6749 D EGL_emulation: app_time_stats: avg=207.35ms min=195.46ms max=225.46ms count=5
+12-04 19:27:47.248  6691  6749 D EGL_emulation: app_time_stats: avg=206.44ms min=193.91ms max=219.07ms count=5
+12-04 19:27:48.258  6691  6749 D EGL_emulation: app_time_stats: avg=202.05ms min=195.27ms max=207.97ms count=5
+12-04 19:27:49.262  6691  6749 D EGL_emulation: app_time_stats: avg=200.71ms min=195.35ms max=207.13ms count=5
+12-04 19:27:50.289  6691  6749 D EGL_emulation: app_time_stats: avg=205.23ms min=200.79ms max=216.74ms count=5
+12-04 19:27:51.495  6691  6749 D EGL_emulation: app_time_stats: avg=200.71ms min=192.98ms max=211.89ms count=6
+12-04 19:27:52.616  6691  6749 D EGL_emulation: app_time_stats: avg=224.21ms min=196.98ms max=282.54ms count=5
+12-04 19:27:52.966  6691  6739 D EGL_emulation: app_time_stats: avg=11510.52ms min=11510.52ms max=11510.52ms count=1
+12-04 19:27:53.748  6691  6749 D EGL_emulation: app_time_stats: avg=377.27ms min=216.12ms max=669.41ms count=3
+12-04 19:27:54.760  6691  6749 D EGL_emulation: app_time_stats: avg=202.30ms min=198.38ms max=208.45ms count=5
+12-04 19:27:55.785  6691  6749 D EGL_emulation: app_time_stats: avg=204.87ms min=201.80ms max=213.31ms count=5
+12-04 19:27:56.802  6691  6749 D EGL_emulation: app_time_stats: avg=203.37ms min=194.35ms max=209.12ms count=5
+12-04 19:27:57.821  6691  6749 D EGL_emulation: app_time_stats: avg=203.76ms min=194.12ms max=221.75ms count=5
+12-04 19:27:58.831  6691  6749 D EGL_emulation: app_time_stats: avg=201.99ms min=192.64ms max=208.01ms count=5
+12-04 19:27:59.835  6691  6739 D EGL_emulation: app_time_stats: avg=2270.54ms min=136.86ms max=6517.07ms count=3
+12-04 19:27:59.914  6691  6691 I ImeTracker: app.pointb:c6d176d7: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-04 19:28:00.369  6691  6691 I PointB  : building of '6455 Macleod Trail SW': 361 organisations
+12-04 19:28:00.770  6691  6749 D EGL_emulation: app_time_stats: avg=387.64ms min=211.95ms max=1034.71ms count=5
+12-04 19:28:01.007  6691  6739 D EGL_emulation: app_time_stats: avg=197.00ms min=40.08ms max=441.60ms count=5
+12-04 19:28:01.013  6691  6691 I PointB  : house numbers on the screen: 1
+12-04 19:28:01.837  6691  6749 D EGL_emulation: app_time_stats: avg=177.83ms min=133.98ms max=253.73ms count=6
+12-04 19:28:10.083  6691  6691 I ImeTracker: app.pointb:5be88ba3: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-04 19:28:10.092  6691  6739 D EGL_emulation: app_time_stats: avg=9081.63ms min=9081.63ms max=9081.63ms count=1
+12-04 19:28:10.099  6691  6691 I PointB  : category fuel: 0 places
+12-04 19:28:10.256  6691  6691 I PointB  : category fuel: 0 places
+12-04 19:28:10.469  6691  6749 D EGL_emulation: app_time_stats: avg=4289.60ms min=65.31ms max=8513.89ms count=2
+12-04 19:28:11.594  6691  6749 D EGL_emulation: app_time_stats: avg=224.99ms min=206.00ms max=268.95ms count=5
+12-04 19:28:18.416  6691  6739 D EGL_emulation: app_time_stats: avg=2751.30ms min=89.15ms max=8042.08ms count=3
+12-04 19:28:18.667  6691  6749 D EGL_emulation: app_time_stats: avg=7072.44ms min=7072.44ms max=7072.44ms count=1
+12-04 19:28:21.440  6691  6739 D EGL_emulation: app_time_stats: avg=3023.61ms min=3023.61ms max=3023.61ms count=1
+12-04 19:28:21.698  6691  6691 I PointB  : house numbers on the screen: 44
+12-04 19:28:21.720  6691  6691 I PointB  : building of 'Center Street': 14 organisations
+12-04 19:28:21.983  6691  6691 I PointB  : entrance shown: 1 doors, bearing 3.4
+12-04 19:28:22.559  6691  6749 D EGL_emulation: app_time_stats: avg=1946.09ms min=200.91ms max=3691.26ms count=2
+12-04 19:28:22.906  6691  6739 D EGL_emulation: app_time_stats: avg=136.40ms min=41.48ms max=454.50ms count=7
+12-04 19:28:22.927  6691  6691 I PointB  : house numbers on the screen: 10
+12-04 19:28:23.681  6691  6749 D EGL_emulation: app_time_stats: avg=187.01ms min=155.51ms max=259.00ms count=6
+12-04 19:28:24.840  6691  6749 D EGL_emulation: app_time_stats: avg=165.51ms min=157.40ms max=173.82ms count=7
+12-04 19:28:25.848  6691  6749 D EGL_emulation: app_time_stats: avg=167.97ms min=161.19ms max=172.37ms count=6
+12-04 19:28:26.865  6691  6749 D EGL_emulation: app_time_stats: avg=169.42ms min=163.21ms max=171.78ms count=6
+12-04 19:28:27.881  6691  6749 D EGL_emulation: app_time_stats: avg=169.20ms min=161.91ms max=180.98ms count=6
+12-04 19:28:28.892  6691  6749 D EGL_emulation: app_time_stats: avg=168.58ms min=158.97ms max=183.40ms count=6
+12-04 19:28:29.897  6691  6749 D EGL_emulation: app_time_stats: avg=167.44ms min=159.08ms max=174.15ms count=6
+12-04 19:28:31.032  6691  6749 D EGL_emulation: app_time_stats: avg=189.15ms min=156.96ms max=262.74ms count=6
+12-04 19:28:32.059  6691  6749 D EGL_emulation: app_time_stats: avg=171.11ms min=157.30ms max=184.92ms count=6
+12-04 19:28:33.175  6691  6739 D EGL_emulation: app_time_stats: avg=10268.74ms min=10268.74ms max=10268.74ms count=1
+12-04 19:28:33.679  6691  6749 D EGL_emulation: app_time_stats: avg=269.96ms min=162.64ms max=687.44ms count=6
+12-04 19:28:33.740  6691  6691 I PointB  : house numbers on the screen: 0
+12-04 19:28:33.783  6691  6691 I PointB  : building of 'Rockyview General Hospital': 17 organisations
+12-04 19:28:34.258  6691  6691 I PointB  : entrance shown: 5 doors, bearing 314.0
+12-04 19:28:34.445  6691  6739 D EGL_emulation: app_time_stats: avg=220.60ms min=134.13ms max=406.74ms count=5
+12-04 19:28:34.836  6691  6749 D EGL_emulation: app_time_stats: avg=578.00ms min=562.33ms max=593.67ms count=2
+12-04 19:28:35.189  6691  6691 I PointB  : house numbers on the screen: 0
+12-04 19:28:36.037  6691  6749 D EGL_emulation: app_time_stats: avg=171.75ms min=80.42ms max=408.23ms count=6
+12-04 19:28:37.208  6691  6749 D EGL_emulation: app_time_stats: avg=195.04ms min=171.95ms max=272.49ms count=6
+12-04 19:28:38.253  6691  6749 D EGL_emulation: app_time_stats: avg=174.24ms min=170.71ms max=179.63ms count=6
+12-04 19:28:39.259  6691  6749 D EGL_emulation: app_time_stats: avg=167.63ms min=83.17ms max=217.53ms count=6
+12-04 19:28:40.408  6691  6749 D EGL_emulation: app_time_stats: avg=191.30ms min=173.57ms max=260.53ms count=6
+12-04 19:28:41.525  6691  6749 D EGL_emulation: app_time_stats: avg=186.16ms min=172.82ms max=194.74ms count=6
+12-04 19:28:42.683  6691  6749 D EGL_emulation: app_time_stats: avg=192.97ms min=138.76ms max=256.85ms count=6
+12-04 19:28:43.359  6691  6739 D EGL_emulation: app_time_stats: avg=2965.17ms min=150.33ms max=8169.07ms count=3
+12-04 19:28:43.744  6691  6691 I PointB  : house numbers on the screen: 107
+12-04 19:28:43.766  6691  6691 I PointB  : building of 'Center Street': 14 organisations
+12-04 19:28:43.984  6691  6691 I PointB  : entrance shown: 1 doors, bearing 3.4
+12-04 19:28:44.329  6691  6749 D EGL_emulation: app_time_stats: avg=411.52ms min=182.23ms max=1049.03ms count=4
+12-04 19:28:45.053  6691  6691 I PointB  : house numbers on the screen: 31
+12-04 19:28:45.147  6691  6739 D EGL_emulation: app_time_stats: avg=226.72ms min=88.96ms max=816.24ms count=7
+12-04 19:28:45.433  6691  6749 D EGL_emulation: app_time_stats: avg=275.86ms min=232.32ms max=384.37ms count=4
+12-04 19:28:46.603  6691  6749 D EGL_emulation: app_time_stats: avg=233.88ms min=222.79ms max=242.27ms count=5
+12-04 19:28:47.782  6691  6749 D EGL_emulation: app_time_stats: avg=235.76ms min=225.49ms max=242.95ms count=5
+12-04 19:28:48.944  6691  6749 D EGL_emulation: app_time_stats: avg=232.42ms min=227.82ms max=241.01ms count=5
+12-04 19:28:50.127  6691  6749 D EGL_emulation: app_time_stats: avg=236.59ms min=229.02ms max=248.72ms count=5
+12-04 19:28:51.353  6691  6749 D EGL_emulation: app_time_stats: avg=245.03ms min=233.31ms max=264.64ms count=5
+12-04 19:28:52.631  6691  6749 D EGL_emulation: app_time_stats: avg=255.18ms min=224.77ms max=291.69ms count=5
+12-04 19:28:52.985  6691  6691 I ImeTracker: app.pointb:c9dd3820: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-04 19:28:53.134  6691  6739 D EGL_emulation: app_time_stats: avg=7987.62ms min=7987.62ms max=7987.62ms count=1
+12-04 19:28:53.678  6691  6749 D EGL_emulation: app_time_stats: avg=348.75ms min=236.46ms max=541.11ms count=3
+12-04 19:28:59.310  6691  6691 W MButtonToggleGroup: Child order wasn't updated
+12-04 19:28:59.310  6691  6691 W MButtonToggleGroup: Child order wasn't updated
+12-04 19:28:59.310  6691  6691 W MButtonToggleGroup: Child order wasn't updated
+12-04 19:28:59.450  6691  6739 D EGL_emulation: app_time_stats: avg=3097.16ms min=49.62ms max=6144.70ms count=2
+12-04 19:28:59.529  6691  7046 I valhalla: Tile extract successfully loaded with tile count: 58
+12-04 19:28:59.529  6691  7046 W valhalla: (stat): /data/user/0/app.pointb/cache/valhalla/traffic_extract No such file or directory
+12-04 19:28:59.529  6691  7046 W valhalla: Traffic tile extract could not be loaded
+12-04 19:28:59.758  6691  6749 D EGL_emulation: app_time_stats: avg=1216.05ms min=225.28ms max=5151.44ms count=5
+12-04 19:29:00.400  6691  6702 I app.pointb: Background concurrent copying GC freed 96050(4453KB) AllocSpace objects, 1(148KB) LOS objects, 49% free, 8707KB/17MB, paused 43us,17us total 224.072ms
+12-04 19:29:00.640  6691  7046 I PointB  : routing engine started, graph 93 MB
+12-04 19:29:00.693  6691  7047 I valhalla: algorithm::bidirectional_a*
+12-04 19:29:00.736  6691  7047 I valhalla: Shortcut recovery cache disabled
+12-04 19:29:00.899  6691  6691 I PointB  : route: 17.3 km, 18 min, 13 steps, mode auto, lights 34
+12-04 19:29:00.900  6691  6691 I PointB  : alternative 1: 26.1 km, 20 min, 17 steps, mode auto, lights 13
+12-04 19:29:00.900  6691  6691 I PointB  : alternative 2: 32.6 km, 26 min, 19 steps, mode auto, lights 19
+12-04 19:29:00.937  6691  6691 I PointB  : route signs: 0 stop signs, 3 cameras
+12-04 19:29:01.067  6691  6739 D EGL_emulation: app_time_stats: avg=789.83ms min=52.72ms max=1526.93ms count=2
+12-04 19:29:01.486  6691  6749 D EGL_emulation: app_time_stats: avg=575.91ms min=270.03ms max=1078.89ms count=3
+12-04 19:29:02.561  6691  6749 D EGL_emulation: app_time_stats: avg=268.71ms min=191.09ms max=350.08ms count=4
+12-04 19:29:24.707  6691  6739 D EGL_emulation: app_time_stats: avg=7864.00ms min=112.67ms max=22685.13ms count=3
+12-04 19:29:24.739  6691  7416 I valhalla: algorithm::bidirectional_a*
+12-04 19:29:25.008  6691  6749 D EGL_emulation: app_time_stats: avg=5611.58ms min=249.10ms max=21511.84ms count=4
+12-04 19:29:25.509  6691  7417 I valhalla: algorithm::bidirectional_a*
+12-04 19:29:25.616  6691  6691 I PointB  : route: 1.8 km, 22 min, 33 steps, mode pedestrian, lights 6
+12-04 19:29:25.616  6691  6691 I PointB  : alternative 1: 1.8 km, 22 min, 21 steps, mode pedestrian, lights 10
+12-04 19:29:25.617  6691  6691 I PointB  : alternative 2: 1.9 km, 22 min, 19 steps, mode pedestrian, lights 9
+12-04 19:29:25.928  6691  6739 D EGL_emulation: app_time_stats: avg=590.49ms min=53.57ms max=1127.42ms count=2
+12-04 19:29:26.313  6691  6749 D EGL_emulation: app_time_stats: avg=326.17ms min=224.07ms max=588.77ms count=4
+12-04 19:29:27.468  6691  6749 D EGL_emulation: app_time_stats: avg=230.97ms min=169.62ms max=370.34ms count=5
+12-04 19:29:40.061  6691  6739 D EGL_emulation: app_time_stats: avg=4694.05ms min=157.85ms max=13336.79ms count=3
+12-04 19:29:40.219  6691  7429 I valhalla: algorithm::bidirectional_a*
+12-04 19:29:40.409  6691  7430 I valhalla: algorithm::bidirectional_a*
+12-04 19:29:40.414  6691  6749 D EGL_emulation: app_time_stats: avg=4315.28ms min=201.14ms max=12542.97ms count=3
+12-04 19:29:41.209  6691  6691 I PointB  : route: 37.3 km, 137 min, 91 steps, mode bicycle, lights 19
+12-04 19:29:41.209  6691  6691 I PointB  : alternative 1: 41.8 km, 163 min, 100 steps, mode bicycle, lights 14
+12-04 19:29:41.354  6691  6702 I app.pointb: Background young concurrent copying GC freed 251207(6908KB) AllocSpace objects, 36(3576KB) LOS objects, 47% free, 10MB/20MB, paused 52.977ms,48us total 132.042ms
+12-04 19:29:41.548  6691  6739 D EGL_emulation: app_time_stats: avg=743.38ms min=177.43ms max=1309.33ms count=2
+12-04 19:29:41.916  6691  6749 D EGL_emulation: app_time_stats: avg=300.47ms min=218.00ms max=572.36ms count=5
+12-04 19:29:42.633  6691  6739 D EGL_emulation: app_time_stats: avg=524.10ms min=131.19ms max=917.00ms count=2
+12-04 19:29:42.918  6691  6749 D EGL_emulation: app_time_stats: avg=250.51ms min=195.54ms max=379.59ms count=4
+12-04 19:30:00.374  6691  7441 I valhalla: algorithm::bidirectional_a*
+12-04 19:30:00.510  6691  6739 D EGL_emulation: app_time_stats: avg=17877.72ms min=17877.72ms max=17877.72ms count=1
+12-04 19:30:00.793  6691  7442 I valhalla: algorithm::bidirectional_a*
+12-04 19:30:00.806  6691  6749 D EGL_emulation: app_time_stats: avg=4471.77ms min=189.36ms max=17287.38ms count=4
+12-04 19:30:00.993  6691  6691 I PointB  : route: 11.6 km, 12 min, 9 steps, mode auto, lights 3
+12-04 19:30:00.993  6691  6691 I PointB  : alternative 1: 22.4 km, 18 min, 15 steps, mode auto, lights 2
+12-04 19:30:00.994  6691  6691 I PointB  : alternative 2: 23.2 km, 19 min, 12 steps, mode auto, lights 9
+12-04 19:30:01.000  6691  6691 I PointB  : route signs: 1 stop signs, 0 cameras
+12-04 19:30:01.967  6691  6749 D EGL_emulation: app_time_stats: avg=290.17ms min=179.81ms max=535.75ms count=4
+12-04 19:30:02.260  6691  6739 D EGL_emulation: app_time_stats: avg=418.36ms min=38.26ms max=857.14ms count=4
+12-04 19:30:03.130  6691  6749 D EGL_emulation: app_time_stats: avg=232.66ms min=168.89ms max=353.24ms count=5
+12-04 19:30:14.685  6691  6691 I PointB  : route signs: 1 stop signs, 0 cameras
+12-04 19:30:14.741  6691  6691 I PointB  : route option 1 chosen
+12-04 19:30:14.753  6691  6739 D EGL_emulation: app_time_stats: avg=12493.09ms min=12493.09ms max=12493.09ms count=1
+12-04 19:30:14.904  6691  6749 D EGL_emulation: app_time_stats: avg=11773.42ms min=11773.42ms max=11773.42ms count=1
+12-04 19:30:21.023  6691  7462 I valhalla: algorithm::bidirectional_a*
+12-04 19:30:21.032  6691  6739 D EGL_emulation: app_time_stats: avg=6278.57ms min=6278.57ms max=6278.57ms count=1
+12-04 19:30:21.331  6691  6749 D EGL_emulation: app_time_stats: avg=1071.08ms min=179.80ms max=5477.47ms count=6
+12-04 19:30:21.634  6691  6691 I PointB  : route: 17.3 km, 18 min, 13 steps, mode auto, lights 34
+12-04 19:30:21.635  6691  6691 I PointB  : alternative 1: 26.1 km, 20 min, 17 steps, mode auto, lights 13
+12-04 19:30:21.635  6691  6691 I PointB  : alternative 2: 32.6 km, 26 min, 19 steps, mode auto, lights 19
+12-04 19:30:21.646  6691  6691 I PointB  : route signs: 0 stop signs, 3 cameras
+12-04 19:30:22.392  6691  6749 D EGL_emulation: app_time_stats: avg=353.70ms min=190.38ms max=542.50ms count=3
+12-04 19:30:22.876  6691  6739 D EGL_emulation: app_time_stats: avg=419.09ms min=40.47ms max=882.59ms count=4
+12-04 19:30:23.523  6691  6749 D EGL_emulation: app_time_stats: avg=226.22ms min=193.89ms max=329.94ms count=5
+12-04 19:30:33.040  6691  6739 D EGL_emulation: app_time_stats: avg=10162.03ms min=10162.03ms max=10162.03ms count=1
+12-04 19:30:33.193  6691  6749 D EGL_emulation: app_time_stats: avg=4834.48ms min=199.14ms max=9469.83ms count=2
+12-04 19:30:34.352  6691  6749 D EGL_emulation: app_time_stats: avg=193.19ms min=153.65ms max=206.61ms count=6
+12-04 19:30:42.394  6691  6739 D EGL_emulation: app_time_stats: avg=9350.95ms min=9350.95ms max=9350.95ms count=1
+12-04 19:30:42.546  6691  6749 D EGL_emulation: app_time_stats: avg=8194.11ms min=8194.11ms max=8194.11ms count=1
+12-04 19:30:43.770  6691  6749 D EGL_emulation: app_time_stats: avg=226.70ms min=72.63ms max=306.45ms count=5
+12-04 19:30:51.837  6691  7489 D TrafficStats: tagSocket(163) with statsTag=0xffffffff, statsUid=-1
+12-04 19:30:51.843  6691  6739 D EGL_emulation: app_time_stats: avg=9448.37ms min=9448.37ms max=9448.37ms count=1
+12-04 19:30:52.154  6691  6749 D EGL_emulation: app_time_stats: avg=8383.44ms min=8383.44ms max=8383.44ms count=1
+12-04 19:30:52.709  6691  6691 I PointB  : house numbers on the screen: 13
+12-04 19:30:52.983  6691  6691 I PointB  : camera picture 840x630
+12-04 19:30:52.992  6691  6739 D EGL_emulation: app_time_stats: avg=368.86ms min=40.92ms max=822.85ms count=3
+12-04 19:30:53.163  6691  6749 D EGL_emulation: app_time_stats: avg=250.95ms min=132.60ms max=481.75ms count=4
+12-04 19:31:04.130  6691  6739 D EGL_emulation: app_time_stats: avg=11137.84ms min=11137.84ms max=11137.84ms count=1
+12-04 19:31:04.501  6691  6749 D EGL_emulation: app_time_stats: avg=1889.73ms min=184.13ms max=10339.54ms count=6
+12-04 19:31:05.193  6691  6691 I PointB  : house numbers on the screen: 25
+12-04 19:31:05.603  6691  6749 D EGL_emulation: app_time_stats: avg=220.35ms min=156.64ms max=358.88ms count=5
+12-04 19:31:06.735  6691  6749 D EGL_emulation: app_time_stats: avg=226.36ms min=178.73ms max=268.81ms count=5
+12-04 19:31:12.440  6691  6739 D EGL_emulation: app_time_stats: avg=2759.45ms min=125.72ms max=7340.38ms count=3
+12-04 19:31:14.473  6691  6739 D EGL_emulation: app_time_stats: avg=2032.14ms min=2032.14ms max=2032.14ms count=1
+12-04 19:31:14.631  6691  6749 D EGL_emulation: app_time_stats: avg=7895.24ms min=7895.24ms max=7895.24ms count=1
+12-04 19:31:14.668  6691  6799 D TrafficStats: tagSocket(153) with statsTag=0xffffffff, statsUid=-1
+12-04 19:31:15.435  6691  6799 D TrafficStats: tagSocket(146) with statsTag=0xffffffff, statsUid=-1
+12-04 19:31:16.197  6691  6691 I PointB  : 511: 3 events, 3 road conditions, 2 cameras
+12-04 19:31:16.238  6691  6691 I PointB  : traffic: 1 incidents, 222 cameras
+12-04 19:31:16.255  6691  6749 D EGL_emulation: app_time_stats: avg=267.04ms min=120.67ms max=658.55ms count=6
+12-04 19:31:28.808  6691  7538 I valhalla: algorithm::bidirectional_a*
+12-04 19:31:28.815  6691  6739 D EGL_emulation: app_time_stats: avg=14342.09ms min=14342.09ms max=14342.09ms count=1
+12-04 19:31:29.202  6691  6749 D EGL_emulation: app_time_stats: avg=2157.76ms min=177.66ms max=12003.41ms count=6
+12-04 19:31:29.369  6691  6691 I PointB  : route: 17.3 km, 18 min, 13 steps, mode auto, lights 34
+12-04 19:31:29.370  6691  6691 I PointB  : alternative 1: 26.1 km, 20 min, 17 steps, mode auto, lights 13
+12-04 19:31:29.370  6691  6691 I PointB  : alternative 2: 32.6 km, 26 min, 19 steps, mode auto, lights 19
+12-04 19:31:29.388  6691  6691 I PointB  : route signs: 0 stop signs, 3 cameras
+12-04 19:31:30.208  6691  6749 D EGL_emulation: app_time_stats: avg=335.53ms min=183.09ms max=562.68ms count=3
+12-04 19:31:30.566  6691  6739 D EGL_emulation: app_time_stats: avg=404.50ms min=132.99ms max=685.04ms count=4
+12-04 19:31:31.352  6691  6749 D EGL_emulation: app_time_stats: avg=228.64ms min=192.97ms max=290.07ms count=5
+12-04 19:31:40.823  6691  6691 I PointB  : drive: 3 enforcement cameras on the route
+12-04 19:31:40.850  6691  6691 I PointB  : trip started: 17.3 km, 34 lights
+12-04 19:31:40.880  6691  6739 D EGL_emulation: app_time_stats: avg=10314.12ms min=10314.12ms max=10314.12ms count=1
+12-04 19:31:40.888  6691  7046 I PointB  : limits: 16.4 of 17.3 km of the route have a mapped speed limit, 7 stretches
+12-04 19:31:41.333  6691  6749 D EGL_emulation: app_time_stats: avg=3326.83ms min=195.58ms max=9576.08ms count=3
+12-04 19:31:42.022  6691  6691 I PointB  : house numbers on the screen: 134
+12-04 19:31:42.226  6691  6739 D EGL_emulation: app_time_stats: avg=448.38ms min=217.39ms max=653.09ms count=3
+12-04 19:31:42.396  6691  6691 I PointB  : trees: 41 woods on the screen, 0 KB of trees
+12-04 19:31:42.443  6691  6749 D EGL_emulation: app_time_stats: avg=369.95ms min=222.59ms max=454.58ms count=3
+12-04 19:31:43.142  6691  6691 I PointB  : house numbers on the screen: 136
+12-04 19:31:43.306  6691  6702 I app.pointb: Background young concurrent copying GC freed 238497(7686KB) AllocSpace objects, 56(2152KB) LOS objects, 42% free, 11MB/20MB, paused 60us,83us total 547.352ms
+12-04 19:31:43.477  6691  6739 D EGL_emulation: app_time_stats: avg=305.80ms min=51.94ms max=413.11ms count=4
+12-04 19:31:43.975  6691  6691 I PointB  : house numbers on the screen: 198
+12-04 19:31:44.340  6691  6749 D EGL_emulation: app_time_stats: avg=632.41ms min=422.52ms max=1021.42ms count=3
+12-04 19:31:44.608  6691  6739 D EGL_emulation: app_time_stats: avg=189.91ms min=88.17ms max=447.60ms count=5
+12-04 19:31:44.999  6691  6691 I PointB  : house numbers on the screen: 117
+12-04 19:31:45.000  6691  6691 I PointB  : drive: camera ahead in 383 m: red, 1 Street SE / 17 Avenue SE
+12-04 19:31:45.000  6691  6691 I PointB  : signal: camera
+12-04 19:31:45.000  6691  6691 I PointB  : say: Через четыреста метров камера на вашем направлении. Она следит за проездом на красный.
+12-04 19:31:45.014  6691  6691 I TextToSpeech: Sucessfully bound to com.google.android.tts
+12-04 19:31:45.023  6691  6707 I TextToSpeech: Connected to TTS engine
+12-04 19:31:45.291  6691  6707 I OpenGLRenderer: Davey! duration=733ms; Flags=0, FrameTimelineVsyncId=26380, IntendedVsync=556179765899, Vsync=556579765859, InputEventId=0, HandleInputStart=556583799799, AnimationStart=556583802814, PerformTraversalsStart=556615271207, DrawStart=556615776108, FrameDeadline=556296432555, FrameInterval=556583651979, FrameStartTime=16666665, SyncQueued=556616307989, SyncStart=556616371879, IssueDrawCommandsStart=556616428403, SwapBuffers=556780045082, FrameCompleted=556913222067, DequeueBufferDuration=3575, QueueBufferDuration=317672, GpuCompleted=556913222067, SwapBuffersCompleted=556780924409, DisplayPresentTime=0, CommandSubmissionCompleted=556780045082, 
+12-04 19:31:45.406  6691  6729 I TextToSpeech: Setting up the connection to TTS engine...
+12-04 19:31:45.410  6691  6691 I PointB  : speech engine ready, com.google.android.tts
+12-04 19:31:45.620  6691  6749 D EGL_emulation: app_time_stats: avg=639.74ms min=610.52ms max=668.97ms count=2
+12-04 19:31:46.008  6691  6702 I app.pointb: Background concurrent copying GC freed 241925(10MB) AllocSpace objects, 25(832KB) LOS objects, 49% free, 10MB/20MB, paused 68us,89us total 102.475ms
+12-04 19:31:46.147  6691  6691 I PointB  : voice: ru_RU ru-RU-language
+12-04 19:31:46.159  6691  6691 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-04 19:31:46.423  6691  6739 D EGL_emulation: app_time_stats: avg=604.24ms min=134.37ms max=1132.66ms count=3
+12-04 19:31:46.474  6691  6708 I OpenGLRenderer: Davey! duration=1042ms; Flags=0, FrameTimelineVsyncId=26512, IntendedVsync=557046426994, Vsync=557779760298, InputEventId=0, HandleInputStart=557786938466, AnimationStart=557786942492, PerformTraversalsStart=557811574408, DrawStart=557811876437, FrameDeadline=557063093660, FrameInterval=557786417982, FrameStartTime=16666666, SyncQueued=557811942004, SyncStart=557811992469, IssueDrawCommandsStart=557812044006, SwapBuffers=558049497227, FrameCompleted=558089416430, DequeueBufferDuration=6159, QueueBufferDuration=216242, GpuCompleted=558089416430, SwapBuffersCompleted=558050362464, DisplayPresentTime=0, CommandSubmissionCompleted=558049497227, 
+12-04 19:31:47.008  6691  6749 D EGL_emulation: app_time_stats: avg=694.23ms min=474.71ms max=913.75ms count=2
+12-04 19:31:47.010  6691  6691 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+12-04 19:31:47.156  6691  6691 I PointB  : house numbers on the screen: 132
+12-04 19:31:47.438  6691  6739 D EGL_emulation: app_time_stats: avg=1015.13ms min=1015.13ms max=1015.13ms count=1
+12-04 19:31:47.490  6691  6706 I OpenGLRenderer: Davey! duration=1287ms; Flags=0, FrameTimelineVsyncId=26545, IntendedVsync=557813093630, Vsync=558629760264, InputEventId=0, HandleInputStart=558640827207, AnimationStart=558640831053, PerformTraversalsStart=558732499402, DrawStart=558774629382, FrameDeadline=558113093618, FrameInterval=558636904372, FrameStartTime=16666666, SyncQueued=558778704072, SyncStart=558778760015, IssueDrawCommandsStart=558778838773, SwapBuffers=558983011635, FrameCompleted=559100297065, DequeueBufferDuration=5478, QueueBufferDuration=3374639, GpuCompleted=559100297065, SwapBuffersCompleted=559065742531, DisplayPresentTime=0, CommandSubmissionCompleted=558983011635, 
+12-04 19:31:47.829  6691  6691 I PointB  : house numbers on the screen: 115
+12-04 19:31:48.784  6691  6749 D EGL_emulation: app_time_stats: avg=1775.89ms min=1775.89ms max=1775.89ms count=1
+12-04 19:31:48.845  6691  6691 I PointB  : house numbers on the screen: 124
+12-04 19:31:49.220  6691  6739 D EGL_emulation: app_time_stats: avg=445.22ms min=142.79ms max=1123.33ms count=4
+12-04 19:31:49.294  6691  6707 I OpenGLRenderer: Davey! duration=850ms; Flags=0, FrameTimelineVsyncId=26814, IntendedVsync=560029760208, Vsync=560413093526, InputEventId=0, HandleInputStart=560417210620, AnimationStart=560417213725, PerformTraversalsStart=560444232400, DrawStart=560444604673, FrameDeadline=560046426874, FrameInterval=560417058904, FrameStartTime=16666666, SyncQueued=560445347588, SyncStart=560445375700, IssueDrawCommandsStart=560445439655, SwapBuffers=560750679671, FrameCompleted=560880366901, DequeueBufferDuration=3805, QueueBufferDuration=123233, GpuCompleted=560880366901, SwapBuffersCompleted=560846739337, DisplayPresentTime=0, CommandSubmissionCompleted=560750679671, 
+12-04 19:31:49.562  6691  6691 I PointB  : house numbers on the screen: 105
+12-04 19:31:50.101  6691  6749 D EGL_emulation: app_time_stats: avg=658.18ms min=561.24ms max=755.11ms count=2
+12-04 19:31:50.266  6691  6739 D EGL_emulation: app_time_stats: avg=250.14ms min=34.45ms max=378.34ms count=4
+12-04 19:31:50.611  6691  6691 I PointB  : house numbers on the screen: 81
+12-04 19:31:51.182  6691  6691 I PointB  : house numbers on the screen: 83
+12-04 19:31:51.318  6691  6749 D EGL_emulation: app_time_stats: avg=608.24ms min=493.79ms max=722.69ms count=2
+12-04 19:31:51.417  6691  6739 D EGL_emulation: app_time_stats: avg=274.29ms min=186.47ms max=445.56ms count=4
+12-04 19:31:52.298  6691  6691 I PointB  : house numbers on the screen: 157
+12-04 19:31:52.643  6691  6739 D EGL_emulation: app_time_stats: avg=395.89ms min=131.64ms max=648.58ms count=3
+12-04 19:31:53.025  6691  6691 I PointB  : house numbers on the screen: 154
+12-04 19:31:53.035  6691  6749 D EGL_emulation: app_time_stats: avg=572.55ms min=451.28ms max=756.66ms count=3
+12-04 19:31:53.815  6691  6739 D EGL_emulation: app_time_stats: avg=206.14ms min=8.38ms max=489.97ms count=5
+12-04 19:31:54.100  6691  6749 D EGL_emulation: app_time_stats: avg=532.08ms min=463.40ms max=600.77ms count=2
+12-04 19:31:54.111  6691  6691 I PointB  : house numbers on the screen: 64
+12-04 19:31:54.875  6691  6739 D EGL_emulation: app_time_stats: avg=343.46ms min=95.77ms max=553.15ms count=3
+12-04 19:31:54.880  6691  6691 I PointB  : house numbers on the screen: 59
+12-04 19:31:55.404  6691  6749 D EGL_emulation: app_time_stats: avg=652.01ms min=627.37ms max=676.64ms count=2
+12-04 19:31:55.859  6691  6691 I PointB  : house numbers on the screen: 79
+12-04 19:31:56.059  6691  6739 D EGL_emulation: app_time_stats: avg=277.48ms min=87.97ms max=503.25ms count=4
+12-04 19:31:56.690  6691  6749 D EGL_emulation: app_time_stats: avg=428.68ms min=352.99ms max=504.34ms count=3
+12-04 19:31:56.747  6691  6691 I PointB  : house numbers on the screen: 168
+12-04 19:31:57.219  6691  6739 D EGL_emulation: app_time_stats: avg=386.63ms min=324.82ms max=449.58ms count=3
+12-04 19:31:58.112  6691  6749 D EGL_emulation: app_time_stats: avg=473.89ms min=352.42ms max=636.09ms count=3
+12-04 19:31:58.161  6691  6691 I PointB  : house numbers on the screen: 371
+12-04 19:31:58.391  6691  6739 D EGL_emulation: app_time_stats: avg=349.12ms min=136.53ms max=498.48ms count=3
+12-04 19:31:58.609  6691  7585 I OpenGLRenderer: Davey! duration=729ms; Flags=0, FrameTimelineVsyncId=29636, IntendedVsync=569396426500, Vsync=569729759820, InputEventId=0, HandleInputStart=569745726067, AnimationStart=569745729191, PerformTraversalsStart=569762317513, DrawStart=569762635967, FrameDeadline=569629759824, FrameInterval=569742775919, FrameStartTime=16666666, SyncQueued=569763107198, SyncStart=569763256900, IssueDrawCommandsStart=569763374926, SwapBuffers=569885046689, FrameCompleted=570126547900, DequeueBufferDuration=3595, QueueBufferDuration=200679, GpuCompleted=570126547900, SwapBuffersCompleted=570018179439, DisplayPresentTime=0, CommandSubmissionCompleted=569885046689, 
+12-04 19:31:59.100  6691  6691 I PointB  : house numbers on the screen: 354
+12-04 19:31:59.383  6691  6749 D EGL_emulation: app_time_stats: avg=635.36ms min=572.71ms max=698.00ms count=2
+12-04 19:31:59.607  6691  6739 D EGL_emulation: app_time_stats: avg=303.95ms min=209.62ms max=403.60ms count=4
+12-04 19:31:59.813  6691  6691 I PointB  : house numbers on the screen: 269
+12-04 19:32:00.765  6691  6749 D EGL_emulation: app_time_stats: avg=460.37ms min=402.42ms max=533.44ms count=3
+12-04 19:32:00.787  6691  6691 I PointB  : house numbers on the screen: 254
+12-04 19:32:01.020  6691  6739 D EGL_emulation: app_time_stats: avg=320.35ms min=120.15ms max=437.40ms count=4
+12-04 19:32:01.819  6691  6749 D EGL_emulation: app_time_stats: avg=526.98ms min=397.52ms max=656.43ms count=2
+12-04 19:32:01.836  6691  6691 I PointB  : house numbers on the screen: 271
+12-04 19:32:02.202  6691  6739 D EGL_emulation: app_time_stats: avg=263.25ms min=40.58ms max=394.88ms count=4
+12-04 19:32:02.787  6691  6691 I PointB  : house numbers on the screen: 276
+12-04 19:32:03.451  6691  6749 D EGL_emulation: app_time_stats: avg=544.17ms min=419.07ms max=674.43ms count=3
+12-04 19:32:03.459  6691  6691 I PointB  : house numbers on the screen: 266
+12-04 19:32:03.609  6691  6739 D EGL_emulation: app_time_stats: avg=341.92ms min=141.72ms max=475.23ms count=4
+12-04 19:32:04.378  6691  6691 I PointB  : house numbers on the screen: 251
+12-04 19:32:04.839  6691  6749 D EGL_emulation: app_time_stats: avg=462.55ms min=371.24ms max=543.52ms count=3
+12-04 19:32:04.952  6691  6739 D EGL_emulation: app_time_stats: avg=225.76ms min=40.65ms max=370.30ms count=5
+12-04 19:32:05.194  6691  6691 I PointB  : house numbers on the screen: 220
+12-04 19:32:06.027  6691  6749 D EGL_emulation: app_time_stats: avg=395.93ms min=335.24ms max=506.28ms count=3
+12-04 19:32:06.140  6691  6739 D EGL_emulation: app_time_stats: avg=257.06ms min=128.66ms max=350.08ms count=4
+12-04 19:32:06.435  6691  6691 I PointB  : house numbers on the screen: 361
+12-04 19:32:07.197  6691  6691 I PointB  : drive: camera ahead in 384 m: red, Macleod Trail SW / 58 Avenue SW
+12-04 19:32:07.198  6691  6691 I PointB  : signal: camera
+12-04 19:32:07.198  6691  6691 I PointB  : say: Через четыреста метров камера на вашем направлении. Она следит за проездом на красный.
+12-04 19:32:07.382  6691  6691 I PointB  : house numbers on the screen: 367
+12-04 19:32:07.438  6691  6739 D EGL_emulation: app_time_stats: avg=287.09ms min=129.68ms max=436.01ms count=4
+12-04 19:32:07.600  6691  6749 D EGL_emulation: app_time_stats: avg=523.98ms min=361.74ms max=772.88ms count=3
+12-04 19:32:08.064  6691  6691 I PointB  : house numbers on the screen: 280
+12-04 19:32:08.682  6691  6749 D EGL_emulation: app_time_stats: avg=540.92ms min=417.82ms max=664.03ms count=2
+12-04 19:32:08.903  6691  6739 D EGL_emulation: app_time_stats: avg=335.86ms min=39.08ms max=534.19ms count=4
+12-04 19:32:09.100  6691  6691 I PointB  : house numbers on the screen: 164
+12-04 19:32:10.004  6691  6749 D EGL_emulation: app_time_stats: avg=440.88ms min=368.45ms max=525.68ms count=3
+12-04 19:32:10.017  6691  6691 I PointB  : house numbers on the screen: 35
+12-04 19:32:10.151  6691  6739 D EGL_emulation: app_time_stats: avg=303.20ms min=129.25ms max=418.71ms count=4
+12-04 19:32:11.060  6691  6749 D EGL_emulation: app_time_stats: avg=527.46ms min=435.65ms max=619.27ms count=2
+12-04 19:32:11.074  6691  6691 I PointB  : house numbers on the screen: 23
+12-04 19:32:11.297  6691  6739 D EGL_emulation: app_time_stats: avg=334.37ms min=208.08ms max=503.42ms count=3
+12-04 19:32:11.721  6691  6691 I PointB  : house numbers on the screen: 25
+12-04 19:32:12.259  6691  6749 D EGL_emulation: app_time_stats: avg=599.51ms min=547.02ms max=652.01ms count=2
+12-04 19:32:12.408  6691  6739 D EGL_emulation: app_time_stats: avg=205.17ms min=33.49ms max=417.15ms count=4
+12-04 19:32:12.668  6691  6691 I PointB  : house numbers on the screen: 32
+12-04 19:32:13.577  6691  6749 D EGL_emulation: app_time_stats: avg=439.27ms min=366.65ms max=554.13ms count=3
+12-04 19:32:13.595  6691  6691 I PointB  : house numbers on the screen: 44
+12-04 19:32:13.669  6691  6739 D EGL_emulation: app_time_stats: avg=307.29ms min=124.02ms max=427.01ms count=4
+12-04 19:32:14.467  6691  6691 I PointB  : house numbers on the screen: 56
+12-04 19:32:14.937  6691  6749 D EGL_emulation: app_time_stats: avg=453.22ms min=345.34ms max=525.73ms count=3
+12-04 19:32:15.036  6691  6739 D EGL_emulation: app_time_stats: avg=257.82ms min=130.64ms max=339.68ms count=5
+12-04 19:32:15.327  6691  6691 I PointB  : house numbers on the screen: 76
+12-04 19:32:16.141  6691  6739 D EGL_emulation: app_time_stats: avg=246.17ms min=129.96ms max=366.22ms count=4
+12-04 19:32:16.304  6691  6749 D EGL_emulation: app_time_stats: avg=455.07ms min=361.01ms max=519.21ms count=3
+12-04 19:32:16.309  6691  6691 I PointB  : house numbers on the screen: 107
+12-04 19:32:17.270  6691  6691 I PointB  : house numbers on the screen: 99
+12-04 19:32:17.387  6691  6739 D EGL_emulation: app_time_stats: avg=311.24ms min=132.44ms max=420.02ms count=4
+12-04 19:32:17.660  6691  6749 D EGL_emulation: app_time_stats: avg=451.80ms min=404.70ms max=544.64ms count=3
+12-04 19:32:18.213  6691  6691 I PointB  : house numbers on the screen: 98
+12-04 19:32:18.568  6691  6739 D EGL_emulation: app_time_stats: avg=286.29ms min=139.56ms max=423.56ms count=4
+12-04 19:32:18.711  6691  6749 D EGL_emulation: app_time_stats: avg=525.57ms min=508.63ms max=542.51ms count=2
+12-04 19:32:19.087  6691  6691 I PointB  : house numbers on the screen: 61
+12-04 19:32:19.758  6691  6739 D EGL_emulation: app_time_stats: avg=297.40ms min=227.75ms max=387.17ms count=4
+12-04 19:32:19.998  6691  6749 D EGL_emulation: app_time_stats: avg=428.99ms min=354.90ms max=519.50ms count=3
+12-04 19:32:20.020  6691  6691 I PointB  : house numbers on the screen: 31
+12-04 19:32:20.889  6691  6739 D EGL_emulation: app_time_stats: avg=256.94ms min=114.36ms max=343.29ms count=4
+12-04 19:32:21.135  6691  6749 D EGL_emulation: app_time_stats: avg=378.68ms min=345.94ms max=443.25ms count=3
+12-04 19:32:21.152  6691  6691 I PointB  : house numbers on the screen: 23
+12-04 19:32:21.967  6691  6691 I PointB  : house numbers on the screen: 24
+12-04 19:32:22.036  6691  6739 D EGL_emulation: app_time_stats: avg=276.78ms min=144.98ms max=337.89ms count=4
+12-04 19:32:22.414  6691  6749 D EGL_emulation: app_time_stats: avg=426.27ms min=339.72ms max=478.06ms count=3
+12-04 19:32:22.777  6691  6691 I PointB  : house numbers on the screen: 30
+12-04 19:32:23.079  6691  6739 D EGL_emulation: app_time_stats: avg=236.17ms min=120.13ms max=440.75ms count=4
+12-04 19:32:23.661  6691  6749 D EGL_emulation: app_time_stats: avg=415.71ms min=330.81ms max=563.53ms count=3
+12-04 19:32:23.681  6691  6691 I PointB  : house numbers on the screen: 34
+12-04 19:32:24.344  6691  6739 D EGL_emulation: app_time_stats: avg=299.31ms min=124.54ms max=413.19ms count=4
+12-04 19:32:24.636  6691  6691 I PointB  : house numbers on the screen: 42
+12-04 19:32:25.117  6691  6749 D EGL_emulation: app_time_stats: avg=485.14ms min=381.29ms max=556.15ms count=3
+12-04 19:32:25.552  6691  6691 I PointB  : house numbers on the screen: 48
+12-04 19:32:25.629  6691  6739 D EGL_emulation: app_time_stats: avg=289.17ms min=122.57ms max=380.65ms count=4
+12-04 19:32:25.632  6691  6702 I app.pointb: Background concurrent copying GC freed 244673(9522KB) AllocSpace objects, 57(1588KB) LOS objects, 49% free, 10MB/20MB, paused 18us,28us total 162.088ms
+12-04 19:32:26.423  6691  6749 D EGL_emulation: app_time_stats: avg=435.55ms min=376.09ms max=534.76ms count=3
+12-04 19:32:26.487  6691  6691 I PointB  : house numbers on the screen: 48
+12-04 19:32:26.736  6691  6739 D EGL_emulation: app_time_stats: avg=368.79ms min=228.44ms max=474.08ms count=3
+12-04 19:32:27.424  6691  6749 D EGL_emulation: app_time_stats: avg=500.13ms min=471.03ms max=529.23ms count=2
+12-04 19:32:27.437  6691  6691 I PointB  : house numbers on the screen: 43
+12-04 19:32:27.860  6691  6691 I PointB  : drive: camera ahead in 352 m: red, Macleod Trail S / Southland Drive SW
+12-04 19:32:27.860  6691  6691 I PointB  : signal: camera
+12-04 19:32:27.861  6691  6691 I PointB  : say: Через триста пятьдесят метров камера на вашем направлении. Она следит за проездом на красный.
+12-04 19:32:28.007  6691  6739 D EGL_emulation: app_time_stats: avg=288.97ms min=40.53ms max=444.74ms count=4
+12-04 19:32:28.327  6691  6691 I PointB  : house numbers on the screen: 36
+12-04 19:32:28.648  6691  6749 D EGL_emulation: app_time_stats: avg=407.95ms min=345.23ms max=506.07ms count=3
+12-04 19:32:29.162  6691  6691 I PointB  : house numbers on the screen: 23
+12-04 19:32:29.267  6691  6739 D EGL_emulation: app_time_stats: avg=242.68ms min=121.53ms max=352.35ms count=5
+12-04 19:32:30.076  6691  6749 D EGL_emulation: app_time_stats: avg=475.95ms min=366.41ms max=570.85ms count=3
+12-04 19:32:30.097  6691  6691 I PointB  : house numbers on the screen: 25
+12-04 19:32:30.464  6691  6739 D EGL_emulation: app_time_stats: avg=266.58ms min=79.10ms max=365.01ms count=4
+12-04 19:32:30.636  6691  6691 I PointB  : trip ended
+12-04 19:32:31.244  6691  6749 D EGL_emulation: app_time_stats: avg=583.61ms min=430.65ms max=736.57ms count=2
+12-04 19:32:32.251  6691  6749 D EGL_emulation: app_time_stats: avg=251.74ms min=212.67ms max=351.93ms count=4
+12-04 19:32:34.940  6691  6739 D EGL_emulation: app_time_stats: avg=885.93ms min=109.77ms max=3590.80ms count=5
+12-04 19:32:36.976  6691  6739 D EGL_emulation: app_time_stats: avg=2036.04ms min=2036.04ms max=2036.04ms count=1
+12-04 19:32:37.536  6691  6749 D EGL_emulation: app_time_stats: avg=1761.70ms min=216.98ms max=4850.48ms count=3
+12-04 19:32:38.273  6691  6739 D EGL_emulation: app_time_stats: avg=414.64ms min=50.14ms max=938.98ms count=3
+12-04 19:32:38.616  6691  6749 D EGL_emulation: app_time_stats: avg=269.92ms min=153.52ms max=579.00ms count=4
+12-04 19:32:44.263  6691  6691 I ImeTracker: app.pointb:6fe3cb2a: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-04 19:32:44.298  6691  6739 D EGL_emulation: app_time_stats: avg=2939.04ms min=71.66ms max=5806.42ms count=2
+12-04 19:32:44.331  6691  6691 I PointB  : show all 'td bank': 168 places on the map
+12-04 19:32:44.337  6691  6691 D CompatibilityChangeReporter: Compat change id reported: 147798919; UID 10192; state: ENABLED
+12-04 19:32:44.597  6691  6749 D EGL_emulation: app_time_stats: avg=2990.22ms min=199.10ms max=5781.34ms count=2
+12-04 19:32:45.550  6691  6739 D EGL_emulation: app_time_stats: avg=1252.28ms min=1252.28ms max=1252.28ms count=1
+12-04 19:32:45.736  6691  6749 D EGL_emulation: app_time_stats: avg=227.73ms min=142.99ms max=352.68ms count=5
+12-04 19:32:54.606  6691  6739 D EGL_emulation: app_time_stats: avg=9055.71ms min=9055.71ms max=9055.71ms count=1
+12-04 19:32:54.722  6691  6749 D EGL_emulation: app_time_stats: avg=2246.58ms min=167.32ms max=8449.26ms count=4
+12-04 19:32:56.623  6691  6739 D EGL_emulation: app_time_stats: avg=2016.31ms min=2016.31ms max=2016.31ms count=1
+12-04 19:32:56.640  6691  6691 I PointB  : house numbers on the screen: 26
+12-04 19:32:56.748  6691  6749 D EGL_emulation: app_time_stats: avg=404.53ms min=160.08ms max=1245.45ms count=5
+12-04 19:33:07.993  6691  6691 I PointB  : theme: dark (dark)
+12-04 19:33:08.038  6691  6691 I PointB  : map ready, data 2026-12-04.15, dark
+12-04 19:33:08.333  6691  6749 D EGL_emulation: app_time_stats: avg=1650.14ms min=45.36ms max=10801.21ms count=7
+12-04 19:33:08.447  6691  6739 D EGL_emulation: app_time_stats: avg=11824.25ms min=11824.25ms max=11824.25ms count=1
+12-04 19:33:09.502  6691  6749 D EGL_emulation: app_time_stats: avg=233.68ms min=149.71ms max=312.62ms count=5
+12-04 19:33:21.405  6691  6749 D EGL_emulation: app_time_stats: avg=5951.50ms min=314.99ms max=11588.02ms count=2
+12-04 19:33:21.449  6691  6739 D EGL_emulation: app_time_stats: avg=13002.21ms min=13002.21ms max=13002.21ms count=1
+12-04 19:33:21.493  6691  6702 I app.pointb: Background young concurrent copying GC freed 171073(6661KB) AllocSpace objects, 95(3056KB) LOS objects, 44% free, 11MB/20MB, paused 1.862ms,39us total 107.603ms
+12-04 19:33:21.715  6691  6691 I PointB  : house numbers on the screen: 183
+12-04 19:33:22.455  6691  6749 D EGL_emulation: app_time_stats: avg=262.36ms min=190.22ms max=326.90ms count=4
+12-04 19:33:23.643  6691  6749 D EGL_emulation: app_time_stats: avg=396.00ms min=334.72ms max=471.72ms count=3
+12-04 19:33:32.779  6691  6739 D EGL_emulation: app_time_stats: avg=11329.60ms min=11329.60ms max=11329.60ms count=1
+12-04 19:33:39.148  6691  6739 D EGL_emulation: app_time_stats: avg=2088.24ms min=38.44ms max=6078.81ms count=3
+12-04 19:33:41.583  6691  6739 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-04 19:33:41.699  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741833
+12-04 19:33:41.702  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741834
+12-04 19:33:41.702  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741835
+12-04 19:33:41.703  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741836
+12-04 19:33:41.703  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741832
+12-04 19:33:41.704  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741837
+12-04 19:33:41.705  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741838
+12-04 19:33:41.706  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741839
+12-04 19:33:41.706  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741840
+12-04 19:33:41.707  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741841
+12-04 19:33:41.708  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741842
+12-04 19:33:41.709  6691  6691 D AutofillManager: notifyViewEnteredForFillDialog:1073741843
+12-04 19:33:42.486  6691  6739 D EGL_emulation: app_time_stats: avg=3335.05ms min=3335.05ms max=3335.05ms count=1
+12-04 19:33:43.248  6691  6739 D EGL_emulation: app_time_stats: avg=307.82ms min=27.03ms max=540.13ms count=4
+12-04 19:33:47.461  6691  6691 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@a31953f
+12-04 19:33:47.475  6691  6691 W InputEventReceiver: Attempted to finish an input event but the input event receiver has already been disposed.
+12-04 19:33:47.698  6691  6739 D EGL_emulation: app_time_stats: avg=2589.92ms min=28.65ms max=5151.19ms count=2
+12-04 19:33:49.512  6691  7758 I valhalla: algorithm::bidirectional_a*
+12-04 19:33:49.626  6691  6739 D EGL_emulation: app_time_stats: avg=949.54ms min=117.35ms max=1781.73ms count=2
+12-04 19:33:49.934  6691  6691 I PointB  : route: 6.3 km, 9 min, 8 steps, mode auto, lights 20
+12-04 19:33:49.934  6691  6691 I PointB  : alternative 1: 16.5 km, 14 min, 17 steps, mode auto, lights 17
+12-04 19:33:49.935  6691  6691 I PointB  : alternative 2: 12.6 km, 13 min, 14 steps, mode auto, lights 15
+12-04 19:33:49.940  6691  6691 I PointB  : route signs: 1 stop signs, 3 cameras
+12-04 19:33:49.942  6691  6702 W app.pointb: Cleared Reference was only reachable from finalizer (only reported once)
+12-04 19:33:49.944  6691  6702 I app.pointb: Background concurrent copying GC freed 244017(9312KB) AllocSpace objects, 20(1008KB) LOS objects, 49% free, 11MB/23MB, paused 88.742ms,38us total 260.176ms
+12-04 19:33:49.959  6691  6749 D EGL_emulation: app_time_stats: avg=26315.95ms min=26315.95ms max=26315.95ms count=1
+12-04 19:33:51.098  6691  6749 D EGL_emulation: app_time_stats: avg=569.53ms min=389.36ms max=749.69ms count=2
+12-04 19:33:51.306  6691  6739 D EGL_emulation: app_time_stats: avg=375.66ms min=45.46ms max=816.05ms count=4
+12-04 19:33:52.171  6691  6749 D EGL_emulation: app_time_stats: avg=357.48ms min=198.68ms max=497.95ms count=3
+12-04 19:34:04.801  6691  6691 I PointB  : drive: 3 enforcement cameras on the route
+12-04 19:34:04.815  6691  6691 I PointB  : trip started: 6.3 km, 20 lights
+12-04 19:34:04.836  6691  6739 D EGL_emulation: app_time_stats: avg=13529.21ms min=13529.21ms max=13529.21ms count=1
+12-04 19:34:04.912  6691  7046 I PointB  : limits: 6.1 of 6.3 km of the route have a mapped speed limit, 5 stretches
+12-04 19:34:05.200  6691  6749 D EGL_emulation: app_time_stats: avg=4342.95ms min=186.88ms max=12652.72ms count=3
+12-04 19:34:05.616  6691  6691 I PointB  : drive: speeding, 90 km/h where the limit is 15
+12-04 19:34:05.617  6691  6691 I PointB  : signal: speeding
+12-04 19:34:06.051  6691  6691 I PointB  : house numbers on the screen: 92
+12-04 19:34:06.078  6691  6691 I PointB  : trees: 13 woods on the screen, 0 KB of trees
+12-04 19:34:06.118  6691  6739 D EGL_emulation: app_time_stats: avg=387.10ms min=125.07ms max=693.58ms count=3
+12-04 19:34:06.349  6691  6749 D EGL_emulation: app_time_stats: avg=287.13ms min=201.62ms max=410.43ms count=4
+12-04 19:34:06.686  6691  6691 I PointB  : house numbers on the screen: 66
+12-04 19:34:07.228  6691  6691 I PointB  : drive: speeding, 90 km/h where the limit is 50
+12-04 19:34:07.228  6691  6691 I PointB  : signal: speeding
+12-04 19:34:07.381  6691  6739 D EGL_emulation: app_time_stats: avg=306.04ms min=23.04ms max=476.37ms count=4
+12-04 19:34:07.775  6691  6749 D EGL_emulation: app_time_stats: avg=475.59ms min=321.47ms max=587.28ms count=3
+12-04 19:34:07.787  6691  6691 I PointB  : house numbers on the screen: 189
+12-04 19:34:08.553  6691  6739 D EGL_emulation: app_time_stats: avg=292.80ms min=137.06ms max=423.12ms count=4
+12-04 19:34:08.803  6691  6749 D EGL_emulation: app_time_stats: avg=513.58ms min=401.98ms max=625.18ms count=2
+12-04 19:34:08.827  6691  6691 I PointB  : house numbers on the screen: 222
+12-04 19:34:09.551  6691  6691 I PointB  : house numbers on the screen: 409
+12-04 19:34:09.664  6691  6739 D EGL_emulation: app_time_stats: avg=269.50ms min=37.72ms max=473.81ms count=4
+12-04 19:34:10.069  6691  6749 D EGL_emulation: app_time_stats: avg=633.22ms min=534.30ms max=732.14ms count=2
+12-04 19:34:10.449  6691  6691 I PointB  : house numbers on the screen: 73
+12-04 19:34:10.749  6691  6739 D EGL_emulation: app_time_stats: avg=283.52ms min=39.50ms max=559.53ms count=3
+12-04 19:34:10.784  6691  6702 I app.pointb: NativeAlloc concurrent copying GC freed 214826(7791KB) AllocSpace objects, 42(1964KB) LOS objects, 49% free, 10MB/20MB, paused 18us,12us total 260.647ms
+12-04 19:34:11.138  6691  6749 D EGL_emulation: app_time_stats: avg=534.12ms min=357.36ms max=710.87ms count=2
+12-04 19:34:11.598  6691  6691 I PointB  : house numbers on the screen: 276
+12-04 19:34:11.816  6691  6739 D EGL_emulation: app_time_stats: avg=179.64ms min=2.67ms max=407.58ms count=5
+12-04 19:34:12.493  6691  6749 D EGL_emulation: app_time_stats: avg=451.67ms min=392.73ms max=516.70ms count=3
+12-04 19:34:12.519  6691  6691 I PointB  : house numbers on the screen: 192
+12-04 19:34:13.044  6691  6691 I PointB  : house numbers on the screen: 214
+12-04 19:34:13.156  6691  6739 D EGL_emulation: app_time_stats: avg=295.46ms min=128.45ms max=392.75ms count=4
+12-04 19:34:13.616  6691  6749 D EGL_emulation: app_time_stats: avg=561.31ms min=520.79ms max=601.82ms count=2
+12-04 19:34:14.121  6691  6691 I PointB  : house numbers on the screen: 225
+12-04 19:34:14.323  6691  6739 D EGL_emulation: app_time_stats: avg=388.70ms min=223.81ms max=561.11ms count=3
+12-04 19:34:14.718  6691  6749 D EGL_emulation: app_time_stats: avg=551.32ms min=476.92ms max=625.71ms count=2
+12-04 19:34:15.166  6691  6691 I PointB  : house numbers on the screen: 232
+12-04 19:34:15.561  6691  6739 D EGL_emulation: app_time_stats: avg=296.01ms min=124.27ms max=400.25ms count=4
+12-04 19:34:16.190  6691  6691 I PointB  : house numbers on the screen: 242
+12-04 19:34:16.330  6691  6749 D EGL_emulation: app_time_stats: avg=537.04ms min=424.95ms max=615.50ms count=3
+12-04 19:34:16.766  6691  6691 I PointB  : house numbers on the screen: 241
+12-04 19:34:17.094  6691  6739 D EGL_emulation: app_time_stats: avg=290.55ms min=90.57ms max=628.66ms count=5
+12-04 19:34:17.377  6691  6749 D EGL_emulation: app_time_stats: avg=523.61ms min=415.89ms max=631.34ms count=2
+12-04 19:34:17.852  6691  6691 I PointB  : house numbers on the screen: 223
+12-04 19:34:18.172  6691  6739 D EGL_emulation: app_time_stats: avg=239.39ms min=36.60ms max=528.91ms count=4
+12-04 19:34:18.435  6691  6749 D EGL_emulation: app_time_stats: avg=528.62ms min=423.86ms max=633.38ms count=2
+12-04 19:34:18.773  6691  6691 I PointB  : house numbers on the screen: 222
+12-04 19:34:19.247  6691  6739 D EGL_emulation: app_time_stats: avg=217.03ms min=39.05ms max=367.74ms count=4
+12-04 19:34:19.451  6691  6691 I PointB  : drive: speeding, 90 km/h where the limit is 60
+12-04 19:34:19.451  6691  6691 I PointB  : signal: speeding
+12-04 19:34:19.717  6691  6749 D EGL_emulation: app_time_stats: avg=641.30ms min=625.08ms max=657.53ms count=2
+12-04 19:34:19.748  6691  6691 I PointB  : house numbers on the screen: 239
+12-04 19:34:20.356  6691  6739 D EGL_emulation: app_time_stats: avg=277.20ms min=135.42ms max=373.08ms count=4
+12-04 19:34:20.651  6691  6691 I PointB  : house numbers on the screen: 252
+12-04 19:34:21.035  6691  6749 D EGL_emulation: app_time_stats: avg=439.20ms min=392.01ms max=531.29ms count=3
+12-04 19:34:21.396  6691  6739 D EGL_emulation: app_time_stats: avg=333.88ms min=116.94ms max=495.89ms count=3
+12-04 19:34:21.670  6691  6691 I PointB  : house numbers on the screen: 257
+12-04 19:34:22.279  6691  6749 D EGL_emulation: app_time_stats: avg=621.60ms min=608.54ms max=634.67ms count=2
+12-04 19:34:22.293  6691  6691 I PointB  : house numbers on the screen: 189
+12-04 19:34:22.432  6691  6739 D EGL_emulation: app_time_stats: avg=329.36ms min=319.08ms max=335.32ms count=3
+12-04 19:34:23.228  6691  6691 I PointB  : house numbers on the screen: 152
+12-04 19:34:23.562  6691  6739 D EGL_emulation: app_time_stats: avg=247.35ms min=122.48ms max=364.14ms count=4
+12-04 19:34:23.790  6691  6749 D EGL_emulation: app_time_stats: avg=503.78ms min=388.09ms max=582.96ms count=3
+12-04 19:34:24.318  6691  6691 I PointB  : house numbers on the screen: 85
+12-04 19:34:24.623  6691  6739 D EGL_emulation: app_time_stats: avg=353.95ms min=210.74ms max=490.88ms count=3
+12-04 19:34:24.911  6691  6749 D EGL_emulation: app_time_stats: avg=560.39ms min=480.71ms max=640.08ms count=2
+12-04 19:34:25.347  6691  6691 I PointB  : house numbers on the screen: 25
+12-04 19:34:25.660  6691  6739 D EGL_emulation: app_time_stats: avg=486.23ms min=370.31ms max=602.14ms count=2
+12-04 19:34:25.814  6691  7585 I OpenGLRenderer: Davey! duration=704ms; Flags=0, FrameTimelineVsyncId=47301, IntendedVsync=716613087278, Vsync=716963087264, InputEventId=0, HandleInputStart=716964395067, AnimationStart=716964397631, PerformTraversalsStart=716969674509, DrawStart=716970007264, FrameDeadline=716746420606, FrameInterval=716963714054, FrameStartTime=16666666, SyncQueued=716970392177, SyncStart=716970415882, IssueDrawCommandsStart=716970466327, SwapBuffers=717229245486, FrameCompleted=717317955926, DequeueBufferDuration=3506, QueueBufferDuration=273527, GpuCompleted=717317955926, SwapBuffersCompleted=717286880187, DisplayPresentTime=0, CommandSubmissionCompleted=717229245486, 
+12-04 19:34:26.005  6691  6749 D EGL_emulation: app_time_stats: avg=546.66ms min=419.79ms max=673.53ms count=2
+12-04 19:34:26.021  6691  6691 I PointB  : house numbers on the screen: 104
+12-04 19:34:26.156  6691  6691 I PointB  : drive: camera ahead in 268 m: red, Macleod Trail S / 25 Avenue SE
+12-04 19:34:26.159  6691  6691 I PointB  : signal: camera
+12-04 19:34:26.160  6691  6691 I PointB  : say: Через двести пятьдесят метров камера на вашем направлении. Она следит за проездом на красный.
+12-04 19:34:26.761  6691  6739 D EGL_emulation: app_time_stats: avg=234.09ms min=34.20ms max=438.38ms count=4
+12-04 19:34:27.023  6691  6749 D EGL_emulation: app_time_stats: avg=509.17ms min=431.85ms max=586.48ms count=2
+12-04 19:34:27.037  6691  6691 I PointB  : house numbers on the screen: 227
+12-04 19:34:28.002  6691  6691 I PointB  : house numbers on the screen: 97
+12-04 19:34:28.212  6691  6739 D EGL_emulation: app_time_stats: avg=361.36ms min=145.34ms max=486.80ms count=4
+12-04 19:34:28.858  6691  6749 D EGL_emulation: app_time_stats: avg=611.43ms min=425.79ms max=862.42ms count=3
+12-04 19:34:28.879  6691  6691 I PointB  : house numbers on the screen: 39
+12-04 19:34:29.687  6691  6691 I PointB  : house numbers on the screen: 38
+12-04 19:34:29.774  6691  6739 D EGL_emulation: app_time_stats: avg=242.32ms min=35.32ms max=547.81ms count=6
+12-04 19:34:30.416  6691  6749 D EGL_emulation: app_time_stats: avg=519.45ms min=221.70ms max=738.49ms count=3
+12-04 19:34:30.832  6691  6691 I PointB  : house numbers on the screen: 76
+12-04 19:34:31.005  6691  6739 D EGL_emulation: app_time_stats: avg=196.78ms min=6.13ms max=472.51ms count=5
+12-04 19:34:31.632  6691  6691 I PointB  : drive: speeding, 90 km/h where the limit is 50
+12-04 19:34:31.632  6691  6691 I PointB  : signal: speeding
+12-04 19:34:31.777  6691  6691 I PointB  : house numbers on the screen: 83
+12-04 19:34:32.024  6691  6749 D EGL_emulation: app_time_stats: avg=535.92ms min=397.60ms max=632.10ms count=3
+12-04 19:34:32.128  6691  6739 D EGL_emulation: app_time_stats: avg=208.76ms min=104.34ms max=372.12ms count=5
+12-04 19:34:32.418  6691  6691 I PointB  : house numbers on the screen: 130
+12-04 19:34:32.447  6691  6691 I PointB  : drive: camera ahead in 286 m: red, Macleod Trail SE / 12 Avenue SE
+12-04 19:34:32.448  6691  6691 I PointB  : signal: camera
+12-04 19:34:32.448  6691  6691 I PointB  : say: Через триста метров камера на вашем направлении. Она следит за проездом на красный.
+12-04 19:34:33.051  6691  6749 D EGL_emulation: app_time_stats: avg=513.12ms min=370.65ms max=655.59ms count=2
+12-04 19:34:33.200  6691  6739 D EGL_emulation: app_time_stats: avg=326.53ms min=139.46ms max=511.11ms count=3
+12-04 19:34:33.209  6691  6702 I app.pointb: Background young concurrent copying GC freed 225237(9085KB) AllocSpace objects, 34(868KB) LOS objects, 46% free, 11MB/20MB, paused 26us,17us total 104.749ms
+12-04 19:34:33.687  6691  6691 I PointB  : house numbers on the screen: 128
+12-04 19:34:34.304  6691  6749 D EGL_emulation: app_time_stats: avg=626.78ms min=623.98ms max=629.58ms count=2
+12-04 19:34:34.314  6691  6691 I PointB  : house numbers on the screen: 114
+12-04 19:34:34.622  6691  6739 D EGL_emulation: app_time_stats: avg=325.53ms min=143.27ms max=495.66ms count=4
+12-04 19:34:34.912  6691  6691 I PointB  : drive: camera ahead in 324 m: red, Macleod Trail SE / 7 Avenue SE
+12-04 19:34:34.912  6691  6691 I PointB  : signal: camera
+12-04 19:34:34.914  6691  6691 I PointB  : say: Через триста метров камера на вашем направлении. Она следит за проездом на красный.
+12-04 19:34:35.349  6691  6749 D EGL_emulation: app_time_stats: avg=521.92ms min=462.99ms max=580.85ms count=2
+12-04 19:34:35.358  6691  6691 I PointB  : house numbers on the screen: 125
+12-04 19:34:35.765  6691  6739 D EGL_emulation: app_time_stats: avg=256.92ms min=127.63ms max=358.01ms count=4
+12-04 19:34:36.384  6691  6749 D EGL_emulation: app_time_stats: avg=517.47ms min=428.88ms max=606.06ms count=2
+12-04 19:34:36.405  6691  6691 I PointB  : house numbers on the screen: 92
+12-04 19:34:36.535  6691  6691 I PointB  : trip: arrived
+12-04 19:34:36.592  6691  6691 I PointB  : trip ended
+12-04 19:34:36.904  6691  6739 D EGL_emulation: app_time_stats: avg=379.84ms min=337.78ms max=405.16ms count=3
+12-04 19:34:37.418  6691  6749 D EGL_emulation: app_time_stats: avg=1033.79ms min=1033.79ms max=1033.79ms count=1
+12-04 19:34:43.986  6691  6691 I PointB  : theme: light (light)
+12-04 19:34:44.003  6691  6691 I PointB  : map ready, data 2026-12-04.15, light
+12-04 19:34:44.012  6691  7823 I valhalla: algorithm::bidirectional_a*
+12-04 19:34:44.275  6691  6691 I PointB  : route: 3.0 km, 4 min, 6 steps, mode auto, lights 13
+12-04 19:34:44.355  6691  6739 D EGL_emulation: app_time_stats: avg=2432.31ms min=130.60ms max=6777.89ms count=3
+12-04 19:34:44.361  6691  6691 I PointB  : route signs: 0 stop signs, 1 cameras
+12-04 19:34:44.585  6691  6691 I PointB  : house numbers on the screen: 85
+12-04 19:34:44.985  6691  6749 D EGL_emulation: app_time_stats: avg=1891.70ms min=274.25ms max=6573.59ms count=4
+12-04 19:34:45.427  6691  6739 D EGL_emulation: app_time_stats: avg=267.36ms min=74.15ms max=440.90ms count=4
+12-04 19:34:46.184  6691  6749 D EGL_emulation: app_time_stats: avg=399.50ms min=335.71ms max=491.47ms count=3
+12-04 19:34:59.008  6691  6691 I PointB  : free drive: 3.0 km
+12-04 19:34:59.013  6691  6739 D EGL_emulation: app_time_stats: avg=4512.07ms min=41.74ms max=13046.29ms count=3
+12-04 19:34:59.412  6691  6749 D EGL_emulation: app_time_stats: avg=3306.97ms min=241.84ms max=12485.17ms count=4
+12-04 19:35:00.489  6691  6739 D EGL_emulation: app_time_stats: avg=481.94ms min=134.70ms max=671.04ms count=3
+12-04 19:35:00.516  6691  6691 I PointB  : free drive: the limit here is 60
+12-04 19:35:00.633  6691  6749 D EGL_emulation: app_time_stats: avg=305.40ms min=245.08ms max=340.51ms count=4
+12-04 19:35:01.204  6691  6691 I PointB  : drive: speeding, 90 km/h where the limit is 60
+12-04 19:35:01.204  6691  6691 I PointB  : signal: speeding
+12-04 19:35:01.713  6691  6749 D EGL_emulation: app_time_stats: avg=269.88ms min=205.86ms max=452.15ms count=4
+12-04 19:35:01.980  6691  6739 D EGL_emulation: app_time_stats: avg=745.40ms min=740.68ms max=750.12ms count=2
+12-04 19:35:02.904  6691  6749 D EGL_emulation: app_time_stats: avg=238.17ms min=186.37ms max=318.50ms count=5
+12-04 19:35:03.422  6691  6739 D EGL_emulation: app_time_stats: avg=720.79ms min=681.36ms max=760.22ms count=2
+12-04 19:35:03.919  6691  6749 D EGL_emulation: app_time_stats: avg=202.98ms min=170.58ms max=313.23ms count=5
+12-04 19:35:04.097  6691  6691 I PointB  : free drive: the limit here is 50
+12-04 19:35:04.793  6691  6739 D EGL_emulation: app_time_stats: avg=685.35ms min=669.11ms max=701.60ms count=2
+12-04 19:35:04.930  6691  6749 D EGL_emulation: app_time_stats: avg=252.59ms min=183.00ms max=329.04ms count=4
+12-04 19:35:05.998  6691  6749 D EGL_emulation: app_time_stats: avg=213.68ms min=181.19ms max=309.06ms count=5
+12-04 19:35:06.196  6691  6691 I PointB  : drive: camera ahead in 295 m: red+speed, 16 Avenue NW / 10 Street NW
+12-04 19:35:06.196  6691  6691 I PointB  : signal: camera
+12-04 19:35:06.196  6691  6691 I PointB  : say: Через триста метров камера на вашем направлении. Она следит за скоростью и проездом на красный. Ограничение пятьдесят.
+12-04 19:35:06.198  6691  6691 I PointB  : drive: speeding, 90 km/h where the limit is 50, a speed camera ahead
+12-04 19:35:06.199  6691  6691 I PointB  : signal: speeding
+12-04 19:35:06.202  6691  6691 I PointB  : say: Вы едете быстрее разрешённого. Впереди камера, ограничение пятьдесят.
+12-04 19:35:06.287  6691  6739 D EGL_emulation: app_time_stats: avg=746.91ms min=704.46ms max=789.36ms count=2
+12-04 19:35:07.291  6691  6749 D EGL_emulation: app_time_stats: avg=258.48ms min=182.38ms max=342.34ms count=5
+12-04 19:35:07.741  6691  6739 D EGL_emulation: app_time_stats: avg=726.96ms min=675.30ms max=778.63ms count=2
+12-04 19:35:08.326  6691  6749 D EGL_emulation: app_time_stats: avg=206.92ms min=178.71ms max=303.45ms count=5
+12-04 19:35:09.104  6691  6739 D EGL_emulation: app_time_stats: avg=681.44ms min=659.52ms max=703.37ms count=2
+12-04 19:35:09.342  6691  6749 D EGL_emulation: app_time_stats: avg=253.97ms min=184.04ms max=324.29ms count=4
+12-04 19:35:10.347  6691  6749 D EGL_emulation: app_time_stats: avg=251.22ms min=207.45ms max=317.02ms count=4
+12-04 19:35:10.541  6691  6739 D EGL_emulation: app_time_stats: avg=718.33ms min=685.97ms max=750.68ms count=2
+12-04 19:35:11.412  6691  6749 D EGL_emulation: app_time_stats: avg=266.22ms min=201.95ms max=338.69ms count=4
+12-04 19:35:12.035  6691  6739 D EGL_emulation: app_time_stats: avg=746.99ms min=735.00ms max=758.98ms count=2
+12-04 19:35:12.705  6691  6749 D EGL_emulation: app_time_stats: avg=215.40ms min=91.10ms max=345.49ms count=6
+12-04 19:35:13.470  6691  6739 D EGL_emulation: app_time_stats: avg=717.41ms min=642.51ms max=792.30ms count=2
+12-04 19:35:13.804  6691  6749 D EGL_emulation: app_time_stats: avg=274.80ms min=176.88ms max=361.86ms count=4
+12-04 19:35:14.792  6691  6739 D EGL_emulation: app_time_stats: avg=660.93ms min=628.64ms max=693.22ms count=2
+12-04 19:35:15.020  6691  6749 D EGL_emulation: app_time_stats: avg=243.08ms min=186.73ms max=327.14ms count=5
+12-04 19:35:16.124  6691  6749 D EGL_emulation: app_time_stats: avg=220.20ms min=113.53ms max=425.24ms count=5
+12-04 19:35:16.199  6691  6739 D EGL_emulation: app_time_stats: avg=703.20ms min=598.79ms max=807.61ms count=2
+12-04 19:35:16.886  6691  6691 I PointB  : free drive: done
+12-04 19:35:17.336  6691  6749 D EGL_emulation: app_time_stats: avg=242.45ms min=185.85ms max=326.35ms count=5
+12-04 19:35:18.392  6691  6749 D EGL_emulation: app_time_stats: avg=211.12ms min=195.86ms max=222.81ms count=5
+12-04 19:35:25.658  6691  6739 D EGL_emulation: app_time_stats: avg=4729.59ms min=913.47ms max=8545.71ms count=2
+12-04 19:35:25.790  6691  6749 D EGL_emulation: app_time_stats: avg=7397.76ms min=7397.76ms max=7397.76ms count=1
+12-04 19:35:27.698  6691  6739 D EGL_emulation: app_time_stats: avg=2039.45ms min=2039.45ms max=2039.45ms count=1
+12-04 19:35:27.773  6691  6691 I ImeTracker: app.pointb:a4bb2885: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-04 19:35:27.962  6691  6691 I PointB  : building of 'Calgary Tower': 6 organisations
+12-04 19:35:28.125  6691  6691 I PointB  : entrance shown: 1 doors, bearing 142.8
+12-04 19:35:28.761  6691  6749 D EGL_emulation: app_time_stats: avg=1485.29ms min=184.61ms max=2785.98ms count=2
+12-04 19:35:29.056  6691  6739 D EGL_emulation: app_time_stats: avg=168.91ms min=36.25ms max=545.50ms count=7
+12-04 19:35:29.064  6691  6691 I PointB  : house numbers on the screen: 9
+12-04 19:35:29.930  6691  6749 D EGL_emulation: app_time_stats: avg=194.89ms min=145.87ms max=312.35ms count=6
+12-04 19:35:30.945  6691  6749 D EGL_emulation: app_time_stats: avg=202.79ms min=200.19ms max=206.75ms count=5
+12-04 19:35:31.966  6691  6749 D EGL_emulation: app_time_stats: avg=204.15ms min=187.09ms max=223.93ms count=5
+12-04 19:35:32.981  6691  6749 D EGL_emulation: app_time_stats: avg=203.05ms min=195.22ms max=209.72ms count=5
+12-04 19:35:33.994  6691  6749 D EGL_emulation: app_time_stats: avg=202.58ms min=191.95ms max=214.21ms count=5
+12-04 19:35:34.710  6691  6691 I PointB  : favourites: 1
+12-04 19:35:34.982  6691  6739 D EGL_emulation: app_time_stats: avg=5925.49ms min=5925.49ms max=5925.49ms count=1
+12-04 19:35:35.180  6691  6749 D EGL_emulation: app_time_stats: avg=296.21ms min=199.90ms max=577.46ms count=4
+12-04 19:35:36.204  6691  6749 D EGL_emulation: app_time_stats: avg=204.93ms min=193.49ms max=208.96ms count=5
+12-04 19:35:37.221  6691  6749 D EGL_emulation: app_time_stats: avg=203.31ms min=197.80ms max=208.87ms count=5
+12-04 19:35:38.370  6691  6749 D EGL_emulation: app_time_stats: avg=229.74ms min=201.79ms max=264.03ms count=5
+12-04 19:35:38.612  6691  6691 I ImeTracker: app.pointb:a731f196: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-04 19:35:38.794  6691  6739 D EGL_emulation: app_time_stats: avg=3811.49ms min=3811.49ms max=3811.49ms count=1
+12-04 19:35:39.556  6691  6749 D EGL_emulation: app_time_stats: avg=395.19ms min=194.62ms max=791.62ms count=3
+12-04 19:35:40.581  6691  6749 D EGL_emulation: app_time_stats: avg=204.55ms min=197.69ms max=210.77ms count=5
+12-04 19:35:41.768  6691  6749 D EGL_emulation: app_time_stats: avg=197.82ms min=193.51ms max=201.39ms count=6
+12-04 19:35:42.847  6691  6749 D EGL_emulation: app_time_stats: avg=215.88ms min=201.16ms max=259.62ms count=5
+12-04 19:35:43.592  6691  6739 D EGL_emulation: app_time_stats: avg=2291.06ms min=40.35ms max=4541.78ms count=2
+12-04 19:35:44.031  6691  6749 D EGL_emulation: app_time_stats: avg=236.74ms min=207.77ms max=314.61ms count=5
+12-04 19:35:45.044  6691  6749 D EGL_emulation: app_time_stats: avg=202.52ms min=194.54ms max=209.25ms count=5
+12-04 19:35:45.784  6691  6691 I ImeTracker: app.pointb:d6532680: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-04 19:35:45.884  6691  6739 D EGL_emulation: app_time_stats: avg=2291.92ms min=2291.92ms max=2291.92ms count=1
+12-04 19:35:46.242  6691  6691 I PointB  : building of '500 4 Avenue SW': 78 organisations
+12-04 19:35:46.699  6691  6749 D EGL_emulation: app_time_stats: avg=413.53ms min=198.21ms max=1025.21ms count=4
+12-04 19:35:46.749  6691  6691 I PointB  : house numbers on the screen: 10
+12-04 19:35:47.911  6691  6749 D EGL_emulation: app_time_stats: avg=201.99ms min=157.94ms max=324.24ms count=6
+12-04 19:35:54.002  6691  6739 D EGL_emulation: app_time_stats: avg=1324.93ms min=41.31ms max=7217.83ms count=6
+12-04 19:35:59.267  6691  6739 D EGL_emulation: app_time_stats: avg=2631.49ms min=132.11ms max=5130.87ms count=2
+12-04 19:36:01.290  6691  6739 D EGL_emulation: app_time_stats: avg=2022.97ms min=2022.97ms max=2022.97ms count=1
+12-04 19:36:01.530  6691  6749 D EGL_emulation: app_time_stats: avg=6809.36ms min=257.51ms max=13361.21ms count=2
+12-04 19:36:02.755  6691  6749 D EGL_emulation: app_time_stats: avg=244.95ms min=133.28ms max=359.36ms count=5
+12-04 19:36:03.305  6691  6691 I ImeTracker: app.pointb:dc7b9561: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-04 19:36:03.325  6691  6739 D EGL_emulation: app_time_stats: avg=2034.32ms min=2034.32ms max=2034.32ms count=1
+12-04 19:36:03.356  6691  6691 I PointB  : category cafe: 86 places
+12-04 19:36:03.526  6691  6691 I PointB  : category cafe: 86 places
+12-04 19:36:03.859  6691  6749 D EGL_emulation: app_time_stats: avg=1104.01ms min=1104.01ms max=1104.01ms count=1
+12-04 19:36:04.991  6691  6749 D EGL_emulation: app_time_stats: avg=377.33ms min=295.53ms max=424.37ms count=3
+12-04 19:36:11.663  6691  6739 D EGL_emulation: app_time_stats: avg=2778.04ms min=40.96ms max=8038.60ms count=3
+12-04 19:36:11.885  6691  6749 D EGL_emulation: app_time_stats: avg=3446.62ms min=275.11ms max=6618.13ms count=2
+12-04 19:36:12.701  6691  6739 D EGL_emulation: app_time_stats: avg=1038.39ms min=1038.39ms max=1038.39ms count=1
+12-04 19:36:12.940  6691  6749 D EGL_emulation: app_time_stats: avg=263.77ms min=221.32ms max=348.63ms count=4
+12-04 19:36:13.951  6691  6749 D EGL_emulation: app_time_stats: avg=252.67ms min=244.98ms max=260.95ms count=4
+12-04 19:36:16.287  6691  6799 D TrafficStats: tagSocket(140) with statsTag=0xffffffff, statsUid=-1
+12-04 19:36:16.944  6691  6799 D TrafficStats: tagSocket(155) with statsTag=0xffffffff, statsUid=-1
+12-04 19:36:17.541  6691  6691 I PointB  : 511: 3 events, 3 road conditions, 2 cameras
+12-04 19:36:17.554  6691  6691 I PointB  : traffic: 1 incidents, 222 cameras
+12-04 19:36:17.592  6691  6749 D EGL_emulation: app_time_stats: avg=728.27ms min=234.04ms max=2679.90ms count=5
+12-04 19:36:21.058  6691  6739 D EGL_emulation: app_time_stats: avg=8356.60ms min=8356.60ms max=8356.60ms count=1
+12-04 19:36:23.107  6691  6749 D EGL_emulation: app_time_stats: avg=1378.75ms min=237.22ms max=4792.90ms count=4
+12-04 19:36:23.111  6691  6691 I PointB  : house numbers on the screen: 1
+12-04 19:36:23.161  6691  6739 D EGL_emulation: app_time_stats: avg=2103.11ms min=2103.11ms max=2103.11ms count=1
+12-04 19:36:24.228  6691  6749 D EGL_emulation: app_time_stats: avg=176.12ms min=70.05ms max=277.18ms count=6
+12-04 19:36:35.349  6691  6749 D EGL_emulation: app_time_stats: avg=2211.56ms min=69.89ms max=10459.32ms count=5
+12-04 19:36:35.365  6691  6739 D EGL_emulation: app_time_stats: avg=12203.66ms min=12203.66ms max=12203.66ms count=1
+12-04 19:36:35.472  6691  6691 I PointB  : house numbers on the screen: 219
+12-04 19:36:36.517  6691  6749 D EGL_emulation: app_time_stats: avg=233.53ms min=148.22ms max=347.77ms count=5
+12-04 19:36:45.690  6691  6691 I PointB  : theme: dark (dark)
+12-04 19:36:45.706  6691  6691 I PointB  : map ready, data 2026-12-04.15, dark
+12-04 19:36:45.744  6691  6739 D EGL_emulation: app_time_stats: avg=10378.59ms min=10378.59ms max=10378.59ms count=1
+12-04 19:36:45.978  6691  6691 I PointB  : house numbers on the screen: 219
+12-04 19:36:45.983  6691  6702 I app.pointb: Background young concurrent copying GC freed 166486(6102KB) AllocSpace objects, 107(3548KB) LOS objects, 37% free, 13MB/20MB, paused 48us,11us total 263.525ms
+12-04 19:36:46.126  6691  6749 D EGL_emulation: app_time_stats: avg=3203.15ms min=367.70ms max=8854.57ms count=3
+12-04 19:36:47.273  6691  6749 D EGL_emulation: app_time_stats: avg=382.19ms min=341.20ms max=421.11ms count=3
+12-04 19:36:58.122  6691  6749 D EGL_emulation: app_time_stats: avg=10849.29ms min=10849.29ms max=10849.29ms count=1
+12-04 19:36:58.126  6691  6691 I PointB  : house numbers on the screen: 1
+12-04 19:36:58.142  6691  6739 D EGL_emulation: app_time_stats: avg=12398.30ms min=12398.30ms max=12398.30ms count=1
+12-04 19:36:59.196  6691  6749 D EGL_emulation: app_time_stats: avg=178.68ms min=76.63ms max=259.83ms count=6
+12-04 19:37:10.350  6691  6691 I PointB  : theme: light (light)
+12-04 19:37:10.359  6691  8002 I valhalla: algorithm::bidirectional_a*
+12-04 19:37:10.368  6691  6691 I PointB  : map ready, data 2026-12-04.15, light
+12-04 19:37:10.576  6691  6691 I PointB  : house numbers on the screen: 1
+12-04 19:37:10.615  6691  6739 D EGL_emulation: app_time_stats: avg=12472.24ms min=12472.24ms max=12472.24ms count=1
+12-04 19:37:10.800  6691  6691 I PointB  : route: 3.8 km, 5 min, 14 steps, mode auto, lights 6
+12-04 19:37:10.800  6691  6691 I PointB  : alternative 1: 3.5 km, 6 min, 14 steps, mode auto, lights 5
+12-04 19:37:10.801  6691  6691 I PointB  : alternative 2: 3.2 km, 6 min, 11 steps, mode auto, lights 2
+12-04 19:37:10.817  6691  6691 I PointB  : route signs: 2 stop signs, 0 cameras
+12-04 19:37:11.306  6691  6691 I PointB  : trees: 21 woods on the screen, 411 KB of trees
+12-04 19:37:11.392  6691  6749 D EGL_emulation: app_time_stats: avg=6096.11ms min=75.59ms max=12116.64ms count=2
+12-04 19:37:11.889  6691  6739 D EGL_emulation: app_time_stats: avg=304.62ms min=86.55ms max=678.16ms count=4
+12-04 19:37:12.541  6691  6749 D EGL_emulation: app_time_stats: avg=287.30ms min=185.45ms max=409.60ms count=4
+12-04 19:37:26.702  6691  6691 I PointB  : drive: 0 enforcement cameras on the route
+12-04 19:37:26.719  6691  7046 I PointB  : limits: 2.4 of 3.8 km of the route have a mapped speed limit, 5 stretches
+12-04 19:37:26.719  6691  6691 I PointB  : trip started: 3.8 km, 6 lights
+12-04 19:37:26.960  6691  6739 D EGL_emulation: app_time_stats: avg=15069.99ms min=15069.99ms max=15069.99ms count=1
+12-04 19:37:27.113  6691  6749 D EGL_emulation: app_time_stats: avg=4857.08ms min=292.22ms max=13975.85ms count=3
+12-04 19:37:27.522  6691  6691 I PointB  : drive: speeding, 90 km/h where the limit is 50
+12-04 19:37:27.522  6691  6691 I PointB  : signal: speeding
+12-04 19:37:27.916  6691  6691 I PointB  : house numbers on the screen: 253
+12-04 19:37:27.930  6691  6691 I PointB  : trees: 11 woods on the screen, 0 KB of trees
+12-04 19:37:28.063  6691  6739 D EGL_emulation: app_time_stats: avg=551.36ms min=452.30ms max=650.42ms count=2
+12-04 19:37:28.302  6691  6749 D EGL_emulation: app_time_stats: avg=396.35ms min=347.37ms max=428.54ms count=3
+12-04 19:37:28.720  6691  6691 I PointB  : house numbers on the screen: 264
+12-04 19:37:29.159  6691  6739 D EGL_emulation: app_time_stats: avg=273.95ms min=222.17ms max=396.93ms count=4
+12-04 19:37:29.309  6691  6749 D EGL_emulation: app_time_stats: avg=503.36ms min=453.34ms max=553.39ms count=2
+12-04 19:37:29.511  6691  6691 I PointB  : house numbers on the screen: 291
+12-04 19:37:30.278  6691  6739 D EGL_emulation: app_time_stats: avg=269.66ms min=129.45ms max=469.86ms count=4
+12-04 19:37:30.443  6691  6749 D EGL_emulation: app_time_stats: avg=566.98ms min=491.82ms max=642.13ms count=2
+12-04 19:37:30.461  6691  6691 I PointB  : house numbers on the screen: 256
+12-04 19:37:31.363  6691  6691 I PointB  : house numbers on the screen: 199
+12-04 19:37:31.505  6691  6739 D EGL_emulation: app_time_stats: avg=306.68ms min=209.62ms max=405.63ms count=4
+12-04 19:37:31.867  6691  6749 D EGL_emulation: app_time_stats: avg=474.64ms min=379.68ms max=523.47ms count=3
+12-04 19:37:32.252  6691  6691 I PointB  : house numbers on the screen: 150
+12-04 19:37:32.619  6691  6739 D EGL_emulation: app_time_stats: avg=209.69ms min=106.29ms max=351.10ms count=5
+12-04 19:37:33.192  6691  6749 D EGL_emulation: app_time_stats: avg=441.56ms min=340.36ms max=611.66ms count=3
+12-04 19:37:33.221  6691  6691 I PointB  : house numbers on the screen: 291
+12-04 19:37:33.902  6691  6739 D EGL_emulation: app_time_stats: avg=303.35ms min=229.04ms max=333.81ms count=4
+12-04 19:37:34.163  6691  6691 I PointB  : house numbers on the screen: 318
+12-04 19:37:34.163  6691  6691 I PointB  : drive: speeding, 90 km/h where the limit is 70
+12-04 19:37:34.164  6691  6691 I PointB  : signal: speeding
+12-04 19:37:34.698  6691  6749 D EGL_emulation: app_time_stats: avg=501.97ms min=357.96ms max=590.93ms count=3
+12-04 19:37:35.090  6691  6691 I PointB  : house numbers on the screen: 286
+12-04 19:37:35.281  6691  6739 D EGL_emulation: app_time_stats: avg=344.39ms min=156.16ms max=456.54ms count=4
+12-04 19:37:36.124  6691  6749 D EGL_emulation: app_time_stats: avg=475.32ms min=377.80ms max=552.50ms count=3
+12-04 19:37:36.184  6691  6691 I PointB  : house numbers on the screen: 178
+12-04 19:37:36.357  6691  6739 D EGL_emulation: app_time_stats: avg=346.79ms min=121.84ms max=486.06ms count=3
+12-04 19:37:36.896  6691  6691 I PointB  : house numbers on the screen: 194
+12-04 19:37:37.515  6691  6749 D EGL_emulation: app_time_stats: avg=695.09ms min=588.54ms max=801.63ms count=2
+12-04 19:37:37.637  6691  6739 D EGL_emulation: app_time_stats: avg=251.74ms min=85.76ms max=469.12ms count=5
+12-04 19:37:37.935  6691  6691 I PointB  : house numbers on the screen: 195
+12-04 19:37:38.526  6691  6749 D EGL_emulation: app_time_stats: avg=505.55ms min=405.59ms max=605.51ms count=2
+12-04 19:37:38.673  6691  6739 D EGL_emulation: app_time_stats: avg=342.95ms min=163.46ms max=507.68ms count=3
+12-04 19:37:38.675  6691  6691 I PointB  : house numbers on the screen: 154
+12-04 19:37:38.903  6691  6702 I app.pointb: NativeAlloc concurrent copying GC freed 129057(4908KB) AllocSpace objects, 23(628KB) LOS objects, 49% free, 10MB/20MB, paused 19us,18us total 145.284ms
+12-04 19:37:39.690  6691  6749 D EGL_emulation: app_time_stats: avg=581.91ms min=379.46ms max=784.35ms count=2
+12-04 19:37:39.701  6691  6691 I PointB  : house numbers on the screen: 85
+12-04 19:37:39.903  6691  6739 D EGL_emulation: app_time_stats: avg=222.28ms min=18.58ms max=472.21ms count=5
+12-04 19:37:40.030  6691  6691 I PointB  : trees: 2 woods on the screen, 7 KB of trees
+12-04 19:37:40.485  6691  6691 I PointB  : house numbers on the screen: 50
+12-04 19:37:40.515  6691  6691 I PointB  : drive: speeding, 90 km/h where the limit is 50
+12-04 19:37:40.515  6691  6691 I PointB  : signal: speeding
+12-04 19:37:40.686  6691  6691 I PointB  : trees: 3 woods on the screen, 9 KB of trees
+12-04 19:37:40.921  6691  6749 D EGL_emulation: app_time_stats: avg=410.17ms min=209.38ms max=569.25ms count=3
+12-04 19:37:41.004  6691  6739 D EGL_emulation: app_time_stats: avg=209.09ms min=43.98ms max=315.72ms count=5
+12-04 19:37:41.618  6691  6691 I PointB  : house numbers on the screen: 310
+12-04 19:37:42.064  6691  6749 D EGL_emulation: app_time_stats: avg=381.02ms min=310.62ms max=477.40ms count=3
+12-04 19:37:42.178  6691  6739 D EGL_emulation: app_time_stats: avg=285.33ms min=117.64ms max=367.70ms count=4
+12-04 19:37:42.509  6691  6691 I PointB  : house numbers on the screen: 376
+12-04 19:37:43.133  6691  6749 D EGL_emulation: app_time_stats: avg=534.47ms min=447.07ms max=621.87ms count=2
+12-04 19:37:43.297  6691  6739 D EGL_emulation: app_time_stats: avg=268.44ms min=2.37ms max=486.26ms count=4
+12-04 19:37:43.535  6691  6691 I PointB  : house numbers on the screen: 363
+12-04 19:37:43.815  6691  6691 I PointB  : trip ended
+12-04 19:37:44.188  6691  6749 D EGL_emulation: app_time_stats: avg=1054.18ms min=1054.18ms max=1054.18ms count=1
+12-04 19:37:44.486  6691  6739 D EGL_emulation: app_time_stats: avg=210.28ms min=82.12ms max=389.42ms count=5
+12-04 19:37:45.312  6691  6749 D EGL_emulation: app_time_stats: avg=374.60ms min=279.83ms max=563.53ms count=3
+12-04 19:37:46.840  6691  6739 D EGL_emulation: app_time_stats: avg=2354.21ms min=2354.21ms max=2354.21ms count=1
+12-04 19:37:47.069  6691  6749 D EGL_emulation: app_time_stats: avg=585.68ms min=265.00ms max=1182.29ms count=3
+12-04 19:37:48.862  6691  8052 D TrafficStats: tagSocket(166) with statsTag=0xffffffff, statsUid=-1
+12-04 19:37:49.547  6691  8052 D TrafficStats: tagSocket(188) with statsTag=0xffffffff, statsUid=-1
+12-04 19:38:01.938  6691  8052 I PointB  : voice pack installed
+12-04 19:38:01.941  6691  6691 I PointB  : voice download: ok
+12-04 19:38:01.941  6691  6691 I PointB  : say: Через четыреста метров камера на вашем направлении. Она следит за скоростью.
+12-04 19:38:01.947  6691  8060 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/offline-tts.cc:operator():550
+12-04 19:38:01.947  6691  8060 W sherpa-onnx: config:
+12-04 19:38:01.947  6691  8060 W sherpa-onnx: OfflineTtsConfig(model=OfflineTtsModelConfig(vits=OfflineTtsVitsModelConfig(model="", lexicon="", tokens="", noise_scale=0.667, noise_scale_w=0.8, length_scale=1), matcha=OfflineTtsMatchaModelConfig(acoustic_model="", vocoder="", lexicon="", tokens="", data_dir="", noise_scale=1, length_scale=1), kokoro=OfflineTtsKokoroModelConfig(model="", voices="", tokens="", lexicon="", data_dir="", length_scale=1, lang=""), zipvoice=OfflineTtsZipvoiceModelConfig(tokens="", encoder="", decoder="", vocoder="", data_dir="", lexicon="", feat_scale=0.1, t_shift=0.5, target_rms=0.1, guidance_scale=1), kitten=OfflineTtsKittenModelConfig(model="", voices="", tokens="", lexicon="", data_dir="", length_scale=1), pocket=OfflineTtsPocketModelConfig(lm_flow="", lm_main="", encoder="", decoder="", text_conditioner="", vocab_json="", token_scores_json="", voice_embedding_cache_capacity=50), supertonic=OfflineTtsSupertonicModelConfig(duration_predictor="/data/user/0/app.pointb/files/voice/duration_predictor.int8.onnx", text_enc
+12-04 19:38:02.721  6691  8060 I PointB  : neural voice: engine loaded in 778 ms, 10 voices, 44100 Hz
+12-04 19:38:04.580  6691  8060 I PointB  : neural voice: 6.3 s of speech in 1859 ms

@@ -1,0 +1,196 @@
+data pack: "version": "2026-12-04.15"
+Performing Streamed Install
+Success
+Starting: Intent { cmp=app.pointb/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: app.pointb/.MainActivity
+TotalTime: 2076
+WaitTime: 2084
+Complete
+screenshot 00-download: 64873 bytes
+map ready after ~23 s
+screenshot 01-start-3d: 974666 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 02-city-overview: 974242 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 03-district-2d: 944166 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 04-streets-3d: 769934 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 05-suburb-housenumbers: 451392 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 06-search-name: 464771 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 07-search-category-ru: 476199 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 08-search-address: 500399 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 09-place-card: 542871 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 10-search-postal-code: 375309 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 11-address-card: 287011 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 12-category-fuel: 540554 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 13-entrance: 413943 bytes
+screenshot 14-entrance-next-frame: 413938 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 14a-entrance-mall: 382693 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 14b-entrance-3d: 452130 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 15-point-on-map: 415597 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 16-route-car: 636008 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 17-route-walk: 638542 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 18-route-bike-airdrie: 468648 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 18a-route-alternatives: 597604 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 18b-route-other-chosen: 600906 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 19-route-traffic-lights: 698210 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 20-cameras-and-incidents: 734695 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 21-camera-card: 969186 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 22-incident-card: 637532 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 23-511-sample-data: 708620 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 24-trip-start: 600327 bytes
+screenshot 25-trip-later: 587835 bytes
+screenshot 26-trip-further: 538006 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 27-trip-ended: 497048 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 28-search-show-all-row: 366558 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 29-all-found-on-map: 520866 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 30-housenumbers-small-town: 450240 bytes
+small town: house numbers on the screen: 26
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 31-dark-district: 915776 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 32-dark-streets-3d: 1206166 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 33-dark-search: 814829 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 34-settings: 440371 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 35-route-past-cameras: 510761 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 36-trip-speeding: 673559 bytes
+screenshot 37-trip-camera: 558423 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 38-free-drive: 353046 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 39-place-starred: 558847 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 40-favourites: 511667 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 41-building-card: 535312 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 42-building-organisations: 431958 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 43-category-district: 705523 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 44-category-wider: 995918 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 45-trees-3d: 170683 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 46-roofs-3d: 892885 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 47-night-windows: 1066499 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 48-night-trees: 146853 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 49-route-stop-signs: 798471 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 50-trip-tail-erased: 714198 bytes
+screenshot 51-trip-tail-erased-later: 423581 bytes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+screenshot 52-after-voice: 738237 bytes
+12-04 19:37:35.090  6691  6691 I PointB  : house numbers on the screen: 286
+12-04 19:37:36.184  6691  6691 I PointB  : house numbers on the screen: 178
+12-04 19:37:36.896  6691  6691 I PointB  : house numbers on the screen: 194
+12-04 19:37:37.935  6691  6691 I PointB  : house numbers on the screen: 195
+12-04 19:37:38.675  6691  6691 I PointB  : house numbers on the screen: 154
+12-04 19:37:39.701  6691  6691 I PointB  : house numbers on the screen: 85
+12-04 19:37:40.030  6691  6691 I PointB  : trees: 2 woods on the screen, 7 KB of trees
+12-04 19:37:40.485  6691  6691 I PointB  : house numbers on the screen: 50
+12-04 19:37:40.515  6691  6691 I PointB  : drive: speeding, 90 km/h where the limit is 50
+12-04 19:37:40.515  6691  6691 I PointB  : signal: speeding
+12-04 19:37:40.686  6691  6691 I PointB  : trees: 3 woods on the screen, 9 KB of trees
+12-04 19:37:41.618  6691  6691 I PointB  : house numbers on the screen: 310
+12-04 19:37:42.509  6691  6691 I PointB  : house numbers on the screen: 376
+12-04 19:37:43.535  6691  6691 I PointB  : house numbers on the screen: 363
+12-04 19:37:43.815  6691  6691 I PointB  : trip ended
+12-04 19:38:01.938  6691  8052 I PointB  : voice pack installed
+12-04 19:38:01.941  6691  6691 I PointB  : voice download: ok
+12-04 19:38:01.941  6691  6691 I PointB  : say: Через четыреста метров камера на вашем направлении. Она следит за скоростью.
+12-04 19:38:02.721  6691  8060 I PointB  : neural voice: engine loaded in 778 ms, 10 voices, 44100 Hz
+12-04 19:38:04.580  6691  8060 I PointB  : neural voice: 6.3 s of speech in 1859 ms
+routes built: 9
+PointB  : speech engine ready, com.google.android.tts
+enforcement cameras in the data pack: 58
+limits: 6.1 of 6.3 km of the route have a mapped speed limit, 5 stretches
+limits: 2.4 of 3.8 km of the route have a mapped speed limit, 5 stretches
+      4 drive: speeding, 90 km/h where the limit is 50
+      2 drive: speeding, 90 km/h where the limit is 60
+      2 drive: 3 enforcement cameras on the route
+      1 drive: the limit here is 60
+      1 drive: the limit here is 50
+      1 drive: speeding, 90 km/h where the limit is 70
+      1 drive: speeding, 90 km/h where the limit is 50, a speed camera ahead
+      1 drive: speeding, 90 km/h where the limit is 15
+      1 drive: done
+      1 drive: camera ahead in 384 m: red, Macleod Trail SW / 58 Avenue SW
+      1 drive: camera ahead in 383 m: red, 1 Street SE / 17 Avenue SE
+      1 drive: camera ahead in 352 m: red, Macleod Trail S / Southland Drive SW
+say: Вы едете быстрее разрешённого. Впереди камера, ограничение пятьдесят.
+say: Через двести пятьдесят метров камера на вашем направлении. Она следит за проездом на красный.
+say: Через триста метров камера на вашем направлении. Она следит за проездом на красный.
+say: Через триста метров камера на вашем направлении. Она следит за скоростью и проездом на красный. Ограничение пятьдесят.
+say: Через триста пятьдесят метров камера на вашем направлении. Она следит за проездом на красный.
+say: Через четыреста метров камера на вашем направлении. Она следит за проездом на красный.
+say: Через четыреста метров камера на вашем направлении. Она следит за скоростью.
+free drive: 3.0 km
+free drive: done
+free drive: the limit here is 50
+free drive: the limit here is 60
+favourites: 1
+building of 'Calgary Tower': 6 organisations
+building of '500 4 Avenue SW': 78 organisations
+      1 route signs: 0 stop signs, 1 cameras
+      3 route signs: 0 stop signs, 3 cameras
+      2 route signs: 1 stop signs, 0 cameras
+      1 route signs: 1 stop signs, 3 cameras
+      1 route signs: 2 stop signs, 0 cameras
+trees: 11 woods on the screen, 0 KB of trees
+trees: 2 woods on the screen, 7 KB of trees
+trees: 3 woods on the screen, 9 KB of trees
+neural voice: engine loaded in 778 ms, 10 voices, 44100 Hz
+neural voice: 6.3 s of speech in 1859 ms
+voice pack installed
+voice download: ok
+smoke test finished
