@@ -138,7 +138,7 @@ def canon_street(text, expand=True):
 
 
 _UNIT_WORD = r"(?:unit|suite|ste|bay|apt|apartment|office|room|rm)"
-_UNIT_LEAD = re.compile(rf"^(?:#\s*|{_UNIT_WORD}\.?\s*#?\s*)([0-9a-z]{{1,6}})\s*[,\-–]?\s+(?=\d)", re.I)
+_UNIT_LEAD = re.compile(rf"^(?:#\s*|{_UNIT_WORD}\.?\s*#?\s*)([0-9a-z]{{1,6}})\s*(?:[,\-–]\s*|\s+)(?=\d)", re.I)
 _UNIT_HYPHEN = re.compile(r"^([0-9]{1,5}[a-z]?)\s*[-–]\s*(?=\d+[a-z]?\s)", re.I)
 _UNIT_TAIL = re.compile(rf"[,\s]+(?:#\s*|{_UNIT_WORD}\.?\s*#?\s*)([0-9a-z]{{1,6}})\s*$", re.I)
 _UNIT_ONLY = re.compile(rf"^(?:#\s*|{_UNIT_WORD}\.?\s*#?\s*)([0-9a-z]{{1,6}})$", re.I)
