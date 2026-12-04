@@ -24,6 +24,8 @@ ICONS = {
     "service": "suitcase", "office": "commercial", "other": "circle",
     # not groups: a plain address or a point picked on the map, and search-only results
     "pin": "marker", "area": "marker", "street": "marker",
+    # a traffic camera
+    "camera": "attraction",
 }
 
 

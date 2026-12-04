@@ -388,11 +388,25 @@ add(id="poi-icon", type="symbol", source="pois",
     paint={"text-color": ["coalesce", ["get", "color"], "#495057"],
            "text-halo-color": HALO, "text-halo-width": 1.5})
 
+# Live road information fetched by the app: traffic cameras and current incidents.
+add(id="cam-icon", type="symbol", source="traffic", minzoom=11.5, filter=["==", ["get", "kind"], "cam"],
+    layout={"icon-image": "t-cam", "icon-size": zlin(11.5, 0.7, 15, 1.0),
+            "icon-allow-overlap": True, "icon-ignore-placement": True})
+add(id="inc-icon", type="symbol", source="traffic", filter=["==", ["get", "kind"], "inc"],
+    layout={"icon-image": "t-inc", "icon-size": zlin(9, 0.75, 14, 1.0),
+            "icon-allow-overlap": True, "icon-ignore-placement": True})
+
+# Traffic lights along the route; they thin out among themselves when the map is zoomed out.
+IS_ROUTE_END = ["match", ["get", "kind"], ["a", "b"], True, False]
+add(id="route-signal", type="symbol", source="route", filter=["==", ["get", "kind"], "sig"],
+    layout={"icon-image": "t-sig", "icon-size": zlin(10, 0.55, 14, 0.8, 17, 1.0), "icon-padding": 0,
+            "icon-ignore-placement": True})
+
 # Ends of the route: A and B.
-add(id="route-end", type="circle", source="route", filter=["==", ["geometry-type"], "Point"],
+add(id="route-end", type="circle", source="route", filter=IS_ROUTE_END,
     paint={"circle-radius": 11, "circle-color": ["match", ["get", "kind"], "a", "#2f9e44", "#e03131"],
            "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5})
-add(id="route-end-label", type="symbol", source="route", filter=["==", ["geometry-type"], "Point"],
+add(id="route-end-label", type="symbol", source="route", filter=IS_ROUTE_END,
     layout={"text-field": ["match", ["get", "kind"], "a", "A", "B"], "text-font": MED, "text-size": 13,
             "text-allow-overlap": True, "text-ignore-placement": True},
     paint={"text-color": "#ffffff"})
@@ -444,6 +458,7 @@ style = {
         "me": {"type": "geojson", "data": EMPTY},
         "route": {"type": "geojson", "data": EMPTY},
         "entr": {"type": "geojson", "data": EMPTY},
+        "traffic": {"type": "geojson", "data": EMPTY},
     },
     "layers": layers,
 }

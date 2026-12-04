@@ -59,6 +59,11 @@ launch "--es pin '51.0390,-114.0705'";           sleep 6;  shot 15-point-on-map
 launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";         sleep 25; shot 16-route-car
 launch "--es route '51.0461,-114.0652;51.0380,-114.0790;pedestrian'";   sleep 15; shot 17-route-walk
 launch "--es route '51.0461,-114.0652;51.2920,-114.0140;bicycle'";      sleep 20; shot 18-route-bike-airdrie
+launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";         sleep 12
+launch "--es cam '50.9560,-114.0710,14.6,0'";    sleep 9;  shot 19-route-traffic-lights
+launch "--es cam '51.0100,-114.0700,12.4,0'";    sleep 9;  shot 20-cameras-and-incidents
+launch "--es cam '50.9940,-114.0716,15.2,0' --es demo camera";          sleep 12; shot 21-camera-card
+launch "--es demo incident";                     sleep 8;  shot 22-incident-card
 
 applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
 applog logcat.txt
@@ -72,7 +77,10 @@ if [ "$HAS_ROUTING" = "1" ]; then
   echo "routes built: $routes"
   if [ "$routes" -lt 3 ]; then echo "ERROR: expected 3 routes"; grep -h "PointB.*rout" work/report/logcat.txt | tail -20; exit 1; fi
   grep -q "entrance shown" work/report/logcat.txt || echo "WARNING: no entrance was shown"
+  grep -q -E "route: .* lights [0-9]+" work/report/logcat.txt || echo "WARNING: traffic lights were not counted (data pack without them?)"
 else
   echo "NOTE: the published data pack has no routing graph yet; routes were not checked"
 fi
+grep -q -E "traffic: [0-9]+ incidents, [1-9][0-9]* cameras" work/report/logcat.txt || echo "WARNING: the live incidents and cameras did not load"
+grep -q "camera picture [0-9]" work/report/logcat.txt || echo "WARNING: no camera picture was shown"
 echo "smoke test finished"

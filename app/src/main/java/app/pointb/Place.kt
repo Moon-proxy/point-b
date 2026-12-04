@@ -22,6 +22,8 @@ data class Place(
     val rank: Int,
     /** Building with mapped entrances that this place is in; 0 when unknown. */
     val bld: Long = 0,
+    /** Address of a live picture to show in the card (a traffic camera). */
+    val image: String = "",
 )
 
 /** Category group as stored in the data pack (label and colour come from there). */

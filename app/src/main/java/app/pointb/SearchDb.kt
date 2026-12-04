@@ -25,6 +25,7 @@ class SearchDb(file: File) : Closeable {
     // Packs built before a column existed are still readable: the column is simply absent.
     private val hasBuildings: Boolean = columns("poi").contains("bld") && columns("entr").isNotEmpty()
     private val hasTail: Boolean = columns("addr").contains("tail")
+    private val hasSignals: Boolean = columns("sig").contains("brg")
     private val poiCols: String = if (hasBuildings) "$POI_COLS, p.bld" else POI_COLS
     private val addrCols: String = "a.id, a.label, a.lat, a.lon" + if (hasTail) ", a.tail" else ""
 
@@ -205,6 +206,17 @@ class SearchDb(file: File) : Closeable {
             while (c.moveToNext()) {
                 out.add(Entrance(c.getDouble(0), c.getDouble(1), c.getString(2) == "main", c.getDouble(3), c.getString(4) ?: ""))
             }
+        }
+        return out
+    }
+
+    /** Traffic lights inside a box; null when the data pack was built before they were collected. */
+    fun signalsIn(south: Double, west: Double, north: Double, east: Double): List<Signals.Light>? {
+        if (!hasSignals) return null
+        val out = ArrayList<Signals.Light>()
+        val args = arrayOf(south.toString(), north.toString(), west.toString(), east.toString())
+        db.rawQuery("SELECT lat, lon, brg FROM sig WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?", args).use { c ->
+            while (c.moveToNext()) out.add(Signals.Light(c.getDouble(0), c.getDouble(1), c.getDouble(2)))
         }
         return out
     }

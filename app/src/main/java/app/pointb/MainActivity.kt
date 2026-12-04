@@ -25,6 +25,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -56,6 +57,7 @@ import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.Point
+import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -82,6 +84,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var placeAddress: TextView
     private lateinit var placeHours: TextView
     private lateinit var placeEntrance: TextView
+    private lateinit var placeImage: ImageView
+    private lateinit var btnTraffic: ImageView
     private lateinit var chipsScroll: View
     private lateinit var chipsRow: LinearLayout
     private lateinit var routeCard: View
@@ -130,6 +134,17 @@ class MainActivity : AppCompatActivity() {
     private var routeGen = 0
     private var routeWaitsForFix = false
     private var askedLocationForRoute = false
+    /** Where the route passes traffic lights (lon, lat per junction); null when the data pack has none. */
+    private var routeLights: List<DoubleArray>? = null
+
+    // live road information: current incidents and traffic cameras (needs the network)
+    private val imgExec: ExecutorService = Executors.newSingleThreadExecutor()
+    private var trafficOn = true
+    private var incidents: List<Traffic.Incident> = emptyList()
+    private var cameras: List<Traffic.Camera> = emptyList()
+    private var incidentsFetchedAt = 0L
+    private var started = false
+    private val trafficRunnable = Runnable { refreshTraffic(announce = false) }
 
     // entrances of the selected place's building
     private var entrances: List<Entrance> = emptyList()
@@ -171,6 +186,9 @@ class MainActivity : AppCompatActivity() {
         placeAddress = findViewById(R.id.placeAddress)
         placeHours = findViewById(R.id.placeHours)
         placeEntrance = findViewById(R.id.placeEntrance)
+        placeImage = findViewById(R.id.placeImage)
+        btnTraffic = findViewById(R.id.btnTraffic)
+        trafficOn = getSharedPreferences("pointb", Context.MODE_PRIVATE).getBoolean("traffic_on", true)
         chipsScroll = findViewById(R.id.chipsScroll)
         chipsRow = findViewById(R.id.chipsRow)
         routeCard = findViewById(R.id.routeCard)
@@ -218,6 +236,10 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         mapView.onStart()
+        started = true
+        if (style != null && trafficOn && SystemClock.elapsedRealtime() - incidentsFetchedAt > 120_000L) {
+            refreshTraffic(announce = false)
+        }
         if (tracker.hasPermission() && tracker.last != null) tracker.start()
     }
 
@@ -232,6 +254,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        started = false
+        ui.removeCallbacks(trafficRunnable)
         stopEntranceAnimation()
         tracker.stop()
         mapView.onStop()
@@ -254,6 +278,7 @@ class MainActivity : AppCompatActivity() {
         mapView.onDestroy()
         dbExec.shutdown()
         net.shutdown()
+        imgExec.shutdown()
         // the engine is closed on its own thread, after any calculation still running
         routeExec.execute { router?.close() }
         routeExec.shutdown()
@@ -448,6 +473,8 @@ class MainActivity : AppCompatActivity() {
                 refreshPois()
                 selected?.let { showPlace(it, moveCamera = false) }
                 if (routeOn) drawRoute()
+                drawTraffic()
+                if (trafficOn) refreshTraffic(announce = false)
                 tracker.last?.let { onLocation(it) }
                 pendingIntent?.let { handleIntent(it) }
                 pendingIntent = null
@@ -467,6 +494,9 @@ class MainActivity : AppCompatActivity() {
             if (!known.containsKey("other")) st.addImage("g-other", Icons.marker(this, "other", Color.parseColor("#868E96")))
             st.addImage("g-pin", Icons.marker(this, "pin", ContextCompat.getColor(this, R.color.brand)))
             st.addImage("entr-arrow", Icons.entranceArrow(this))
+            st.addImage("t-sig", Icons.trafficLight(this))
+            st.addImage("t-inc", Icons.warning(this))
+            st.addImage("t-cam", Icons.marker(this, "camera", Color.parseColor("#495057"), 22f))
         } catch (e: Exception) {
             Log.w(TAG, "marker images: $e")
         }
@@ -597,6 +627,22 @@ class MainActivity : AppCompatActivity() {
         }
         val pt = m.projection.toScreenLocation(point)
         val r = dp(20).toFloat()
+        val live: List<Feature> = try {
+            m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "inc-icon", "cam-icon")
+        } catch (e: Exception) {
+            emptyList()
+        }
+        // an incident wins over a camera standing at the same junction
+        val hit = live.firstOrNull { it.getStringProperty("kind") == "inc" } ?: live.firstOrNull()
+        if (hit != null && hit.hasProperty("i")) {
+            val i = hit.getNumberProperty("i").toInt()
+            if (hit.getStringProperty("kind") == "inc") {
+                incidents.getOrNull(i)?.let { showPlace(incidentPlace(it), moveCamera = false) }
+            } else {
+                cameras.getOrNull(i)?.let { showPlace(cameraPlace(it), moveCamera = false) }
+            }
+            return
+        }
         val feats: List<Feature> = try {
             m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "poi-dot", "poi-icon")
         } catch (e: Exception) {
@@ -829,6 +875,7 @@ class MainActivity : AppCompatActivity() {
         val g = db?.groups?.get(p.grp)
         placeTitle.text = p.name
         val subtitle = when {
+            p.id == INCIDENT_ID || p.id == CAMERA_ID -> p.cat
             p.isAddress && p.id < 0 && p.name == getString(R.string.point_on_map) -> ""
             p.isAddress -> getString(R.string.kind_address)
             else -> {
@@ -842,6 +889,9 @@ class MainActivity : AppCompatActivity() {
         setTextOrGone(placeHours, if (p.hours.isEmpty()) "" else getString(R.string.hours_prefix, p.hours))
         btnCall.visibility = if (p.phone.isEmpty()) View.GONE else View.VISIBLE
         btnSite.visibility = if (p.web.isEmpty()) View.GONE else View.VISIBLE
+        placeImage.setImageDrawable(null)
+        placeImage.visibility = if (p.image.isEmpty()) View.GONE else View.VISIBLE
+        if (p.image.isNotEmpty()) loadPicture(p)
         updateBottom()
 
         val grp = if (p.isAddress || db?.groups?.containsKey(p.grp) != true) "pin" else p.grp
@@ -923,6 +973,100 @@ class MainActivity : AppCompatActivity() {
     private fun updateBottom() {
         placeCard.visibility = if (selected != null) View.VISIBLE else View.GONE
         routeCard.visibility = if (selected == null && routeOn) View.VISIBLE else View.GONE
+    }
+
+    // -------------------------------------------- live incidents and cameras
+
+    private fun incidentPlace(x: Traffic.Incident): Place {
+        val kind = if (x.startedMs > 0) {
+            getString(R.string.incident_kind, android.text.format.DateFormat.getTimeFormat(this).format(Date(x.startedMs)))
+        } else {
+            getString(R.string.incident_kind_no_time)
+        }
+        return Place(INCIDENT_ID, true, x.where.ifEmpty { x.what }, "pin", kind, x.what, "", "", "", x.lat, x.lon, 0)
+    }
+
+    private fun cameraPlace(c: Traffic.Camera): Place =
+        Place(CAMERA_ID, true, c.name, "pin", getString(R.string.camera_kind), "", "", "", "", c.lat, c.lon, 0, image = c.url)
+
+    private fun loadPicture(p: Place) {
+        imgExec.execute {
+            val bmp = try {
+                Traffic.picture(p.image)
+            } catch (e: Exception) {
+                Log.i(TAG, "camera picture: $e")
+                null
+            }
+            ui.post {
+                if (selected !== p || isDestroyed) return@post
+                if (bmp != null) {
+                    placeImage.setImageBitmap(bmp)
+                    Log.i(TAG, "camera picture " + bmp.width + "x" + bmp.height)
+                } else {
+                    toast(R.string.camera_failed)
+                }
+            }
+        }
+    }
+
+    private fun updateTrafficButton() {
+        btnTraffic.alpha = if (trafficOn) 1f else 0.5f
+        btnTraffic.imageTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, if (trafficOn) R.color.brand else R.color.icon_grey),
+        )
+    }
+
+    private fun drawTraffic() {
+        if (!trafficOn) {
+            setSource("traffic", EMPTY_FC)
+            return
+        }
+        val features = JSONArray()
+        for ((i, c) in cameras.withIndex()) features.put(feature(c.lon, c.lat, JSONObject().put("kind", "cam").put("i", i)))
+        for ((i, x) in incidents.withIndex()) features.put(feature(x.lon, x.lat, JSONObject().put("kind", "inc").put("i", i)))
+        setSource("traffic", JSONObject().put("type", "FeatureCollection").put("features", features).toString())
+    }
+
+    /** Fetch the current incidents (and the camera list once a day); repeats while the app is on screen. */
+    private fun refreshTraffic(announce: Boolean) {
+        if (!trafficOn) return
+        ui.removeCallbacks(trafficRunnable)
+        val dir = cacheDir
+        net.execute {
+            var inc: List<Traffic.Incident>? = null
+            var cams: List<Traffic.Camera>? = null
+            try {
+                inc = Traffic.incidents()
+            } catch (e: Exception) {
+                Log.i(TAG, "incidents: $e")
+            }
+            try {
+                cams = Traffic.cameras(dir)
+            } catch (e: Exception) {
+                Log.i(TAG, "cameras: $e")
+            }
+            ui.post {
+                if (isDestroyed) return@post
+                val gotIncidents = inc
+                val gotCameras = cams
+                val now = SystemClock.elapsedRealtime()
+                if (gotIncidents != null) {
+                    incidents = gotIncidents
+                    incidentsFetchedAt = now
+                } else if (now - incidentsFetchedAt > STALE_INCIDENTS_MS) {
+                    incidents = emptyList()        // better none than ones that are long over
+                }
+                if (gotCameras != null) cameras = gotCameras
+                drawTraffic()
+                Log.i(TAG, "traffic: " + incidents.size + " incidents, " + cameras.size + " cameras" +
+                    (if (gotIncidents == null) " (no connection)" else ""))
+                if (announce) {
+                    if (gotIncidents == null) toast(R.string.traffic_offline)
+                    else toast(getString(R.string.traffic_on, incidents.size, cameras.size))
+                }
+                if (started && trafficOn) ui.postDelayed(trafficRunnable, TRAFFIC_REFRESH_MS)
+            }
+        }
     }
 
     // ------------------------------------------------------------ entrances
@@ -1059,6 +1203,7 @@ class MainActivity : AppCompatActivity() {
         routeFrom = null
         routeTo = null
         route = null
+        routeLights = null
         routeWaitsForFix = false
         setSource("route", EMPTY_FC)
         updateBottom()
@@ -1073,6 +1218,7 @@ class MainActivity : AppCompatActivity() {
     private fun requestRoute() {
         val gen = ++routeGen
         route = null
+        routeLights = null
         routeWaitsForFix = false
         val from = routeFrom
         val to = routeTo
@@ -1119,9 +1265,17 @@ class MainActivity : AppCompatActivity() {
         routeExec.execute {
             var result: Router.Route? = null
             var failure: Router.Failure? = null
+            var lights: List<DoubleArray>? = null
             try {
                 val engine = router ?: Router(appContext, graph, config).also { router = it }
-                result = engine.route(a[0], a[1], b[0], b[1], mode)
+                val found = engine.route(a[0], a[1], b[0], b[1], mode)
+                result = found
+                lights = try {
+                    lightsAlong(found)
+                } catch (e: Exception) {
+                    Log.w(TAG, "traffic lights: $e")
+                    null
+                }
             } catch (e: Router.Failure) {
                 failure = e
             } catch (e: Throwable) {
@@ -1132,11 +1286,17 @@ class MainActivity : AppCompatActivity() {
                 val r = result
                 if (r != null) {
                     route = r
+                    val found = lights
+                    routeLights = found
                     routeSummary.text = formatDuration(r.seconds) + " · " + Geo.formatDistance(r.meters)
-                    routeDetail.text = straight
+                    routeDetail.text = if (found != null) {
+                        getString(R.string.route_signals, found.size) + " · " + straight
+                    } else {
+                        straight
+                    }
                     routeSteps.visibility = if (r.steps.isEmpty()) View.GONE else View.VISIBLE
-                    Log.i(TAG, String.format(Locale.ROOT, "route: %.1f km, %.0f min, %d steps, mode %s",
-                        r.meters / 1000.0, r.seconds / 60.0, r.steps.size, mode))
+                    Log.i(TAG, String.format(Locale.ROOT, "route: %.1f km, %.0f min, %d steps, mode %s, lights %s",
+                        r.meters / 1000.0, r.seconds / 60.0, r.steps.size, mode, found?.size?.toString() ?: "unknown"))
                     drawRoute()
                     fitRoute(r)
                 } else {
@@ -1154,7 +1314,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** The route line (when there is one) and the A / B markers of the ends that are known. */
+    /** Junctions with traffic lights that the route passes; null when the data pack does not list lights. */
+    private fun lightsAlong(r: Router.Route): List<DoubleArray>? {
+        val d = db ?: return null
+        if (r.coords.size < 4) return emptyList()
+        var south = 90.0
+        var north = -90.0
+        var west = 180.0
+        var east = -180.0
+        var i = 0
+        while (i + 1 < r.coords.size) {
+            west = min(west, r.coords[i])
+            east = max(east, r.coords[i])
+            south = min(south, r.coords[i + 1])
+            north = max(north, r.coords[i + 1])
+            i += 2
+        }
+        val lights = d.signalsIn(south - 0.001, west - 0.001, north + 0.001, east + 0.001) ?: return null
+        return Signals.along(r.coords, lights)
+    }
+
+    /** The route line (when there is one), its traffic lights and the A / B markers of the known ends. */
     private fun drawRoute() {
         val features = JSONArray()
         val r = route
@@ -1168,6 +1348,9 @@ class MainActivity : AppCompatActivity() {
             features.put(JSONObject().put("type", "Feature")
                 .put("geometry", JSONObject().put("type", "LineString").put("coordinates", line))
                 .put("properties", JSONObject()))
+        }
+        if (r != null) {
+            routeLights?.forEach { features.put(feature(it[0], it[1], JSONObject().put("kind", "sig"))) }
         }
         if (routeOn) {
             routeFrom?.let { e -> resolve(e)?.let { features.put(feature(it[1], it[0], JSONObject().put("kind", "a"))) } }
@@ -1252,6 +1435,20 @@ class MainActivity : AppCompatActivity() {
             selected?.let { setRouteEnd(it, isDestination = false) }
         }
         placeEntrance.setOnClickListener { focusEntrance() }
+        placeImage.setOnClickListener { selected?.takeIf { it.image.isNotEmpty() }?.let { loadPicture(it) } }
+        updateTrafficButton()
+        btnTraffic.setOnClickListener {
+            trafficOn = !trafficOn
+            getSharedPreferences("pointb", Context.MODE_PRIVATE).edit().putBoolean("traffic_on", trafficOn).apply()
+            updateTrafficButton()
+            if (trafficOn) {
+                refreshTraffic(announce = true)
+            } else {
+                ui.removeCallbacks(trafficRunnable)
+                drawTraffic()
+                toast(R.string.traffic_off)
+            }
+        }
         findViewById<View>(R.id.routeClose).setOnClickListener { clearRoute() }
         findViewById<View>(R.id.routeSwap).setOnClickListener {
             val a = routeFrom
@@ -1398,6 +1595,8 @@ class MainActivity : AppCompatActivity() {
      *   --es pin "lat,lon"       long-press a point
      *   --es route "lat,lon;lat,lon;auto|pedestrian|bicycle"   route between two points
      *   --es demo entrance       select a well-known place with a mapped entrance near the map centre
+     *   --es demo camera         open the traffic camera nearest to the map centre
+     *   --es demo incident       open the first current incident, if there is one
      */
     private fun handleIntent(intent: Intent) {
         val cam = intent.getStringExtra("cam")
@@ -1431,6 +1630,15 @@ class MainActivity : AppCompatActivity() {
                 hidePlace()
                 requestRoute()
             }
+        }
+        if (intent.getStringExtra("demo") == "camera") {
+            val c = map?.cameraPosition?.target
+            val cam = if (c == null) null else cameras.minByOrNull { Geo.distanceM(c.latitude, c.longitude, it.lat, it.lon) }
+            if (cam != null) showPlace(cameraPlace(cam), moveCamera = true) else Log.i(TAG, "camera demo: the camera list is not loaded")
+        }
+        if (intent.getStringExtra("demo") == "incident") {
+            val x = incidents.firstOrNull()
+            if (x != null) showPlace(incidentPlace(x), moveCamera = true) else Log.i(TAG, "incident demo: no incidents right now")
         }
         if (intent.getStringExtra("demo") == "entrance") {
             val d = db
@@ -1472,6 +1680,10 @@ class MainActivity : AppCompatActivity() {
         private const val TILT_3D = 50.0
         private const val FLAT_TILT = 8.0
         private const val ENTRANCE_ANIM_MS = 30_000L
+        private const val INCIDENT_ID = -3L
+        private const val CAMERA_ID = -4L
+        private const val TRAFFIC_REFRESH_MS = 5 * 60_000L
+        private const val STALE_INCIDENTS_MS = 20 * 60_000L
         private const val ARROW_NEAR = 6.0      // pixels between the arrow's tip and the door
         private const val ARROW_FAR = 20.0
         private const val EMPTY_FC = "{\"type\":\"FeatureCollection\",\"features\":[]}"

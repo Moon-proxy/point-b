@@ -72,6 +72,63 @@ object Icons {
         return bmp
     }
 
+    /** A small traffic light, for the lights along a route. */
+    fun trafficLight(context: Context): Bitmap {
+        cache["traffic-light"]?.let { return it }
+        val density = context.resources.displayMetrics.density
+        val w = (15 * density).toInt()
+        val h = (33 * density).toInt()
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val rim = 1.5f * density
+        paint.color = Color.WHITE
+        canvas.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 5f * density, 5f * density, paint)
+        paint.color = Color.parseColor("#2B3035")
+        canvas.drawRoundRect(rim, rim, w - rim, h - rim, 4f * density, 4f * density, paint)
+        val r = 3.3f * density
+        val step = (h - 2 * rim) / 3f
+        val colors = intArrayOf(Color.parseColor("#FA5252"), Color.parseColor("#FCC419"), Color.parseColor("#40C057"))
+        for (i in 0..2) {
+            paint.color = colors[i]
+            canvas.drawCircle(w / 2f, rim + step * (i + 0.5f), r, paint)
+        }
+        cache["traffic-light"] = bmp
+        return bmp
+    }
+
+    /** Warning triangle, for a traffic incident. */
+    fun warning(context: Context): Bitmap {
+        cache["warning"]?.let { return it }
+        val density = context.resources.displayMetrics.density
+        val size = (32 * density).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val pad = 3f * density
+        val tri = Path()
+        tri.moveTo(size / 2f, pad)
+        tri.lineTo(size - pad, size - pad * 1.4f)
+        tri.lineTo(pad, size - pad * 1.4f)
+        tri.close()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.strokeJoin = Paint.Join.ROUND
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 5f * density
+        paint.color = Color.WHITE
+        canvas.drawPath(tri, paint)
+        paint.style = Paint.Style.FILL_AND_STROKE
+        paint.strokeWidth = 2f * density
+        paint.color = Color.parseColor("#E03131")
+        canvas.drawPath(tri, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.WHITE
+        val cx = size / 2f
+        canvas.drawRoundRect(cx - 1.5f * density, size * 0.36f, cx + 1.5f * density, size * 0.66f, density, density, paint)
+        canvas.drawCircle(cx, size * 0.76f, 1.8f * density, paint)
+        cache["warning"] = bmp
+        return bmp
+    }
+
     /** Arrow that points up; the map rotates it towards the door. Its tip is the top edge. */
     fun entranceArrow(context: Context): Bitmap {
         cache["entrance-arrow"]?.let { return it }
