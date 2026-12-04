@@ -354,7 +354,7 @@ def read_osm(path, bbox, places, stats):
         places.add(name, "street", "", lat, lon, "osm", dedupe=False,
                    extra_kw=A.index_text(name))
         stats["osm_streets"] += 1
-    return osm_addrs, sorted(streets), doors
+    return osm_addrs, {name: len(pts) for name, pts in streets.items()}, doors
 
 
 # ------------------------------------------------------------- Overture -----
@@ -537,10 +537,12 @@ def read_addresses(path, bbox, book, stats):
 def merge_osm_addresses(book, osm_addrs, stats):
     """Addresses mapped in OSM that neither the register nor the city file has."""
     for hn, street, city, postal, lat, lon in osm_addrs:
-        label, key = A.canon_street(street)
-        num = hn.strip().upper()
-        if not key or not num or len(num) > 12:
+        # the house number tag sometimes carries the unit as well: "#10-12030", "#1, 4216"
+        p = A.parse_address(f"{hn.strip()} {street}")
+        if not p:
+            stats["osm_addresses_unparsed"] += 1
             continue
+        num, label, key = p["num"], p["street"], p["key"]
         if book.add_unless_known(num, label, key, city, "AB" if city else "", postal, lat, lon, "osm"):
             stats["osm_addresses_added"] += 1
 
@@ -554,25 +556,34 @@ def complete_place_addresses(places, book, stats):
                 it["addr"] = it["level"]
             continue
         stats["poi_with_address"] += 1
-        tail = it["tail"]
+        mun, prov, postal = A.split_tail(it["tail"])
         p = A.parse_address(raw)
         if p:
-            line = f'{p["num"]} {book.street_label(p["street"], p["key"])}'
+            street, key = book.street_label(p["street"], p["key"]), p["key"]
+            hit = book.find(p["num"], key, it["lat"], it["lon"], 800.0)
+            if hit is None:
+                # A wrong quadrant or a misspelt street in the source: the register's address with
+                # this number right here settles it when the street or the postal code agrees.
+                near = book.near_same_number(p["num"], it["lat"], it["lon"], 120.0)
+                if near is not None and (A.street_base(near[2]) == A.street_base(key)
+                                         or (postal and near[5] == postal)):
+                    hit, street = near, near[1]
+                    stats["poi_address_corrected"] += 1
+            line = f'{p["num"]} {street}'
             if p["unit"]:
                 line += f' #{p["unit"]}'
-            hit = book.find(p["num"], p["key"], it["lat"], it["lon"], 800.0)
             if hit is not None:
                 stats["poi_address_matched"] += 1
-                known = A.tail_of(hit[3], hit[4], hit[5])
-                # the register knows the town and the code; keep the source's own code if it has none
-                if hit[5] or not A.format_postal(tail):
-                    tail = known or tail
-                elif hit[3] and not tail.startswith(hit[3]):
-                    tail = A.tail_of(hit[3], hit[4], A.format_postal(tail))
+                # the register knows the town and the code; the source's own code only fills a gap
+                mun, prov, postal = hit[3] or mun, hit[4] or prov, hit[5] or postal
         else:
             line = raw if not raw.isupper() else raw.title()
-            if tail and tail.split(",")[0].lower() in line.lower():
-                tail = ""               # the free text already names the town
+        if not mun:
+            mun, prov2 = book.nearest_mun(it["lat"], it["lon"])
+            prov = prov or prov2
+        if mun and mun.lower() in line.lower():
+            mun = ""                    # the free text already names the town
+        tail = A.tail_of(mun, prov or ("AB" if mun else ""), postal)
         if A.format_postal(tail):
             stats["poi_with_postal"] += 1
         full = ", ".join(x for x in (line, tail) if x)
@@ -699,7 +710,9 @@ def main():
     log(f"OSM: {stats['osm_pois']} places, {stats['osm_streets']} streets, "
         f"{stats['osm_areas']} areas, {len(osm_addrs)} addresses, {len(doors)} entrance nodes")
     book = A.AddressBook()
-    for name in street_names:           # addresses are spelled like the street labels on the map
+    # Addresses are spelled like the street labels on the map; when the map itself has two
+    # spellings ("Macleod" / "MacLeod"), the one used on most of the street wins.
+    for name, _n in sorted(street_names.items(), key=lambda kv: -kv[1]):
         book.learn_street(*A.canon_street(name, expand=False))
 
     def optional(label, path, fn):

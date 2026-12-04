@@ -42,12 +42,13 @@ def neighbours(cell):
 TYPE_WORDS = {
     "Avenue": "av ave", "Street": "st str", "Trail": "tr trl", "Drive": "dr drv", "Road": "rd",
     "Boulevard": "bv blvd boul", "Crescent": "cr cres", "Close": "cl", "Court": "co ct crt", "Place": "pl",
-    "Way": "wy", "Green": "gr", "Gate": "ga", "Bay": "ba", "Circle": "ci cir", "Common": "cm",
-    "Heights": "ht hts", "Hill": "hl", "Landing": "ld", "Lane": "ln", "Link": "li",
-    "Manor": "mr", "Mews": "me", "Mount": "mt", "Park": "pa pk", "Parade": "pr", "Passage": "ps",
+    "Way": "wy", "Green": "gr grn", "Gate": "ga", "Bay": "ba", "Circle": "ci cir", "Common": "cm cmn",
+    "Heights": "ht hts", "Hill": "hl", "Landing": "ld lndg", "Lane": "ln", "Link": "li",
+    "Manor": "mr mnr", "Mews": "me", "Mount": "mt", "Park": "pa pk", "Parade": "pr", "Passage": "ps",
     "Path": "ph", "Point": "pt", "Rise": "ri", "Row": "ro", "Square": "sq", "Terrace": "tc terr ter",
-    "View": "vw", "Villas": "vi", "Walk": "wk", "Grove": "gv", "Gardens": "gd gdns", "Cove": "cv",
-    "Plaza": "pz", "Highway": "hi hwy", "Alley": "al", "Cape": "ca", "Centre": "ce ctr", "Parkway": "py pky pkwy",
+    "View": "vw", "Villas": "vi", "Walk": "wk wlk", "Grove": "gv grv", "Gardens": "gd gdns", "Cove": "cv",
+    "Plaza": "pz plz", "Highway": "hi hwy", "Alley": "al", "Cape": "ca", "Centre": "ce ctr", "Parkway": "py pky pkwy",
+    "Hollow": "holw", "Ridge": "rdg", "Crossing": "xing", "Meadow": "mdw", "Vista": "vis",
     "Garden": "gn", "Island": "is", "Heath": "he", "Lookout": "lk lkout", "Maze": "mz", "Run": "rn",
     "Key": "ky", "Chase": "ch",
     "Promenade": "prom", "Mountain": "mtn", "Expressway": "expy", "Freeway": "fwy", "Route": "rte",
@@ -55,7 +56,7 @@ TYPE_WORDS = {
 }
 # words that are street types but have no short form
 PLAIN_TYPES = (
-    "Wynd Loop Bend Ridge Glen Acres Vista Pointe Meadow Hollow Dale Burrow Bluff Downs Vale Inlet "
+    "Wynd Loop Bend Glen Acres Pointe Dale Burrow Bluff Downs Vale Inlet Estates Village "
     "Crest Ramp End Mall Rue Line Field Glade Knoll Moor Pines Quay Wharf Wood Dell Beach Campus"
 ).split()
 
@@ -99,7 +100,9 @@ def _cap(word):
     if low.startswith("mc") and len(low) > 3:
         return "Mc" + low[2:].capitalize()
     if "'" in low:
-        return "'".join(p.capitalize() for p in low.split("'"))
+        head, _, rest = low.partition("'")
+        # O'Brien, D'Arcy — but Tsuut'ina
+        return head.capitalize() + "'" + (rest.capitalize() if len(head) == 1 else rest)
     return low.capitalize()
 
 
@@ -149,10 +152,16 @@ def parse_address(text):
         return None
     unit = ""
     main = None
-    for seg in [s.strip() for s in text.split(",") if s.strip()]:
+    segs = [s.strip() for s in text.split(",") if s.strip()]
+    for i, seg in enumerate(segs):
         m = _UNIT_ONLY.match(seg)
         if m:
             unit = unit or m.group(1)
+            continue
+        # "302, 1220 13 Ave SW": a bare short number in front of the real address is the unit
+        if main is None and not unit and re.fullmatch(r"\d{1,5}[a-z]?", seg, re.I) \
+                and i + 1 < len(segs) and re.match(r"^\d+[a-z]?\s+\S", segs[i + 1], re.I):
+            unit = seg
             continue
         if main is None and re.match(r"^(?:#|\d|" + _UNIT_WORD + r"\b)", seg, re.I):
             main = seg
@@ -172,13 +181,30 @@ def parse_address(text):
     if not m:
         return None
     num = m.group(1) + (m.group(2) or "").upper()
-    rest = _POSTAL.sub("", main[m.end():]).strip()
+    rest = _POSTAL.sub("", main[m.end():]).strip().lstrip("-\u2013\u2014 ").strip()
     if not rest or not re.search(r"[a-z0-9]", rest, re.I):
         return None
     street, key = canon_street(rest)
     if not key:
         return None
     return {"unit": unit.upper(), "num": num, "street": street, "key": key}
+
+
+def split_tail(tail):
+    """'Calgary, AB T2G 2M3' -> ('Calgary', 'AB', 'T2G 2M3'); every part may be missing."""
+    postal = format_postal(tail)
+    rest = _POSTAL.sub("", tail or "")
+    parts = [p.strip() for p in rest.split(",") if p.strip()]
+    prov = ""
+    if parts and re.fullmatch(r"[A-Za-z]{2}", parts[-1]):
+        prov = parts.pop().upper()
+    return (parts[0] if parts else ""), prov, postal
+
+
+def street_base(key):
+    """Street key without its direction: '9 avenue se' -> '9 avenue'."""
+    toks = key.split()
+    return " ".join(toks[:-1]) if len(toks) > 1 and toks[-1] in DIRS else key
 
 
 def tail_of(mun, prov, postal):
@@ -265,7 +291,10 @@ class AddressBook:
 
     def add_unless_known(self, num, street, key, mun, prov, postal, lat, lon, src):
         """Add an address from a secondary source; fill gaps of the matching one when it exists."""
-        hit = self.find(num, key, lat, lon, 150.0) or self.near_same_number(num, lat, lon, 20.0)
+        # The same number on the same street is the same address: its points (parcel, building,
+        # several buildings of one complex) can be far apart. Towns with a street of the same
+        # name are much farther from each other than this.
+        hit = self.find(num, key, lat, lon, 2000.0) or self.near_same_number(num, lat, lon, 20.0)
         if hit is not None:
             if postal and not hit[5]:
                 hit[5] = postal
@@ -334,7 +363,7 @@ def read_register(path, bbox, book, stats):
         for m in members:
             # one civic address spread over a complex of buildings is one entry (its middle one);
             # the same number on the same street name far away is a different place
-            if any(dist_m(m[3], m[4], k[3], k[4]) <= 300.0 for k in kept):
+            if any(dist_m(m[3], m[4], k[3], k[4]) <= 2000.0 for k in kept):
                 continue
             kept.append(m)
             postal = m[2] or next((x[2] for x in members if x[2]), "")
