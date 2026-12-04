@@ -1,3 +1,4 @@
-site,intersection,direction,speed,lat,lon
-1,Macleod TR & 25 AV SE,NB,1,,
-2,Nowhere RD & 1 ST SW,SB,0,,
+site,intersection,direction,speed,lat,lon,bearing
+1,Macleod TR & 25 AV SE,NB,1,,,
+2,Nowhere RD & 1 ST SW,SB,0,,,
+3,Fixed RD & 2 ST SW,EB,0,51.1,-114.1,140
