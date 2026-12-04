@@ -11,6 +11,7 @@ on:
     paths:
       - "pipeline/**"
       - "ci/data.sh"
+      - "ci/report.sh"
       - ".github/workflows/data.yml"
 
 permissions:
