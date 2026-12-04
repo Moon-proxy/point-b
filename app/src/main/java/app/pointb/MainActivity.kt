@@ -94,6 +94,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingIntent: Intent? = null
     private var suppressSearch = false
     private var flatBuildings: Boolean? = null
+    private var fontsDir: java.io.File? = null
 
     private val searchRunnable = Runnable { runSearch(pickFirst = false) }
 
@@ -333,17 +334,10 @@ class MainActivity : AppCompatActivity() {
             .bearing(0.0)
             .build()
 
-        val json = StyleLoader.load(this, pk.tiles)
-        m.setStyle(Style.Builder().fromJson(json), object : Style.OnStyleLoaded {
-            override fun onStyleLoaded(loaded: Style) {
-                style = loaded
-                flatBuildings = null
-                applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
-                Log.i(TAG, "map ready, data " + pk.version)
-                refreshPois()
-                pendingIntent?.let { handleIntent(it) }
-                pendingIntent = null
-                checkForUpdate()
+        loadStyle(m, pk)
+        mapView.addOnDidFailLoadingMapListener(object : MapView.OnDidFailLoadingMapListener {
+            override fun onDidFailLoadingMap(errorMessage: String) {
+                Log.e(TAG, "map failed to load: $errorMessage")
             }
         })
         m.addOnCameraIdleListener(object : MapLibreMap.OnCameraIdleListener {
@@ -365,6 +359,45 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
         })
+    }
+
+    private fun loadStyle(m: MapLibreMap, pk: DataPack.Info) {
+        style = null
+        val json = StyleLoader.load(this, pk.tiles, fontsDir)
+        m.setStyle(Style.Builder().fromJson(json), object : Style.OnStyleLoaded {
+            override fun onStyleLoaded(loaded: Style) {
+                style = loaded
+                flatBuildings = null
+                applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
+                Log.i(TAG, "map ready, data " + pk.version + ", glyphs " + (if (fontsDir == null) "asset" else "file"))
+                refreshPois()
+                selected?.let { showPlace(it, moveCamera = false) }
+                tracker.last?.let { onLocation(it) }
+                pendingIntent?.let { handleIntent(it) }
+                pendingIntent = null
+                checkForUpdate()
+                ui.postDelayed({ logSymbolStats() }, 9000)
+            }
+        })
+    }
+
+    /** Diagnostics for the smoke test: how many labels the engine has actually placed. */
+    private fun logSymbolStats() {
+        val m = map ?: return
+        if (style == null) return
+        try {
+            val all = RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat())
+            val placed = m.queryRenderedFeatures(
+                all, "road-name-minor", "road-name-mid", "road-name-major", "housenumber",
+                "place-suburb", "place-neighbourhood", "poi-label",
+            ).size
+            val dots = m.queryRenderedFeatures(all, "poi-dot").size
+            val glyph = assets.open("fonts/NotoSans-Regular/0-255.pbf").use { it.readBytes().size }
+            Log.i(TAG, "diag: labels placed=$placed, dots=$dots, glyph asset bytes=$glyph, " +
+                "glyphs=" + (if (fontsDir == null) "asset" else "file") + ", zoom=" + m.cameraPosition.zoom)
+        } catch (e: Exception) {
+            Log.w(TAG, "diag failed: $e")
+        }
     }
 
     /**
@@ -793,6 +826,24 @@ class MainActivity : AppCompatActivity() {
      *   --es cam "lat,lon,zoom,tilt"   jump the camera
      */
     private fun handleIntent(intent: Intent) {
+        // --es glyphs file|asset : where the map engine reads the bundled fonts from
+        val glyphs = intent.getStringExtra("glyphs")
+        if (glyphs != null && (glyphs == "file") != (fontsDir != null)) {
+            intent.removeExtra("glyphs")
+            val m = map
+            val pk = info
+            if (m != null && pk != null) {
+                dbExec.execute {
+                    val dir = if (glyphs == "file") StyleLoader.extractFonts(this) else null
+                    ui.post {
+                        fontsDir = dir
+                        pendingIntent = intent
+                        loadStyle(m, pk)
+                    }
+                }
+                return
+            }
+        }
         val cam = intent.getStringExtra("cam")
         if (cam != null) {
             val parts = cam.split(",").mapNotNull { it.trim().toDoubleOrNull() }

@@ -18,6 +18,7 @@ fi
 adb install -r "$APK" || exit 1
 adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || true
+adb logcat -G 16M || true
 adb logcat -c
 adb shell am start -W -n "$PKG/.MainActivity"
 sleep 8
@@ -45,6 +46,15 @@ launch "--es q 'аптека'";                        sleep 6;  shot 07-search-
 launch "--es q '800 macleod'";                   sleep 6;  shot 08-search-address
 launch "--es q 'calgary tower' --ez pick true";  sleep 12; shot 09-place-card
 
-adb logcat -d -s PointB:V AndroidRuntime:E Mbgl:W MapLibre:W > work/report/logcat.txt
+applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
+applog logcat-asset-glyphs.txt
+
+# Same views with the fonts read from plain files instead of APK assets.
+launch "--es glyphs file --es cam '51.0440,-114.0700,14.2,0'";  sleep 20; shot 10-file-glyphs-district
+launch "--es cam '50.9000,-113.9600,16.6,0'";                   sleep 12; shot 11-file-glyphs-suburb
+launch "--es cam '51.0465,-114.0650,17.2,55'";                  sleep 12; shot 12-file-glyphs-3d
+applog logcat.txt
+
+grep -h "PointB" work/report/logcat-asset-glyphs.txt work/report/logcat.txt | sort -u | tail -40
 if grep -q "FATAL EXCEPTION" work/report/logcat.txt; then echo "ERROR: the app crashed"; exit 1; fi
 echo "smoke test finished"
