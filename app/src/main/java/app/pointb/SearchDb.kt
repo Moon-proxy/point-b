@@ -215,8 +215,10 @@ class SearchDb(file: File) : Closeable {
         if (!hasSignals) return null
         val out = ArrayList<Signals.Light>()
         val args = arrayOf(south.toString(), north.toString(), west.toString(), east.toString())
-        db.rawQuery("SELECT lat, lon, brg FROM sig WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?", args).use { c ->
-            while (c.moveToNext()) out.add(Signals.Light(c.getDouble(0), c.getDouble(1), c.getDouble(2)))
+        db.rawQuery("SELECT lat, lon, brg, kind FROM sig WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?", args).use { c ->
+            while (c.moveToNext()) {
+                out.add(Signals.Light(c.getDouble(0), c.getDouble(1), c.getDouble(2), c.getString(3) == "c"))
+            }
         }
         return out
     }

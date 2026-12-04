@@ -13,20 +13,24 @@ import kotlin.math.hypot
  * direction of travel they apply to (a light mapped at the stop line of one approach).
  * A route line runs exactly through the points of the roads it uses, so a light belongs
  * to the route when it lies on the line and faces the direction of travel. Lights of one
- * junction (both carriageways, the pedestrian crossings around it) count as one.
+ * junction (both carriageways, the pedestrian crossings around it) count as one; a
+ * pedestrian-crossing light away from any junction counts on its own.
  */
 object Signals {
 
-    /** [bearing] < 0: applies to every direction. */
-    class Light(val lat: Double, val lon: Double, val bearing: Double)
+    /** [bearing] < 0: applies to every direction. [crossing]: the light of a pedestrian crossing. */
+    class Light(val lat: Double, val lon: Double, val bearing: Double, val crossing: Boolean)
 
-    private const val ON_LINE_M = 4.0        // a light this close to the line is on the route
-    private const val SAME_JUNCTION_M = 55.0 // lights closer than this along the route are one junction
+    private const val ON_LINE_M = 4.0         // a light this close to the line is on the route
+    // Measured along real routes: vehicle lights of one junction are up to ~15 m apart, the
+    // nearest junctions 60 m; crossing lights sit up to ~45 m from the lights of their junction.
+    private const val SAME_JUNCTION_M = 40.0
+    private const val CROSSING_OF_JUNCTION_M = 55.0
     private const val M_PER_DEG = 111_320.0
     private const val CELL_LAT = 0.0006
     private const val CELL_LON = 0.001
 
-    private class Hit(val along: Double, val lat: Double, val lon: Double)
+    private class Hit(val along: Double, val lat: Double, val lon: Double, val crossing: Boolean)
 
     /**
      * [coords] is the route as lon, lat, lon, lat, ... Returns one position (lon, lat) per
@@ -73,23 +77,30 @@ object Signals {
                             if (diff > 70.0) continue
                         }
                         bestDist[idx] = d
-                        best[idx] = Hit(travelled + t * len, lat1 + (lat2 - lat1) * t, lon1 + (lon2 - lon1) * t)
+                        best[idx] = Hit(travelled + t * len, lat1 + (lat2 - lat1) * t, lon1 + (lon2 - lon1) * t, l.crossing)
                     }
                 }
             }
             travelled += len
         }
         val hits = best.filterNotNull().sortedBy { it.along }
-        val out = ArrayList<DoubleArray>()
-        var group = ArrayList<Hit>()
-        for (h in hits) {
-            if (group.isNotEmpty() && h.along - group.last().along > SAME_JUNCTION_M) {
-                out.add(middle(group))
-                group = ArrayList()
+        // junctions: runs of vehicle lights
+        val junctions = groups(hits.filter { !it.crossing })
+        // crossing lights that belong to none of them are pedestrian lights of their own
+        val lone = hits.filter { h ->
+            h.crossing && junctions.none { j ->
+                h.along >= j.first().along - CROSSING_OF_JUNCTION_M && h.along <= j.last().along + CROSSING_OF_JUNCTION_M
             }
-            group.add(h)
         }
-        if (group.isNotEmpty()) out.add(middle(group))
+        return (junctions + groups(lone)).sortedBy { it.first().along }.map { middle(it) }
+    }
+
+    private fun groups(sorted: List<Hit>): List<List<Hit>> {
+        val out = ArrayList<ArrayList<Hit>>()
+        for (h in sorted) {
+            if (out.isEmpty() || h.along - out.last().last().along > SAME_JUNCTION_M) out.add(ArrayList())
+            out.last().add(h)
+        }
         return out
     }
 
