@@ -52,15 +52,32 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: smoke-apk
-          path: work/smoke/point-b-smoke.apk
+          path: work/smoke/*.apk
           retention-days: 1
 
   smoke:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gl-swiftshader
+            renderer: opengl
+            gpu: swiftshader_indirect
+          - name: gl-swangle
+            renderer: opengl
+            gpu: swangle_indirect
+          - name: vk-swiftshader
+            renderer: vulkan
+            gpu: swiftshader_indirect
+          - name: vk-swangle
+            renderer: vulkan
+            gpu: swangle_indirect
     env:
       GH_TOKEN: ${{ github.token }}
+      SMOKE_APK: work/smoke/point-b-smoke-${{ matrix.renderer }}.apk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -81,11 +98,11 @@ jobs:
           profile: pixel_6
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
           script: bash -c 'set -o pipefail; bash ci/smoke.sh 2>&1 | tee "$RUNNER_TEMP/ci.log"'
       - name: Report
         if: always()
         shell: bash
         env:
           JOB_STATUS: ${{ job.status }}
-        run: bash ci/report.sh smoke
+        run: bash ci/report.sh smoke-${{ matrix.name }}

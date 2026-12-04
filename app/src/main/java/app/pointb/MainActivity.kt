@@ -844,6 +844,17 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
+        // --es style demo : load the engine's public demo style (a rendering control for tests)
+        if (intent.getStringExtra("style") == "demo") {
+            val m = map ?: return
+            style = null
+            m.setLatLngBoundsForCameraTarget(null)
+            m.setMinZoomPreference(0.0)
+            m.setStyle(Style.Builder().fromUri("https://demotiles.maplibre.org/style.json"))
+            m.cameraPosition = CameraPosition.Builder().target(LatLng(48.0, 10.0)).zoom(3.2).tilt(0.0).bearing(0.0).build()
+            Log.i(TAG, "control: demo style requested")
+            return
+        }
         val cam = intent.getStringExtra("cam")
         if (cam != null) {
             val parts = cam.split(",").mapNotNull { it.trim().toDoubleOrNull() }

@@ -11,6 +11,14 @@ val ciRun = (System.getenv("GITHUB_RUN_NUMBER") ?: "0").toInt()
 // ABI list can be overridden for the emulator smoke test: -PpointbAbis=x86_64
 val abis = ((project.findProperty("pointbAbis") as String?) ?: "arm64-v8a").split(",")
 
+// Map engine backend: "opengl" (default) or "vulkan"; -PpointbRenderer=vulkan
+val renderer = (project.findProperty("pointbRenderer") as String?) ?: "opengl"
+val maplibre = if (renderer == "vulkan") {
+    "org.maplibre.gl:android-sdk-vulkan:13.6.1"
+} else {
+    "org.maplibre.gl:android-sdk-opengl:13.5.0"
+}
+
 // Signing: a private keystore from CI secrets when present, otherwise the
 // development keystore that lives in the repository (see ci/README.md).
 fun env(name: String): String? = System.getenv(name)?.takeIf { it.isNotEmpty() }
@@ -73,7 +81,7 @@ kotlin {
 }
 
 dependencies {
-    implementation("org.maplibre.gl:android-sdk-opengl:13.5.0")
+    implementation(maplibre)
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
