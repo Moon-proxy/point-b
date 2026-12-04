@@ -93,7 +93,6 @@ class MainActivity : AppCompatActivity() {
     private var selected: Place? = null
     private var pendingIntent: Intent? = null
     private var suppressSearch = false
-    private var installing = false
     private var flatBuildings: Boolean? = null
 
     private val searchRunnable = Runnable { runSearch(pickFirst = false) }
@@ -143,6 +142,8 @@ class MainActivity : AppCompatActivity() {
         if (installed != null) {
             info = installed
             startMap()
+            // An update started by a previous instance of this activity may still be running.
+            if (PackInstaller.running) PackInstaller.attach(installListener)
         } else {
             installPack(null)
         }
@@ -187,6 +188,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        PackInstaller.detach(installListener)
         ui.removeCallbacksAndMessages(null)
         mapView.onDestroy()
         dbExec.shutdown()
@@ -200,46 +202,37 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------ data pack
 
-    /** First install (manifest == null: fetch it) or an update to a known newer manifest. */
+    private val installListener = object : PackInstaller.Listener {
+        override fun onProgress(done: Long, total: Long, unpacking: Boolean) {
+            showProgress(done, total, unpacking)
+        }
+
+        override fun onFinished(error: String?) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            when {
+                error != null -> showInstallError(error)
+                // An update on top of a running map: start clean with the new files.
+                map != null -> recreate()
+                else -> {
+                    info = pack.installed()
+                    if (info != null) startMap() else showInstallError("пакет повреждён")
+                }
+            }
+        }
+    }
+
+    /**
+     * First install (known == null: the manifest is fetched) or an update to a known newer
+     * manifest. The work itself runs in [PackInstaller], which outlives this activity.
+     */
     private fun installPack(known: JSONObject?) {
-        if (installing) return
-        installing = true
         setupOverlay.visibility = View.VISIBLE
         setupRetry.visibility = View.GONE
         setupProgress.isIndeterminate = true
         setupStatus.setText(R.string.setup_checking)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        net.execute {
-            try {
-                val manifest = known ?: pack.remoteManifest()
-                var lastUi = 0L
-                pack.install(manifest) { done, total, unpacking ->
-                    val now = System.currentTimeMillis()
-                    if (unpacking || now - lastUi > 200) {
-                        lastUi = now
-                        ui.post { showProgress(done, total, unpacking) }
-                    }
-                }
-                ui.post {
-                    installing = false
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    if (map != null) {
-                        // An update on top of a running map: start clean with the new files.
-                        recreate()
-                    } else {
-                        info = pack.installed()
-                        if (info != null) startMap() else showInstallError("пакет повреждён")
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "install failed", e)
-                ui.post {
-                    installing = false
-                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    showInstallError(e.message ?: e.javaClass.simpleName)
-                }
-            }
-        }
+        PackInstaller.attach(installListener)
+        PackInstaller.start(this, known)
     }
 
     private fun showProgress(done: Long, total: Long, unpacking: Boolean) {
