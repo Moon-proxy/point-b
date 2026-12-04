@@ -18,6 +18,7 @@ Output: a SQLite file with
   addr_fts(label)        contentless FTS4, docid = addr.id
   entr(id, bld, lat, lon, kind, brg, label)   building entrances; poi.bld points at the building
   sig(id, lat, lon, brg, kind)   traffic lights; brg = the direction of travel they apply to, -1 = any
+  stop(id, lat, lon, brg)        stop signs; brg = the direction of travel that has to stop
   cam(id, lat, lon, kind, dir, name, src)   enforcement cameras; kind red | red+speed | speed,
                          dir = the direction of travel they watch, -1 = unknown
   grp(id, label, color, rank, map)
@@ -230,6 +231,7 @@ STREET_HIGHWAYS = {
 }
 PLACE_VALUES = {"city", "town", "village", "hamlet", "suburb", "quarter", "neighbourhood"}
 # roads a route can run along; traffic lights are looked for on these
+STOP_HIGHWAYS = {"service", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}
 ROUTE_HIGHWAYS = STREET_HIGHWAYS | {
     "service", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",
     "cycleway", "footway", "path",
@@ -273,6 +275,15 @@ def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
     street_nodes = defaultdict(dict)    # street key -> {node id: (lat, lon)}
     street_key = {}                     # way name -> canonical key
     speed_cameras = []                  # (lat, lon, direction, name)
+    # Stop signs: node id -> [lat, lon, bearing, direction tag]. A sign is mapped as a node of the
+    # road it stands on, a few metres before the junction.
+    stop_nodes = {}
+    stop_ways = {}                      # node id -> (refs, points, index) of the road the sign stands on
+    stop_cells = set()                  # ~45 m cells around the signs
+    near_usage = defaultdict(int)       # arms of road at a node near a sign: 3+ = a junction
+
+    def cell(lat, lon):
+        return int(lat * 2500), int(lon * 1600)
 
     osm_addrs = []          # (housenumber, street, city, postal, lat, lon)
     streets = defaultdict(list)
@@ -339,6 +350,9 @@ def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
             hw = tags.get("highway")
             if hw == "speed_camera" and bbox.has(lat, lon):
                 speed_cameras.append((lat, lon, K.direction_of(tags.get("direction")), clean(tags.get("name", ""), 80)))
+            if hw == "stop" and bbox.has(lat, lon):
+                way_dir = tags.get("direction") or ""
+                stop_nodes[n.id] = [lat, lon, -1.0, way_dir if way_dir in ("forward", "backward") else ""]
             if bbox.has(lat, lon) and (hw == "traffic_signals" or (
                     hw == "crossing" and (tags.get("crossing") == "traffic_signals"
                                           or tags.get("crossing:signals") == "yes"))):
@@ -376,6 +390,16 @@ def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
                     nodes = street_nodes[key]
                     for ref, pt in zip(refs, pts):
                         nodes[ref] = pt
+            if (hw in STREET_HIGHWAYS or hw in STOP_HIGHWAYS) and len(pts) > 1 and stop_nodes:
+                if not stop_cells:
+                    for v in stop_nodes.values():
+                        cy, cx = cell(v[0], v[1])
+                        stop_cells.update((cy + dy, cx + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+                for i, ref in enumerate(refs):
+                    if cell(*pts[i]) in stop_cells:
+                        near_usage[ref] += 1 if i in (0, len(refs) - 1) else 2
+                        if ref in stop_nodes and ref not in stop_ways:
+                            stop_ways[ref] = (refs, pts, i)
             if hw in ROUTE_HIGHWAYS and len(pts) > 1:
                 for i, ref in enumerate(refs):
                     sg = signals.get(ref)
@@ -416,7 +440,37 @@ def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
     stats["signals"] = len(lights)
     stats["signals_one_direction"] = sum(1 for v in lights if v[2] >= 0)
     stats["signals_pedestrian_crossings"] = sum(1 for v in lights if v[3] == "c")
-    return osm_addrs, {name: len(pts) for name, pts in streets.items()}, doors, lights, street_nodes, speed_cameras
+    # Which way does a stop sign face? Its direction tag says; without one, towards the nearest
+    # junction along its road (the sign stands just before the crossing it guards).
+    for ref, (refs, pts, i) in stop_ways.items():
+        st = stop_nodes[ref]
+        a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
+        along = bearing_deg(a[0], a[1], b[0], b[1])
+        if along < 0:
+            continue
+        way_dir = st[3]
+        if not way_dir:
+            def reach(step):
+                d, j = 0.0, i
+                while 0 <= j + step < len(pts):
+                    d += dist_m(pts[j][0], pts[j][1], pts[j + step][0], pts[j + step][1])
+                    j += step
+                    if near_usage.get(refs[j], 0) >= 3:
+                        return d
+                    if d > 60.0:
+                        break
+                return None
+            ahead, behind = reach(1), reach(-1)
+            if ahead is None and behind is None:
+                way_dir = "backward" if i * 2 < len(pts) - 1 else "forward"
+                stats["stops_direction_by_road_end"] += 1
+            else:
+                way_dir = "forward" if behind is None or (ahead is not None and ahead <= behind) else "backward"
+            stats["stops_direction_guessed"] += 1
+        st[2] = along if way_dir == "forward" else (along + 180.0) % 360.0
+    stops = [(v[0], v[1], round(v[2], 1)) for v in stop_nodes.values() if v[2] >= 0]
+    stats["stops"] = len(stops)
+    return osm_addrs, {name: len(pts) for name, pts in streets.items()}, doors, lights, stops, street_nodes, speed_cameras
 
 
 # ------------------------------------------------------------- Overture -----
@@ -667,7 +721,7 @@ def attach_entrances(places, buildings, stats):
 
 # -------------------------------------------------------------- output ------
 
-def write_db(out, places, addresses, buildings, lights, cams, bbox, version, stats):
+def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, version, stats):
     if os.path.exists(out):
         os.remove(out)
     db = sqlite3.connect(out)
@@ -691,6 +745,7 @@ def write_db(out, places, addresses, buildings, lights, cams, bbox, version, sta
                            kind TEXT NOT NULL, brg REAL NOT NULL, label TEXT NOT NULL DEFAULT '');
         CREATE TABLE sig (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL,
                           brg REAL NOT NULL, kind TEXT NOT NULL);
+        CREATE TABLE stop (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, brg REAL NOT NULL);
         CREATE TABLE cam (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, kind TEXT NOT NULL,
                           dir REAL NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL);
         CREATE VIRTUAL TABLE addr_fts USING fts4(label, content="", tokenize=unicode61 "remove_diacritics=1");
@@ -729,6 +784,9 @@ def write_db(out, places, addresses, buildings, lights, cams, bbox, version, sta
     db.executemany("INSERT INTO sig VALUES (?,?,?,?,?)",
                    ((i, round(g[0], 6), round(g[1], 6), g[2], g[3]) for i, g in enumerate(lights, start=1)))
     db.execute("CREATE INDEX sig_lat ON sig(lat)")
+    db.executemany("INSERT INTO stop VALUES (?,?,?,?)",
+                   ((i, round(g[0], 6), round(g[1], 6), g[2]) for i, g in enumerate(stops, start=1)))
+    db.execute("CREATE INDEX stop_lat ON stop(lat)")
     db.executemany("INSERT INTO cam VALUES (?,?,?,?,?,?,?)",
                    ((i, round(c[0], 6), round(c[1], 6), c[2], c[3], c[4], c[5]) for i, c in enumerate(cams, start=1)))
     db.execute("CREATE INDEX addr_lat ON addr(lat)")      # "what is at this point" for a long press on the map
@@ -778,7 +836,7 @@ def main():
 
     log("reading OSM", a.pbf)
     sites = K.read_sites(a.cameras) if a.cameras and os.path.exists(a.cameras) else []
-    osm_addrs, street_names, doors, lights, street_nodes, speed_cameras = read_osm(
+    osm_addrs, street_names, doors, lights, stops, street_nodes, speed_cameras = read_osm(
         a.pbf, bbox, places, stats, K.wanted_keys(sites))
     cams = K.add_mapped(K.locate(sites, street_nodes, stats), speed_cameras, stats)
     stats["cameras"] = len(cams)
@@ -787,7 +845,8 @@ def main():
     stats["osm_addresses"] = len(osm_addrs)
     log(f"OSM: {stats['osm_pois']} places, {stats['osm_streets']} streets, "
         f"{stats['osm_areas']} areas, {len(osm_addrs)} addresses, {len(doors)} entrance nodes, "
-        f"{len(lights)} traffic lights ({stats['signals_one_direction']} for one direction of travel)")
+        f"{len(lights)} traffic lights ({stats['signals_one_direction']} for one direction of travel), "
+        f"{len(stops)} stop signs ({stats['stops_direction_guessed']} without a direction tag)")
     book = A.AddressBook()
     # Addresses are spelled like the street labels on the map; when the map itself has two
     # spellings ("Macleod" / "MacLeod"), the one used on most of the street wins.
@@ -829,7 +888,7 @@ def main():
     log(f"Entrances: {stats['entrances']} doors on {stats['entrance_buildings']} buildings, "
         f"{stats['poi_with_entrance']} places inside them")
 
-    write_db(a.out, places, book.rows(), buildings, lights, cams, bbox, a.version, stats)
+    write_db(a.out, places, book.rows(), buildings, lights, stops, cams, bbox, a.version, stats)
     log(f"wrote {a.out}: {stats['poi_total']} places, {stats['addr_total']} addresses, "
         f"{stats['db_bytes'] / 1e6:.1f} MB")
     if a.stats:

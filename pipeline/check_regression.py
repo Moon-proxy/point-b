@@ -21,6 +21,7 @@ SOURCES = {
     "entrances": "Building entrances",
     "signals": "Traffic lights",
     "cameras": "Enforcement cameras",
+    "stops": "Stop signs",
     "osm_pois": "OpenStreetMap places",
 }
 TOTALS = {"poi_total": "places", "addr_total": "addresses"}
