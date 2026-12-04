@@ -65,11 +65,21 @@ launch "--es pin '51.0390,-114.0705'";           sleep 6;  shot 15-point-on-map
 launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";         sleep 25; shot 16-route-car
 launch "--es route '51.0461,-114.0652;51.0380,-114.0790;pedestrian'";   sleep 15; shot 17-route-walk
 launch "--es route '51.0461,-114.0652;51.2920,-114.0140;bicycle'";      sleep 20; shot 18-route-bike-airdrie
+launch "--es route '50.9390,-114.0560;50.8780,-114.0510;auto'";         sleep 14; shot 18a-route-alternatives
+launch "--es demo alternative";                  sleep 6;  shot 18b-route-other-chosen
 launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";         sleep 12
 launch "--es cam '50.9560,-114.0710,14.6,0'";    sleep 9;  shot 19-route-traffic-lights
 launch "--es cam '51.0100,-114.0700,12.4,0'";    sleep 9;  shot 20-cameras-and-incidents
 launch "--es cam '50.9940,-114.0716,15.2,0' --es demo camera";          sleep 12; shot 21-camera-card
 launch "--es demo incident";                     sleep 8;  shot 22-incident-card
+launch "--es q 'x'";                             sleep 2
+MOCK="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/ci/mock511/"
+launch "--es key511 TEST --es base511 '$MOCK' --es cam '51.0500,-114.1200,9.6,0'";   sleep 14; shot 23-511-sample-data
+launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";         sleep 12
+launch "--es demo trip";                         sleep 7;  shot 24-trip-start
+sleep 9;  shot 25-trip-later
+sleep 30; shot 26-trip-further
+launch "--es demo endtrip";                      sleep 4;  shot 27-trip-ended
 
 applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
 applog logcat.txt
@@ -89,4 +99,7 @@ else
 fi
 grep -q -E "traffic: [0-9]+ incidents, [1-9][0-9]* cameras" work/report/logcat.txt || echo "WARNING: the live incidents and cameras did not load"
 grep -q "camera picture [0-9]" work/report/logcat.txt || echo "WARNING: no camera picture was shown"
+grep -q "511: 3 events, 3 road conditions, 2 cameras" work/report/logcat.txt || { echo "ERROR: the 511 sample data was not read as expected"; grep -h "PointB.*511" work/report/logcat.txt | tail -5; exit 1; }
+grep -q "trip started" work/report/logcat.txt || { echo "ERROR: the trip did not start"; exit 1; }
+grep -q "alternative 1:" work/report/logcat.txt || echo "WARNING: the engine offered no alternative route in the test"
 echo "smoke test finished"

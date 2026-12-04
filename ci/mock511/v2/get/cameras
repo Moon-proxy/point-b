@@ -1,0 +1,59 @@
+[
+ {
+  "Id": 1,
+  "Source": "Alberta511",
+  "SourceId": "1",
+  "Roadway": "Hwy 2",
+  "Direction": "Northbound",
+  "Latitude": 51.33,
+  "Longitude": -114.02,
+  "Location": "Hwy 2 at Hwy 567 (Airdrie)",
+  "SortOrder": 1,
+  "Views": [
+   {
+    "Id": 1,
+    "Url": "https://trafficcam.calgary.ca/loc0.jpg",
+    "Status": "Enabled",
+    "Description": "Road"
+   }
+  ]
+ },
+ {
+  "Id": 2,
+  "Source": "Alberta511",
+  "SourceId": "2",
+  "Roadway": "Glenmore Trail",
+  "Direction": "Unknown",
+  "Latitude": 50.99399,
+  "Longitude": -114.07158,
+  "Location": "Same spot as a city camera",
+  "SortOrder": 2,
+  "Views": [
+   {
+    "Id": 2,
+    "Url": "https://trafficcam.calgary.ca/loc0.jpg",
+    "Status": "Enabled",
+    "Description": "Road"
+   }
+  ]
+ },
+ {
+  "Id": 3,
+  "Source": "Alberta511",
+  "SourceId": "3",
+  "Roadway": "Hwy 1",
+  "Direction": "Westbound",
+  "Latitude": 51.09,
+  "Longitude": -114.4,
+  "Location": "Camera that is switched off",
+  "SortOrder": 3,
+  "Views": [
+   {
+    "Id": 3,
+    "Url": "https://trafficcam.calgary.ca/loc1.jpg",
+    "Status": "Disabled",
+    "Description": "Road"
+   }
+  ]
+ }
+]

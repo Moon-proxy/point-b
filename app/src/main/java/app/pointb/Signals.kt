@@ -33,8 +33,8 @@ object Signals {
     private class Hit(val along: Double, val lat: Double, val lon: Double, val crossing: Boolean)
 
     /**
-     * [coords] is the route as lon, lat, lon, lat, ... Returns one position (lon, lat) per
-     * junction with lights, in the order of travel.
+     * [coords] is the route as lon, lat, lon, lat, ... Returns one entry per junction with
+     * lights, in the order of travel: lon, lat, metres from the start of the route.
      */
     fun along(coords: DoubleArray, lights: List<Light>): List<DoubleArray> {
         if (coords.size < 4 || lights.isEmpty()) return emptyList()
@@ -106,7 +106,7 @@ object Signals {
 
     private fun middle(group: List<Hit>): DoubleArray {
         val h = group[group.size / 2]
-        return doubleArrayOf(h.lon, h.lat)
+        return doubleArrayOf(h.lon, h.lat, h.along)
     }
 
     private fun cell(cy: Int, cx: Int): Long = (cy.toLong() shl 32) xor (cx.toLong() and 0xffffffffL)

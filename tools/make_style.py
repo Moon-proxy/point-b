@@ -282,9 +282,28 @@ add(id="building-3d", type="fill-extrusion", source_layer="building", minzoom=15
 road_layers("bridge")
 path_and_rail("bridge")
 
-# ------------------------------------------------------- route of the app ---
+# --------------------------------------- road reports and routes of the app ---
 # Above roads and buildings, below every label, so street names along the way stay readable.
-IS_ROUTE_LINE = ["==", ["geometry-type"], "LineString"]
+# Winter road conditions and stretches of roadwork from 511 Alberta (only with the user's key).
+add(id="cond-line", type="line", source="roads511", filter=["==", ["get", "kind"], "cond"],
+    layout={"line-cap": "round", "line-join": "round"},
+    paint={"line-color": ["match", ["get", "level"], 0, "#2f9e44", 1, "#f08c00", 2, "#e03131", "#862e9c"],
+           "line-width": zexp(1.4, 7, 2.5, 12, 4.5, 16, 8),
+           "line-opacity": ["match", ["get", "level"], 0, 0.45, 0.8]})
+add(id="event-line", type="line", source="roads511", filter=["==", ["get", "kind"], "event"],
+    layout={"line-join": "round"},
+    paint={"line-color": ["match", ["get", "what"], "closure", "#c92a2a", "#e8590c"],
+           "line-width": zexp(1.4, 9, 3, 14, 5, 18, 9), "line-dasharray": [1.5, 1.2]})
+
+IS_ROUTE_LINE = ["all", ["==", ["geometry-type"], "LineString"], ["!=", ["get", "kind"], "alt"]]
+IS_OTHER_ROUTE = ["==", ["get", "kind"], "alt"]
+# the routes not chosen: paler, under the chosen one
+add(id="route-alt-casing", type="line", source="route", filter=IS_OTHER_ROUTE,
+    layout={"line-cap": "round", "line-join": "round"},
+    paint={"line-color": "#7186b8", "line-width": zexp(1.4, 9, 5, 14, 9, 18, 16)})
+add(id="route-alt-line", type="line", source="route", filter=IS_OTHER_ROUTE,
+    layout={"line-cap": "round", "line-join": "round"},
+    paint={"line-color": "#b9c6e6", "line-width": zexp(1.4, 9, 3, 14, 6, 18, 12)})
 add(id="route-casing", type="line", source="route", filter=IS_ROUTE_LINE,
     layout={"line-cap": "round", "line-join": "round"},
     paint={"line-color": "#1b43b8", "line-width": zexp(1.4, 9, 5, 14, 9, 18, 16)})
@@ -371,6 +390,10 @@ add(id="me-dot-halo", type="circle", source="me", filter=["==", ["get", "kind"],
            "circle-pitch-alignment": "map"})
 add(id="me-dot", type="circle", source="me", filter=["==", ["get", "kind"], "dot"],
     paint={"circle-radius": 6.5, "circle-color": "#1a73e8", "circle-pitch-alignment": "map"})
+# during a trip the position is an arrow that points along the way
+add(id="me-nav", type="symbol", source="me", filter=["==", ["get", "kind"], "nav"],
+    layout={"icon-image": "nav-puck", "icon-rotate": ["get", "brg"], "icon-rotation-alignment": "map",
+            "icon-pitch-alignment": "map", "icon-allow-overlap": True, "icon-ignore-placement": True})
 
 # Organisations: a small dot for every one of them, and on top an icon with the name
 # wherever there is room (icons are images "g-<group>" that the app draws at start).
@@ -393,7 +416,7 @@ add(id="cam-icon", type="symbol", source="traffic", minzoom=11.5, filter=["==", 
     layout={"icon-image": "t-cam", "icon-size": zlin(11.5, 0.7, 15, 1.0),
             "icon-allow-overlap": True, "icon-ignore-placement": True})
 add(id="inc-icon", type="symbol", source="traffic", filter=["==", ["get", "kind"], "inc"],
-    layout={"icon-image": "t-inc", "icon-size": zlin(9, 0.75, 14, 1.0),
+    layout={"icon-image": ["get", "icon"], "icon-size": zlin(9, 0.75, 14, 1.0),
             "icon-allow-overlap": True, "icon-ignore-placement": True})
 
 # Traffic lights along the route; they thin out among themselves when the map is zoomed out.
@@ -406,6 +429,10 @@ add(id="route-signal", type="symbol", source="route", filter=["==", ["get", "kin
 add(id="route-end", type="circle", source="route", filter=IS_ROUTE_END,
     paint={"circle-radius": 11, "circle-color": ["match", ["get", "kind"], "a", "#2f9e44", "#e03131"],
            "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5})
+# time and traffic lights of every offered route, next to its line (images drawn by the app)
+add(id="route-label", type="symbol", source="route", filter=["==", ["get", "kind"], "label"],
+    layout={"icon-image": ["get", "img"], "icon-allow-overlap": True, "icon-ignore-placement": True,
+            "symbol-sort-key": ["get", "order"]})
 add(id="route-end-label", type="symbol", source="route", filter=IS_ROUTE_END,
     layout={"text-field": ["match", ["get", "kind"], "a", "A", "B"], "text-font": MED, "text-size": 13,
             "text-allow-overlap": True, "text-ignore-placement": True},
@@ -459,6 +486,7 @@ style = {
         "route": {"type": "geojson", "data": EMPTY},
         "entr": {"type": "geojson", "data": EMPTY},
         "traffic": {"type": "geojson", "data": EMPTY},
+        "roads511": {"type": "geojson", "data": EMPTY},
     },
     "layers": layers,
 }

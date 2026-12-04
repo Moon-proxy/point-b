@@ -97,9 +97,9 @@ object Icons {
         return bmp
     }
 
-    /** Warning triangle, for a traffic incident. */
-    fun warning(context: Context): Bitmap {
-        cache["warning"]?.let { return it }
+    /** Warning triangle: red for an incident, orange for roadwork. */
+    fun warning(context: Context, color: Int = Color.parseColor("#E03131")): Bitmap {
+        cache["warning/$color"]?.let { return it }
         val density = context.resources.displayMetrics.density
         val size = (32 * density).toInt()
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -118,14 +118,150 @@ object Icons {
         canvas.drawPath(tri, paint)
         paint.style = Paint.Style.FILL_AND_STROKE
         paint.strokeWidth = 2f * density
-        paint.color = Color.parseColor("#E03131")
+        paint.color = color
         canvas.drawPath(tri, paint)
         paint.style = Paint.Style.FILL
         paint.color = Color.WHITE
         val cx = size / 2f
         canvas.drawRoundRect(cx - 1.5f * density, size * 0.36f, cx + 1.5f * density, size * 0.66f, density, density, paint)
         canvas.drawCircle(cx, size * 0.76f, 1.8f * density, paint)
-        cache["warning"] = bmp
+        cache["warning/$color"] = bmp
+        return bmp
+    }
+
+    /** "No entry" sign, for a closed road. */
+    fun closed(context: Context): Bitmap {
+        cache["closed"]?.let { return it }
+        val density = context.resources.displayMetrics.density
+        val size = (28 * density).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val c = size / 2f
+        paint.color = Color.WHITE
+        canvas.drawCircle(c, c, c, paint)
+        paint.color = Color.parseColor("#C92A2A")
+        canvas.drawCircle(c, c, c - 1.6f * density, paint)
+        paint.color = Color.WHITE
+        canvas.drawRoundRect(size * 0.22f, c - 2.6f * density, size * 0.78f, c + 2.6f * density, density, density, paint)
+        cache["closed"] = bmp
+        return bmp
+    }
+
+    /** The position marker of a trip: a blue disc with an arrowhead pointing up (the map turns it). */
+    fun navigationPuck(context: Context): Bitmap {
+        cache["nav-puck"]?.let { return it }
+        val density = context.resources.displayMetrics.density
+        val size = (44 * density).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val c = size / 2f
+        paint.color = Color.WHITE
+        canvas.drawCircle(c, c, c - density, paint)
+        paint.color = Color.parseColor("#2D5BFF")
+        canvas.drawCircle(c, c, c - 3.5f * density, paint)
+        val head = Path()
+        head.moveTo(c, size * 0.22f)
+        head.lineTo(size * 0.72f, size * 0.70f)
+        head.lineTo(c, size * 0.58f)
+        head.lineTo(size * 0.28f, size * 0.70f)
+        head.close()
+        paint.color = Color.WHITE
+        canvas.drawPath(head, paint)
+        cache["nav-puck"] = bmp
+        return bmp
+    }
+
+    /**
+     * Arrow for a manoeuvre, white on transparent: [turn] is the change of direction in
+     * degrees (0 straight on, 90 right, -90 left, 180 back); [arrive] draws a destination mark.
+     */
+    fun turnArrow(context: Context, turn: Int, arrive: Boolean): Bitmap {
+        val key = "turn/$turn/$arrive"
+        cache[key]?.let { return it }
+        val density = context.resources.displayMetrics.density
+        val size = (56 * density).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = Color.WHITE
+        val c = size / 2f
+        if (arrive) {
+            // a map pin
+            val pin = PathParser.createPathFromPathData(paths["pin"] ?: "M7.5 1C5.4 1 3 2.3 3 5.6C3 7.8 6.5 12.7 7.5 14C8.4 12.7 12 7.9 12 5.6C12 2.3 9.6 1 7.5 1Z")
+            val m = Matrix()
+            val scale = size * 0.8f / box
+            m.setScale(scale, scale)
+            m.postTranslate(c - box * scale / 2f, c - box * scale / 2f)
+            pin.transform(m)
+            canvas.drawPath(pin, paint)
+            paint.color = Color.parseColor("#2D5BFF")
+            canvas.drawCircle(c, size * 0.40f, size * 0.09f, paint)
+        } else {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 6.5f * density
+            paint.strokeCap = Paint.Cap.ROUND
+            paint.strokeJoin = Paint.Join.ROUND
+            // the stem comes from the bottom, the head leaves the bend in the new direction
+            val bendY = size * 0.52f
+            val stem = Path()
+            stem.moveTo(c, size * 0.90f)
+            stem.lineTo(c, bendY)
+            val a = Math.toRadians(turn.toDouble())
+            val reach = size * 0.30f
+            val tipX = c + (Math.sin(a) * reach).toFloat()
+            val tipY = bendY - (Math.cos(a) * reach).toFloat()
+            stem.lineTo(tipX, tipY)
+            canvas.drawPath(stem, paint)
+            // arrowhead
+            val wing = size * 0.17f
+            for (side in intArrayOf(-1, 1)) {
+                val b = a + Math.PI + side * Math.toRadians(38.0)
+                canvas.drawLine(tipX, tipY, tipX + (Math.sin(b) * wing).toFloat(), tipY - (Math.cos(b) * wing).toFloat(), paint)
+            }
+        }
+        cache[key] = bmp
+        return bmp
+    }
+
+    /**
+     * Label of a route on the map: "12 мин" and the number of traffic lights. The chosen
+     * route gets the blue one. Not cached: the text differs every time.
+     */
+    fun routeLabel(context: Context, time: String, lights: Int?, chosen: Boolean): Bitmap {
+        val density = context.resources.displayMetrics.density
+        val text = Paint(Paint.ANTI_ALIAS_FLAG)
+        text.textSize = 14.5f * density
+        text.isFakeBoldText = true
+        text.color = if (chosen) Color.WHITE else Color.parseColor("#22211F")
+        val light = if (lights != null) trafficLight(context) else null
+        val lightH = 20f * density
+        val lightW = if (light != null) lightH * light.width / light.height else 0f
+        val count = lights?.toString() ?: ""
+        val padX = 10f * density
+        val gap = 6f * density
+        val w = padX * 2 + text.measureText(time) + (if (light != null) gap + lightW + 3f * density + text.measureText(count) else 0f)
+        val h = 32f * density
+        val rim = 1.5f * density
+        val bmp = Bitmap.createBitmap((w + 2 * rim).toInt(), (h + 2 * rim).toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = if (chosen) Color.WHITE else Color.parseColor("#8A94A6")
+        canvas.drawRoundRect(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat(), h / 2 + rim, h / 2 + rim, paint)
+        paint.color = if (chosen) Color.parseColor("#2D5BFF") else Color.WHITE
+        canvas.drawRoundRect(rim, rim, rim + w, rim + h, h / 2, h / 2, paint)
+        val baseline = rim + h / 2 - (text.descent() + text.ascent()) / 2
+        var x = rim + padX
+        canvas.drawText(time, x, baseline, text)
+        x += text.measureText(time)
+        if (light != null) {
+            x += gap
+            val top = rim + (h - lightH) / 2
+            canvas.drawBitmap(light, null, android.graphics.RectF(x, top, x + lightW, top + lightH), paint)
+            x += lightW + 3f * density
+            canvas.drawText(count, x, baseline, text)
+        }
         return bmp
     }
 

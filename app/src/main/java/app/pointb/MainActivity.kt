@@ -5,10 +5,13 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PointF
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
 import android.location.Location
 import android.net.Uri
 import android.os.Bundle
@@ -16,7 +19,12 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.text.Editable
+import android.text.SpannableStringBuilder
 import android.text.TextWatcher
+import android.text.format.DateUtils
+import android.text.style.ImageSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.util.Log
 import android.view.Choreographer
 import android.view.Gravity
@@ -25,6 +33,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -72,6 +81,9 @@ class MainActivity : AppCompatActivity() {
     /** One end of a route. [isMe]: follow the phone's position instead of fixed coordinates. */
     private class Endpoint(val name: String, val lat: Double, val lon: Double, val isMe: Boolean)
 
+    /** One way to get there: the route, where it passes traffic lights, where its label goes on the map. */
+    private class Option(val route: Router.Route, val lights: List<DoubleArray>?, val labelAt: DoubleArray)
+
     private lateinit var mapView: MapView
     private lateinit var searchInput: EditText
     private lateinit var clearBtn: View
@@ -95,6 +107,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var routeDetail: TextView
     private lateinit var routeSteps: View
     private lateinit var routeModes: MaterialButtonToggleGroup
+    private lateinit var routeOptionsScroll: View
+    private lateinit var routeOptions: LinearLayout
+    private lateinit var routeLightsBadge: View
+    private lateinit var routeLightsIcon: ImageView
+    private lateinit var routeLightsCount: TextView
+    private lateinit var routeButtons: View
+    private lateinit var topPanel: View
+    private lateinit var tripTop: View
+    private lateinit var tripBottom: View
+    private lateinit var tripArrow: ImageView
+    private lateinit var tripDistance: TextView
+    private lateinit var tripInstruction: TextView
+    private lateinit var tripLeft: TextView
+    private lateinit var tripEta: TextView
     private lateinit var btnCall: MaterialButton
     private lateinit var btnSite: MaterialButton
     private lateinit var btn3d: TextView
@@ -134,14 +160,38 @@ class MainActivity : AppCompatActivity() {
     private var routeGen = 0
     private var routeWaitsForFix = false
     private var askedLocationForRoute = false
-    /** Where the route passes traffic lights (lon, lat per junction); null when the data pack has none. */
+    /** Where the route passes traffic lights (lon, lat, metres along per junction); null when the data pack has none. */
     private var routeLights: List<DoubleArray>? = null
+    /** Every route on offer (the engine's best first) and the one in use. */
+    private var options: List<Option> = emptyList()
+    private var chosen = 0
+    private var routeStraight = ""
+    private var labelGen = 0
+    private val labelImages = ArrayList<String>()
+
+    // a trip: the chosen route is being driven
+    private var trip: Trip? = null
+    private var tripPending = false
+    private var tripFollow = true
+    private var lastRerouteAt = 0L
+    private var replaying = false
+    private var replayAlong = 0.0
 
     // live road information: current incidents and traffic cameras (needs the network)
     private val imgExec: ExecutorService = Executors.newSingleThreadExecutor()
     private var trafficOn = true
     private var incidents: List<Traffic.Incident> = emptyList()
+    private var cityCameras: List<Traffic.Camera> = emptyList()
+    /** City and highway cameras together, as drawn on the map. */
     private var cameras: List<Traffic.Camera> = emptyList()
+    /** Cards of the incident markers on the map, in the order of their "i" property. */
+    private var liveMarks: List<Place> = emptyList()
+    // 511 Alberta, only with the user's own key
+    private var key511 = ""
+    private var base511 = Alberta511.OFFICIAL
+    private var events511: List<Alberta511.Event> = emptyList()
+    private var conditions511: List<Alberta511.Condition> = emptyList()
+    private var cameras511: List<Traffic.Camera> = emptyList()
     private var incidentsFetchedAt = 0L
     private var started = false
     private val trafficRunnable = Runnable { refreshTraffic(announce = false) }
@@ -189,6 +239,7 @@ class MainActivity : AppCompatActivity() {
         placeImage = findViewById(R.id.placeImage)
         btnTraffic = findViewById(R.id.btnTraffic)
         trafficOn = getSharedPreferences("pointb", Context.MODE_PRIVATE).getBoolean("traffic_on", true)
+        key511 = getSharedPreferences("pointb", Context.MODE_PRIVATE).getString("key_511", "") ?: ""
         chipsScroll = findViewById(R.id.chipsScroll)
         chipsRow = findViewById(R.id.chipsRow)
         routeCard = findViewById(R.id.routeCard)
@@ -198,6 +249,20 @@ class MainActivity : AppCompatActivity() {
         routeDetail = findViewById(R.id.routeDetail)
         routeSteps = findViewById(R.id.routeSteps)
         routeModes = findViewById(R.id.routeModes)
+        routeOptionsScroll = findViewById(R.id.routeOptionsScroll)
+        routeOptions = findViewById(R.id.routeOptions)
+        routeLightsBadge = findViewById(R.id.routeLights)
+        routeLightsIcon = findViewById(R.id.routeLightsIcon)
+        routeLightsCount = findViewById(R.id.routeLightsCount)
+        routeButtons = findViewById(R.id.routeButtons)
+        topPanel = findViewById(R.id.topPanel)
+        tripTop = findViewById(R.id.tripTop)
+        tripBottom = findViewById(R.id.tripBottom)
+        tripArrow = findViewById(R.id.tripArrow)
+        tripDistance = findViewById(R.id.tripDistance)
+        tripInstruction = findViewById(R.id.tripInstruction)
+        tripLeft = findViewById(R.id.tripLeft)
+        tripEta = findViewById(R.id.tripEta)
         btnCall = findViewById(R.id.btnCall)
         btnSite = findViewById(R.id.btnSite)
         btn3d = findViewById(R.id.btn3d)
@@ -452,6 +517,13 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
         })
+        m.addOnCameraMoveStartedListener(object : MapLibreMap.OnCameraMoveStartedListener {
+            override fun onCameraMoveStarted(reason: Int) {
+                // reason 1: a finger moves the map. During a trip the camera then stops
+                // following the car until the "my location" button is pressed.
+                if (reason == 1 && trip != null) tripFollow = false
+            }
+        })
         m.addOnMapLongClickListener(object : MapLibreMap.OnMapLongClickListener {
             override fun onMapLongClick(point: LatLng): Boolean {
                 onMapLongPress(point)
@@ -496,6 +568,9 @@ class MainActivity : AppCompatActivity() {
             st.addImage("entr-arrow", Icons.entranceArrow(this))
             st.addImage("t-sig", Icons.trafficLight(this))
             st.addImage("t-inc", Icons.warning(this))
+            st.addImage("t-work", Icons.warning(this, Color.parseColor("#E8590C")))
+            st.addImage("t-closed", Icons.closed(this))
+            st.addImage("nav-puck", Icons.navigationPuck(this))
             st.addImage("t-cam", Icons.marker(this, "camera", Color.parseColor("#495057"), 22f))
         } catch (e: Exception) {
             Log.w(TAG, "marker images: $e")
@@ -633,11 +708,27 @@ class MainActivity : AppCompatActivity() {
             emptyList()
         }
         // an incident wins over a camera standing at the same junction
+        if (routeOn && trip == null && options.size > 1) {
+            // another of the offered routes: its label or its line
+            val picked: List<Feature> = try {
+                m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "route-label", "route-alt-line")
+            } catch (e: Exception) {
+                emptyList()
+            }
+            val f = picked.firstOrNull { it.getStringProperty("kind") == "label" } ?: picked.firstOrNull()
+            if (f != null && f.hasProperty("i")) {
+                val i = f.getNumberProperty("i").toInt()
+                if (i != chosen) {
+                    choose(i)
+                    return
+                }
+            }
+        }
         val hit = live.firstOrNull { it.getStringProperty("kind") == "inc" } ?: live.firstOrNull()
         if (hit != null && hit.hasProperty("i")) {
             val i = hit.getNumberProperty("i").toInt()
             if (hit.getStringProperty("kind") == "inc") {
-                incidents.getOrNull(i)?.let { showPlace(incidentPlace(it), moveCamera = false) }
+                liveMarks.getOrNull(i)?.let { showPlace(it, moveCamera = false) }
             } else {
                 cameras.getOrNull(i)?.let { showPlace(cameraPlace(it), moveCamera = false) }
             }
@@ -660,6 +751,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
         if (bestId < 0) {
+            // nothing but a road: its winter condition, when 511 Alberta reports one
+            val roads: List<Feature> = try {
+                m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "cond-line")
+            } catch (e: Exception) {
+                emptyList()
+            }
+            val condition = roads.firstOrNull { it.hasProperty("i") }
+                ?.let { conditions511.getOrNull(it.getNumberProperty("i").toInt()) }
+            if (condition != null) {
+                showPlace(conditionPlace(condition, point), moveCamera = false)
+                return
+            }
             hidePlace()
             return
         }
@@ -971,8 +1074,12 @@ class MainActivity : AppCompatActivity() {
 
     /** One card at the bottom at a time: the selected place, otherwise the route. */
     private fun updateBottom() {
+        val driving = trip != null
         placeCard.visibility = if (selected != null) View.VISIBLE else View.GONE
-        routeCard.visibility = if (selected == null && routeOn) View.VISIBLE else View.GONE
+        routeCard.visibility = if (selected == null && routeOn && !driving) View.VISIBLE else View.GONE
+        tripBottom.visibility = if (selected == null && driving) View.VISIBLE else View.GONE
+        tripTop.visibility = if (driving) View.VISIBLE else View.GONE
+        topPanel.visibility = if (driving) View.GONE else View.VISIBLE
     }
 
     // -------------------------------------------- live incidents and cameras
@@ -1016,22 +1123,86 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun eventPlace(e: Alberta511.Event): Place {
+        val label = getString(when (e.kind) {
+            "closure" -> R.string.event_closure
+            "work" -> R.string.event_work
+            "incident" -> R.string.event_incident
+            else -> R.string.event_info
+        })
+        val kind = if (e.updatedMs > 0) getString(R.string.event_kind_time, label, dateTime(e.updatedMs)) else getString(R.string.event_kind, label)
+        val body = listOf(e.what, e.details).filter { it.isNotEmpty() }.joinToString("\n")
+        return Place(INCIDENT_ID, true, e.road.ifEmpty { label }, "pin", kind, body, "", "", "", e.lat, e.lon, 0)
+    }
+
+    private fun conditionPlace(c: Alberta511.Condition, at: LatLng): Place {
+        val label = getString(R.string.cond_kind)
+        val kind = if (c.updatedMs > 0) getString(R.string.event_kind_time, label, dateTime(c.updatedMs)) else getString(R.string.event_kind, label)
+        val body = listOf(c.where, c.text).filter { it.isNotEmpty() }.joinToString("\n")
+        return Place(INCIDENT_ID, true, c.road.ifEmpty { label }, "pin", kind, body, "", "", "", at.latitude, at.longitude, 0)
+    }
+
+    private fun dateTime(ms: Long): String =
+        DateUtils.formatDateTime(this, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+
+    private fun lineFeature(coords: DoubleArray, props: JSONObject): JSONObject {
+        val line = JSONArray()
+        var i = 0
+        while (i + 1 < coords.size) {
+            line.put(JSONArray().put(coords[i]).put(coords[i + 1]))
+            i += 2
+        }
+        return JSONObject().put("type", "Feature")
+            .put("geometry", JSONObject().put("type", "LineString").put("coordinates", line))
+            .put("properties", props)
+    }
+
+    private fun collection(features: JSONArray): String =
+        JSONObject().put("type", "FeatureCollection").put("features", features).toString()
+
     private fun drawTraffic() {
         if (!trafficOn) {
             setSource("traffic", EMPTY_FC)
+            setSource("roads511", EMPTY_FC)
             return
         }
         val features = JSONArray()
         for ((i, c) in cameras.withIndex()) features.put(feature(c.lon, c.lat, JSONObject().put("kind", "cam").put("i", i)))
-        for ((i, x) in incidents.withIndex()) features.put(feature(x.lon, x.lat, JSONObject().put("kind", "inc").put("i", i)))
-        setSource("traffic", JSONObject().put("type", "FeatureCollection").put("features", features).toString())
+        val marks = ArrayList<Place>()
+        for (x in incidents) {
+            features.put(feature(x.lon, x.lat, JSONObject().put("kind", "inc").put("icon", "t-inc").put("i", marks.size)))
+            marks.add(incidentPlace(x))
+        }
+        val roads = JSONArray()
+        for (e in events511) {
+            val icon = when (e.kind) {
+                "closure" -> "t-closed"
+                "incident" -> "t-inc"
+                else -> "t-work"
+            }
+            features.put(feature(e.lon, e.lat, JSONObject().put("kind", "inc").put("icon", icon).put("i", marks.size)))
+            marks.add(eventPlace(e))
+            e.line?.let { roads.put(lineFeature(it, JSONObject().put("kind", "event").put("what", e.kind))) }
+        }
+        for ((i, c) in conditions511.withIndex()) {
+            for (line in c.lines) roads.put(lineFeature(line, JSONObject().put("kind", "cond").put("level", c.level).put("i", i)))
+        }
+        liveMarks = marks
+        setSource("traffic", collection(features))
+        setSource("roads511", collection(roads))
     }
 
-    /** Fetch the current incidents (and the camera list once a day); repeats while the app is on screen. */
+    /**
+     * Fetch the current incidents (and the camera list once a day), and with a 511 Alberta
+     * key also the province's events and road conditions; repeats while the app is on screen.
+     */
     private fun refreshTraffic(announce: Boolean) {
         if (!trafficOn) return
         ui.removeCallbacks(trafficRunnable)
         val dir = cacheDir
+        val key = key511
+        val base = base511
+        val box = info?.bbox
         net.execute {
             var inc: List<Traffic.Incident>? = null
             var cams: List<Traffic.Camera>? = null
@@ -1045,6 +1216,23 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Log.i(TAG, "cameras: $e")
             }
+            var events: List<Alberta511.Event>? = null
+            var conditions: List<Alberta511.Condition>? = null
+            var highwayCameras: List<Traffic.Camera>? = null
+            var keyRejected = false
+            var problem: String? = null
+            if (key.isNotEmpty() && box != null) {
+                try {
+                    events = Alberta511.events(base, key, box)
+                    conditions = Alberta511.conditions(base, key, box)
+                    highwayCameras = Alberta511.cameras(base, key, box, dir)
+                } catch (e: Alberta511.KeyRejected) {
+                    keyRejected = true
+                } catch (e: Exception) {
+                    problem = e.message ?: e.toString()
+                    Log.i(TAG, "511 Alberta: $e")
+                }
+            }
             ui.post {
                 if (isDestroyed) return@post
                 val gotIncidents = inc
@@ -1056,16 +1244,78 @@ class MainActivity : AppCompatActivity() {
                 } else if (now - incidentsFetchedAt > STALE_INCIDENTS_MS) {
                     incidents = emptyList()        // better none than ones that are long over
                 }
-                if (gotCameras != null) cameras = gotCameras
+                if (gotCameras != null) cityCameras = gotCameras
+                if (key.isNotEmpty() && key == key511) {
+                    events?.let { events511 = it }
+                    conditions?.let { conditions511 = it }
+                    highwayCameras?.let { cameras511 = it }
+                    if (keyRejected) {
+                        events511 = emptyList()
+                        conditions511 = emptyList()
+                        cameras511 = emptyList()
+                    }
+                    Log.i(TAG, "511: " + events511.size + " events, " + conditions511.size + " road conditions, " +
+                        cameras511.size + " cameras" + (if (keyRejected) " (key rejected)" else if (problem != null) " (failed: $problem)" else ""))
+                }
+                // highway cameras that the city does not already show at the same spot
+                cameras = cityCameras + cameras511.filter { h ->
+                    cityCameras.none { c -> Geo.distanceM(h.lat, h.lon, c.lat, c.lon) < 80.0 }
+                }
                 drawTraffic()
                 Log.i(TAG, "traffic: " + incidents.size + " incidents, " + cameras.size + " cameras" +
                     (if (gotIncidents == null) " (no connection)" else ""))
                 if (announce) {
-                    if (gotIncidents == null) toast(R.string.traffic_offline)
-                    else toast(getString(R.string.traffic_on, incidents.size, cameras.size))
+                    val failed = problem
+                    when {
+                        key.isNotEmpty() && keyRejected -> toast(R.string.key511_rejected)
+                        key.isNotEmpty() && failed != null -> toast(getString(R.string.key511_failed, failed))
+                        key.isNotEmpty() -> toast(getString(R.string.key511_ok, events511.size, conditions511.size, cameras511.size))
+                        gotIncidents == null -> toast(R.string.traffic_offline)
+                        else -> toast(getString(R.string.traffic_on, incidents.size, cameras.size))
+                    }
                 }
                 if (started && trafficOn) ui.postDelayed(trafficRunnable, TRAFFIC_REFRESH_MS)
             }
+        }
+    }
+
+    /** The key is typed or pasted by the user and stays in this phone's settings. */
+    private fun showKeyDialog() {
+        val input = EditText(this)
+        input.setText(key511)
+        input.hint = getString(R.string.key511_hint)
+        input.setSingleLine()
+        val box = FrameLayout(this)
+        box.setPadding(dp(22), dp(4), dp(22), 0)
+        box.addView(input)
+        AlertDialog.Builder(this)
+            .setTitle(R.string.key511_title)
+            .setMessage(R.string.key511_message)
+            .setView(box)
+            .setPositiveButton(R.string.key511_save) { _, _ -> saveKey(input.text.toString().trim()) }
+            .setNeutralButton(R.string.key511_remove) { _, _ -> saveKey("") }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun saveKey(key: String) {
+        key511 = key
+        base511 = Alberta511.OFFICIAL
+        getSharedPreferences("pointb", Context.MODE_PRIVATE).edit().putString("key_511", key).apply()
+        if (key.isEmpty()) {
+            events511 = emptyList()
+            conditions511 = emptyList()
+            cameras511 = emptyList()
+            cameras = cityCameras
+            drawTraffic()
+            toast(R.string.key511_removed)
+        } else {
+            if (!trafficOn) {
+                trafficOn = true
+                getSharedPreferences("pointb", Context.MODE_PRIVATE).edit().putBoolean("traffic_on", true).apply()
+                updateTrafficButton()
+            }
+            refreshTraffic(announce = true)
         }
     }
 
@@ -1204,6 +1454,8 @@ class MainActivity : AppCompatActivity() {
         routeTo = null
         route = null
         routeLights = null
+        options = emptyList()
+        chosen = 0
         routeWaitsForFix = false
         setSource("route", EMPTY_FC)
         updateBottom()
@@ -1217,17 +1469,25 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestRoute() {
         val gen = ++routeGen
-        route = null
-        routeLights = null
+        val driving = trip != null          // a trip in progress: its route is being built again
         routeWaitsForFix = false
+        if (!driving) {
+            route = null
+            routeLights = null
+            options = emptyList()
+            chosen = 0
+        }
         val from = routeFrom
         val to = routeTo
         routeFromText.text = getString(R.string.route_from_label, from?.name ?: getString(R.string.route_pick_from))
         routeToText.text = getString(R.string.route_to_label, to?.name ?: getString(R.string.route_pick_to))
-        routeSteps.visibility = View.GONE
+        routeButtons.visibility = View.GONE
+        routeLightsBadge.visibility = View.GONE
+        routeOptionsScroll.visibility = View.GONE
         updateBottom()
-        drawRoute()
+        if (!driving) drawRoute()
         if (from == null || to == null) {
+            tripPending = false
             routeSummary.visibility = View.GONE
             routeDetail.text = getString(R.string.route_hint_pick)
             return
@@ -1243,10 +1503,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val straight = getString(R.string.route_straight, Geo.formatDistance(Geo.distanceM(a[0], a[1], b[0], b[1])))
+        routeStraight = straight
         val pk = info
         val graph = pk?.routing
         val config = pk?.routingConfig
         if (pk == null || graph == null || config == null) {
+            tripPending = false
             routeSummary.text = getString(R.string.route_failed)
             routeDetail.text = getString(R.string.route_need_data)
             checkForUpdate(force = true)
@@ -1254,6 +1516,7 @@ class MainActivity : AppCompatActivity() {
         }
         fun inside(p: DoubleArray) = p[1] >= pk.bbox[0] && p[1] <= pk.bbox[2] && p[0] >= pk.bbox[1] && p[0] <= pk.bbox[3]
         if (!inside(a) || !inside(b)) {
+            tripPending = false
             routeSummary.text = getString(R.string.route_failed)
             routeDetail.text = getString(R.string.route_outside) + " · " + straight
             return
@@ -1262,19 +1525,23 @@ class MainActivity : AppCompatActivity() {
         routeDetail.text = straight
         val mode = routeMode
         val appContext = applicationContext
+        // other ways are offered while planning; a trip under way just needs its route back
+        val alternatives = if (driving || tripPending) 0 else 2
         routeExec.execute {
-            var result: Router.Route? = null
+            var found: List<Option>? = null
             var failure: Router.Failure? = null
-            var lights: List<DoubleArray>? = null
             try {
                 val engine = router ?: Router(appContext, graph, config).also { router = it }
-                val found = engine.route(a[0], a[1], b[0], b[1], mode)
-                result = found
-                lights = try {
-                    lightsAlong(found)
-                } catch (e: Exception) {
-                    Log.w(TAG, "traffic lights: $e")
-                    null
+                val routes = engine.routes(a[0], a[1], b[0], b[1], mode, alternatives)
+                val spots = labelSpots(routes)
+                found = routes.mapIndexed { i, r ->
+                    val lights = try {
+                        lightsAlong(r)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "traffic lights: $e")
+                        null
+                    }
+                    Option(r, lights, spots[i])
                 }
             } catch (e: Router.Failure) {
                 failure = e
@@ -1283,22 +1550,17 @@ class MainActivity : AppCompatActivity() {
             }
             ui.post {
                 if (gen != routeGen || isDestroyed) return@post
-                val r = result
-                if (r != null) {
-                    route = r
-                    val found = lights
-                    routeLights = found
-                    routeSummary.text = formatDuration(r.seconds) + " · " + Geo.formatDistance(r.meters)
-                    routeDetail.text = if (found != null) {
-                        getString(R.string.route_signals, found.size) + " · " + straight
-                    } else {
-                        straight
+                val got = found
+                if (got != null && got.isNotEmpty()) {
+                    options = got
+                    chosen = 0
+                    for ((i, o) in got.withIndex()) {
+                        Log.i(TAG, String.format(Locale.ROOT, "%s: %.1f km, %.0f min, %d steps, mode %s, lights %s",
+                            if (i == 0) "route" else "alternative $i", o.route.meters / 1000.0, o.route.seconds / 60.0,
+                            o.route.steps.size, mode, o.lights?.size?.toString() ?: "unknown"))
                     }
-                    routeSteps.visibility = if (r.steps.isEmpty()) View.GONE else View.VISIBLE
-                    Log.i(TAG, String.format(Locale.ROOT, "route: %.1f km, %.0f min, %d steps, mode %s, lights %s",
-                        r.meters / 1000.0, r.seconds / 60.0, r.steps.size, mode, found?.size?.toString() ?: "unknown"))
-                    drawRoute()
-                    fitRoute(r)
+                    showChosen()
+                    if (tripPending) beginTrip() else fitRoutes()
                 } else {
                     val why = when (failure?.reason) {
                         Router.Reason.NO_ROAD_NEARBY -> R.string.route_no_road
@@ -1309,8 +1571,128 @@ class MainActivity : AppCompatActivity() {
                     Log.w(TAG, "route failed: " + failure?.message)
                     routeSummary.text = getString(R.string.route_failed)
                     routeDetail.text = getString(why) + " · " + straight
+                    if (tripPending || driving) {
+                        tripPending = false
+                        toast(R.string.trip_reroute_failed)
+                    }
                 }
             }
+        }
+    }
+
+    /** Put the route in use into the card and on the map. */
+    private fun showChosen() {
+        val o = options.getOrNull(chosen) ?: return
+        route = o.route
+        routeLights = o.lights
+        routeSummary.visibility = View.VISIBLE
+        routeSummary.text = formatDuration(o.route.seconds) + " · " + Geo.formatDistance(o.route.meters)
+        routeDetail.text = routeStraight
+        val lights = o.lights
+        if (lights != null) {
+            routeLightsIcon.setImageBitmap(Icons.trafficLight(this))
+            routeLightsCount.text = lights.size.toString()
+            routeLightsBadge.visibility = View.VISIBLE
+        } else {
+            routeLightsBadge.visibility = View.GONE
+        }
+        routeButtons.visibility = View.VISIBLE
+        routeSteps.visibility = if (o.route.steps.isEmpty()) View.GONE else View.VISIBLE
+        buildOptionViews()
+        drawRoute()
+    }
+
+    private fun choose(i: Int) {
+        if (i == chosen || i !in options.indices) return
+        chosen = i
+        showChosen()
+        Log.i(TAG, "route option " + i + " chosen")
+    }
+
+    /** The offered routes as buttons in the card: time, distance and traffic lights of each. */
+    private fun buildOptionViews() {
+        routeOptions.removeAllViews()
+        routeOptionsScroll.visibility = if (options.size > 1) View.VISIBLE else View.GONE
+        if (options.size < 2) return
+        val light = Icons.trafficLight(this)
+        val h = dp(18)
+        val small = Bitmap.createScaledBitmap(light, max(1, h * light.width / light.height), h, true)
+        for ((i, o) in options.withIndex()) {
+            val text = SpannableStringBuilder()
+            text.append(formatDuration(o.route.seconds))
+            text.setSpan(StyleSpan(Typeface.BOLD), 0, text.length, 0)
+            text.setSpan(RelativeSizeSpan(1.2f), 0, text.length, 0)
+            text.append("\n").append(Geo.formatDistance(o.route.meters))
+            val lights = o.lights
+            if (lights != null) {
+                text.append("   ")
+                val at = text.length
+                text.append("#")
+                text.setSpan(ImageSpan(this, small), at, at + 1, 0)
+                text.append(" ").append(lights.size.toString())
+            }
+            val v = TextView(this)
+            v.text = text
+            v.textSize = 14f
+            v.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            v.setPadding(dp(14), dp(8), dp(14), dp(8))
+            val bg = GradientDrawable()
+            bg.cornerRadius = dp(14).toFloat()
+            if (i == chosen) {
+                bg.setColor(Color.parseColor("#E7EDFF"))
+                bg.setStroke(dp(2), ContextCompat.getColor(this, R.color.brand))
+            } else {
+                bg.setColor(Color.parseColor("#F3F1EC"))
+                bg.setStroke(dp(1), Color.parseColor("#D9D4C9"))
+            }
+            v.background = bg
+            v.setOnClickListener { choose(i) }
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            lp.marginEnd = dp(8)
+            routeOptions.addView(v, lp)
+        }
+    }
+
+    /**
+     * For every route a point of its line that the other routes do not pass (the middle of
+     * its longest stretch of its own): its label goes there, so labels do not sit on each other.
+     */
+    private fun labelSpots(routes: List<Router.Route>): List<DoubleArray> {
+        val cell = 0.0008
+        fun key(lon: Double, lat: Double): Long =
+            (Math.floor(lat / cell).toLong() shl 32) xor (Math.floor(lon / (cell * 1.6)).toLong() and 0xffffffffL)
+        val cells = routes.map { r ->
+            val set = HashSet<Long>()
+            var i = 0
+            while (i + 1 < r.coords.size) {
+                set.add(key(r.coords[i], r.coords[i + 1]))
+                i += 2
+            }
+            set
+        }
+        return routes.mapIndexed { index, r ->
+            val n = r.coords.size / 2
+            var bestStart = -1
+            var bestLength = 0
+            var runStart = -1
+            for (p in 0..n) {
+                val own = p < n && cells.withIndex().none { (j, set) -> j != index && set.contains(key(r.coords[p * 2], r.coords[p * 2 + 1])) }
+                if (own) {
+                    if (runStart < 0) runStart = p
+                } else if (runStart >= 0) {
+                    if (p - runStart > bestLength) {
+                        bestLength = p - runStart
+                        bestStart = runStart
+                    }
+                    runStart = -1
+                }
+            }
+            val at = if (bestStart >= 0) {
+                bestStart + bestLength / 2
+            } else {
+                (n * (0.5 - 0.12 * index)).toInt().coerceIn(0, max(0, n - 1))
+            }
+            if (n == 0) doubleArrayOf(0.0, 0.0) else doubleArrayOf(r.coords[at * 2], r.coords[at * 2 + 1])
         }
     }
 
@@ -1334,48 +1716,213 @@ class MainActivity : AppCompatActivity() {
         return Signals.along(r.coords, lights)
     }
 
-    /** The route line (when there is one), its traffic lights and the A / B markers of the known ends. */
+    /**
+     * Everything of the routes on the map: the lines (the ones not chosen paler), the traffic
+     * lights of the chosen one, a label with time and lights on every offered route, and the
+     * A / B markers of the ends that are known.
+     */
     private fun drawRoute() {
+        val st = style
         val features = JSONArray()
-        val r = route
-        if (r != null && r.coords.size >= 4) {
-            val line = JSONArray()
-            var i = 0
-            while (i + 1 < r.coords.size) {
-                line.put(JSONArray().put(r.coords[i]).put(r.coords[i + 1]))
-                i += 2
+        val planning = trip == null
+        if (planning) {
+            for ((i, o) in options.withIndex()) {
+                if (i != chosen && o.route.coords.size >= 4) {
+                    features.put(lineFeature(o.route.coords, JSONObject().put("kind", "alt").put("i", i)))
+                }
             }
-            features.put(JSONObject().put("type", "Feature")
-                .put("geometry", JSONObject().put("type", "LineString").put("coordinates", line))
-                .put("properties", JSONObject()))
         }
+        val r = route
+        if (r != null && r.coords.size >= 4) features.put(lineFeature(r.coords, JSONObject().put("kind", "main")))
         if (r != null) {
             routeLights?.forEach { features.put(feature(it[0], it[1], JSONObject().put("kind", "sig"))) }
+        }
+        val oldImages = ArrayList(labelImages)
+        labelImages.clear()
+        if (planning && options.size > 1 && st != null) {
+            labelGen++
+            for ((i, o) in options.withIndex()) {
+                val name = "rl-$labelGen-$i"
+                try {
+                    st.addImage(name, Icons.routeLabel(this, formatDuration(o.route.seconds), o.lights?.size, i == chosen))
+                    labelImages.add(name)
+                    features.put(feature(o.labelAt[0], o.labelAt[1], JSONObject()
+                        .put("kind", "label").put("img", name).put("i", i).put("order", if (i == chosen) 1 else 0)))
+                } catch (e: Exception) {
+                    Log.w(TAG, "route label: $e")
+                }
+            }
         }
         if (routeOn) {
             routeFrom?.let { e -> resolve(e)?.let { features.put(feature(it[1], it[0], JSONObject().put("kind", "a"))) } }
             routeTo?.let { e -> resolve(e)?.let { features.put(feature(it[1], it[0], JSONObject().put("kind", "b"))) } }
         }
-        setSource("route", JSONObject().put("type", "FeatureCollection").put("features", features).toString())
+        setSource("route", collection(features))
+        if (st != null) {
+            for (name in oldImages) {
+                try {
+                    st.removeImage(name)
+                } catch (e: Exception) {
+                }
+            }
+        }
     }
 
-    private fun fitRoute(r: Router.Route) {
+    /** Show all the offered routes at once. */
+    private fun fitRoutes() {
         val m = map ?: return
-        if (r.coords.size < 4) return
         val b = LatLngBounds.Builder()
-        var i = 0
-        while (i + 1 < r.coords.size) {
-            b.include(LatLng(r.coords[i + 1], r.coords[i]))
-            i += 2
+        var points = 0
+        for (o in options) {
+            var i = 0
+            while (i + 1 < o.route.coords.size) {
+                b.include(LatLng(o.route.coords[i + 1], o.route.coords[i]))
+                points++
+                i += 2
+            }
         }
+        if (points < 2) return
         try {
             val side = dp(48)
-            val top = findViewById<View>(R.id.topPanel).bottom + dp(28)
-            val bottom = (if (routeCard.height > 0) routeCard.height else dp(210)) + dp(56)
+            val top = topPanel.bottom + dp(28)
+            val bottom = (if (routeCard.height > 0) routeCard.height else dp(250)) + dp(56)
             m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), 0.0, 0.0, side, top, side, bottom), 900)
         } catch (e: Exception) {
             Log.w(TAG, "fit route: $e")
         }
+    }
+
+    // ----------------------------------------------------------------- trip
+
+    /** "Поехали": drive the chosen route from where the phone is. */
+    private fun startTrip() {
+        if (routeTo == null) return
+        tripPending = true
+        val from = routeFrom
+        if (!replaying && (from == null || !from.isMe)) {
+            // a trip starts where the phone is, whatever point A was used for planning
+            routeFrom = Endpoint(getString(R.string.route_me), 0.0, 0.0, true)
+            requestRoute()
+            return
+        }
+        if (route != null) beginTrip() else requestRoute()
+    }
+
+    private fun beginTrip() {
+        val r = route ?: return
+        tripPending = false
+        options = options.filter { it.route === r }
+        chosen = 0
+        trip = Trip(r, routeLights)
+        tripFollow = true
+        if (selected != null) hidePlace()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        updateBottom()
+        drawRoute()
+        Log.i(TAG, String.format(Locale.ROOT, "trip started: %.1f km, %d lights", r.meters / 1000.0, routeLights?.size ?: -1))
+        if (replaying) {
+            replayAlong = 0.0
+            ui.postDelayed({ replayStep() }, 800)
+        } else {
+            tracker.start()
+            tracker.last?.let { onTripFix(it) }
+        }
+    }
+
+    private fun endTrip() {
+        if (trip == null && !tripPending) return
+        trip = null
+        tripPending = false
+        replaying = false
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        updateBottom()
+        drawRoute()
+        tracker.last?.let { drawMe(it) }
+        Log.i(TAG, "trip ended")
+    }
+
+    /** A position fix during a trip: progress, the next manoeuvre, the camera, leaving the route. */
+    private fun onTripFix(l: Location) {
+        val t = trip ?: return
+        val st = t.update(l.latitude, l.longitude, l.accuracy.toDouble())
+        val next = st.next
+        if (next != null) {
+            tripDistance.text = Geo.formatDistance(st.toNext)
+            tripInstruction.text = next.text
+            val arrive = next.type in 4..6
+            tripArrow.setImageBitmap(Icons.turnArrow(this, turnOf(next.type), arrive))
+        } else {
+            tripDistance.text = Geo.formatDistance(st.leftMeters)
+            tripInstruction.text = getString(R.string.trip_finish_line)
+            tripArrow.setImageBitmap(Icons.turnArrow(this, 0, true))
+        }
+        tripLeft.text = formatDuration(st.leftSeconds) + " · " + Geo.formatDistance(st.leftMeters)
+        val eta = android.text.format.DateFormat.getTimeFormat(this)
+            .format(Date(System.currentTimeMillis() + (st.leftSeconds * 1000).toLong()))
+        tripEta.text = getString(R.string.trip_eta, eta) +
+            (st.lightsLeft?.let { " · " + getString(R.string.trip_lights_left, it) } ?: "")
+
+        // on the route the marker rides the line; off it, it shows where the phone really is
+        val heading = if (l.hasBearing() && l.speed > 1.5f) l.bearing.toDouble() else st.bearing
+        val lat = if (st.lost) l.latitude else st.lat
+        val lon = if (st.lost) l.longitude else st.lon
+        setSource("me", collection(JSONArray().put(feature(lon, lat, JSONObject().put("kind", "nav").put("brg", heading)))))
+        if (tripFollow) {
+            val m = map
+            if (m != null) {
+                // look a little ahead so that the marker sits in the lower part of the screen
+                val ahead = Geo.offset(lat, lon, heading, 130.0)
+                m.animateCamera(
+                    CameraUpdateFactory.newCameraPosition(
+                        CameraPosition.Builder().target(LatLng(ahead[0], ahead[1])).zoom(16.6).tilt(TILT_3D).bearing(heading).build(),
+                    ),
+                    1000,
+                )
+            }
+        }
+        if (st.arrived) {
+            Log.i(TAG, "trip: arrived")
+            toast(R.string.trip_arrived)
+            endTrip()
+            clearRoute()
+        } else if (st.lost && !replaying && SystemClock.elapsedRealtime() - lastRerouteAt > 8000L) {
+            lastRerouteAt = SystemClock.elapsedRealtime()
+            Log.i(TAG, "trip: off the route, building it again")
+            toast(R.string.trip_rerouting)
+            routeFrom = Endpoint(getString(R.string.route_me), 0.0, 0.0, true)
+            tripPending = true
+            requestRoute()
+        }
+    }
+
+    /** Valhalla's manoeuvre type as a change of direction in degrees, for the arrow. */
+    private fun turnOf(type: Int): Int = when (type) {
+        9, 18, 20, 23, 37 -> 45        // slight right, ramp / exit / keep / merge right
+        10, 26, 27 -> 90               // right; roundabouts are driven to the right
+        11 -> 135
+        12 -> 155                      // U-turn
+        13 -> -155
+        14 -> -135
+        15 -> -90
+        16, 19, 21, 24, 38 -> -45      // slight left, ramp / exit / keep / merge left
+        else -> 0
+    }
+
+    /** Test aid: drive the trip by itself, a stretch of the route every moment. */
+    private fun replayStep() {
+        val t = trip ?: return
+        if (!replaying) return
+        replayAlong += 170.0
+        val p = t.pointAt(replayAlong)
+        val l = Location("replay")
+        l.latitude = p[0]
+        l.longitude = p[1]
+        l.bearing = p[2].toFloat()
+        l.speed = 15f
+        l.accuracy = 5f
+        l.time = System.currentTimeMillis()
+        onTripFix(l)
+        if (trip != null) ui.postDelayed({ replayStep() }, 800)
     }
 
     private fun showSteps() {
@@ -1457,6 +2004,12 @@ class MainActivity : AppCompatActivity() {
             requestRoute()
         }
         routeSteps.setOnClickListener { showSteps() }
+        findViewById<View>(R.id.btnGo).setOnClickListener { startTrip() }
+        findViewById<View>(R.id.tripStop).setOnClickListener { endTrip() }
+        btnTraffic.setOnLongClickListener {
+            showKeyDialog()
+            true
+        }
         routeModes.check(R.id.modeCar)
         routeModes.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
@@ -1474,7 +2027,15 @@ class MainActivity : AppCompatActivity() {
             if (flat) applyBuildingMode(false)
             m.animateCamera(CameraUpdateFactory.tiltTo(if (flat) TILT_3D else 0.0), 500)
         }
-        findViewById<View>(R.id.btnLocate).setOnClickListener { locate() }
+        findViewById<View>(R.id.btnLocate).setOnClickListener {
+            if (trip != null) {
+                // back to following the car
+                tripFollow = true
+                tracker.last?.let { if (!replaying) onTripFix(it) }
+            } else {
+                locate()
+            }
+        }
         findViewById<View>(R.id.attribution).setOnClickListener { showAbout() }
         setupRetry.setOnClickListener { installPack(null) }
     }
@@ -1506,6 +2067,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.about_title)
             .setMessage(text)
             .setPositiveButton(R.string.ok, null)
+            .setNeutralButton(R.string.key511_title) { _, _ -> showKeyDialog() }
             .show()
     }
 
@@ -1515,6 +2077,7 @@ class MainActivity : AppCompatActivity() {
                 when {
                     resultsCard.visibility == View.VISIBLE -> hideResults()
                     placeCard.visibility == View.VISIBLE -> hidePlace()
+                    trip != null -> endTrip()
                     routeOn -> clearRoute()
                     searchInput.text.isNotEmpty() -> searchInput.setText("")
                     else -> {
@@ -1555,6 +2118,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun onLocation(l: Location) {
+        if (trip != null) {
+            if (!replaying) onTripFix(l)
+        } else {
+            drawMe(l)
+        }
+        if (followOnFirstFix) {
+            followOnFirstFix = false
+            if (trip == null) moveTo(l)
+        }
+        if (routeOn && routeWaitsForFix) requestRoute()
+    }
+
+    /** The position as a dot with its accuracy circle. */
+    private fun drawMe(l: Location) {
         val ring = JSONArray()
         for (pt in Geo.circle(l.latitude, l.longitude, max(l.accuracy.toDouble(), 5.0))) {
             ring.put(JSONArray().put(pt[0]).put(pt[1]))
@@ -1563,13 +2140,7 @@ class MainActivity : AppCompatActivity() {
             .put("geometry", JSONObject().put("type", "Polygon").put("coordinates", JSONArray().put(ring)))
             .put("properties", JSONObject().put("kind", "accuracy"))
         val dot = feature(l.longitude, l.latitude, JSONObject().put("kind", "dot"))
-        setSource("me", JSONObject().put("type", "FeatureCollection")
-            .put("features", JSONArray().put(acc).put(dot)).toString())
-        if (followOnFirstFix) {
-            followOnFirstFix = false
-            moveTo(l)
-        }
-        if (routeOn && routeWaitsForFix) requestRoute()
+        setSource("me", collection(JSONArray().put(acc).put(dot)))
     }
 
     private fun moveTo(l: Location) {
@@ -1597,6 +2168,10 @@ class MainActivity : AppCompatActivity() {
      *   --es demo entrance       select a well-known place with a mapped entrance near the map centre
      *   --es demo camera         open the traffic camera nearest to the map centre
      *   --es demo incident       open the first current incident, if there is one
+     *   --es demo alternative    switch to the next offered route
+     *   --es demo trip           start a trip on the built route and drive it by itself
+     *   --es demo endtrip        end the trip
+     *   --es key511 K --es base511 URL   read 511 Alberta data from another address (not saved)
      */
     private fun handleIntent(intent: Intent) {
         val cam = intent.getStringExtra("cam")
@@ -1630,6 +2205,21 @@ class MainActivity : AppCompatActivity() {
                 hidePlace()
                 requestRoute()
             }
+        }
+        val testKey = intent.getStringExtra("key511")
+        val testBase = intent.getStringExtra("base511")
+        if (!testKey.isNullOrEmpty() && !testBase.isNullOrEmpty()) {
+            key511 = testKey
+            base511 = testBase
+            refreshTraffic(announce = false)
+        }
+        when (intent.getStringExtra("demo")) {
+            "alternative" -> if (options.size > 1) choose((chosen + 1) % options.size) else Log.i(TAG, "no alternative routes")
+            "trip" -> {
+                replaying = true
+                startTrip()
+            }
+            "endtrip" -> endTrip()
         }
         if (intent.getStringExtra("demo") == "camera") {
             val c = map?.cameraPosition?.target

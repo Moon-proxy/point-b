@@ -20,6 +20,15 @@ object Geo {
         else -> String.format(Locale.ROOT, "%d км", (m / 1000).toInt())
     }
 
+    /** The point [meters] away from a place in the compass direction [bearing]; returns lat, lon. */
+    fun offset(lat: Double, lon: Double, bearing: Double, meters: Double): DoubleArray {
+        val b = Math.toRadians(bearing)
+        return doubleArrayOf(
+            lat + meters * cos(b) / M_PER_DEG,
+            lon + meters * kotlin.math.sin(b) / (M_PER_DEG * cos(Math.toRadians(lat))),
+        )
+    }
+
     /** Ring of points approximating a circle of [radiusM] metres, as [lon, lat] pairs. */
     fun circle(lat: Double, lon: Double, radiusM: Double, steps: Int = 48): List<DoubleArray> {
         val out = ArrayList<DoubleArray>(steps + 1)

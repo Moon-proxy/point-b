@@ -19,7 +19,11 @@ import java.lang.reflect.Method
  */
 class Router(private val context: Context, private val graph: File, private val config: File) : Closeable {
 
-    class Step(val text: String, val meters: Double)
+    /**
+     * One manoeuvre. [type] is Valhalla's manoeuvre type (10 right, 15 left, 4 destination, ...);
+     * [beginIndex] is the point of the route line where it happens.
+     */
+    class Step(val text: String, val meters: Double, val seconds: Double, val type: Int, val beginIndex: Int)
 
     /** [coords] is the line as lon, lat, lon, lat, ... */
     class Route(val coords: DoubleArray, val meters: Double, val seconds: Double, val steps: List<Step>)
@@ -60,8 +64,11 @@ class Router(private val context: Context, private val graph: File, private val 
         }
     }
 
-    /** [mode] is a Valhalla costing: "auto", "pedestrian" or "bicycle". */
-    fun route(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, mode: String): Route {
+    /**
+     * The best route first, then up to [alternates] reasonable other ways (the engine offers
+     * them only when they exist). [mode] is a Valhalla costing: "auto", "pedestrian" or "bicycle".
+     */
+    fun routes(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, mode: String, alternates: Int): List<Route> {
         start()
         val request = JSONObject()
             .put("locations", JSONArray().put(location(fromLat, fromLon)).put(location(toLat, toLon)))
@@ -69,6 +76,7 @@ class Router(private val context: Context, private val graph: File, private val 
             .put("units", "kilometers")
             .put("language", "ru-RU")
             .put("directions_options", JSONObject().put("units", "kilometers").put("language", "ru-RU"))
+        if (alternates > 0) request.put("alternates", alternates)
         val answer: String = try {
             routeRaw!!.invoke(engine, request.toString()) as String
         } catch (e: Throwable) {
@@ -77,22 +85,43 @@ class Router(private val context: Context, private val graph: File, private val 
             Log.w(TAG, "route failed: $text")
             throw Failure(reasonOf(text), text)
         }
-        val trip = try {
-            JSONObject(answer).getJSONObject("trip")
+        val out = ArrayList<Route>()
+        try {
+            val json = JSONObject(answer)
+            out.add(parseTrip(json.getJSONObject("trip")))
+            val others = json.optJSONArray("alternates")
+            if (others != null) {
+                for (i in 0 until others.length()) {
+                    val trip = others.optJSONObject(i)?.optJSONObject("trip") ?: continue
+                    try {
+                        out.add(parseTrip(trip))
+                    } catch (e: Exception) {
+                        Log.w(TAG, "alternate route skipped: $e")
+                    }
+                }
+            }
         } catch (e: Exception) {
             Log.w(TAG, "unexpected routing answer: " + answer.take(300))
             throw Failure(reasonOf(answer), answer.take(300))
         }
+        return out
+    }
+
+    private fun parseTrip(trip: JSONObject): Route {
         val coords = ArrayList<Double>()
         val steps = ArrayList<Step>()
         val legs = trip.getJSONArray("legs")
         for (i in 0 until legs.length()) {
             val leg = legs.getJSONObject(i)
+            val firstPoint = coords.size / 2
             decodePolyline6(leg.getString("shape"), coords)
             val maneuvers = leg.optJSONArray("maneuvers") ?: continue
             for (j in 0 until maneuvers.length()) {
                 val m = maneuvers.getJSONObject(j)
-                steps.add(Step(m.optString("instruction"), m.optDouble("length", 0.0) * 1000.0))
+                steps.add(Step(
+                    m.optString("instruction"), m.optDouble("length", 0.0) * 1000.0, m.optDouble("time", 0.0),
+                    m.optInt("type", 0), firstPoint + m.optInt("begin_shape_index", 0),
+                ))
             }
         }
         val summary = trip.getJSONObject("summary")

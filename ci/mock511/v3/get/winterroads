@@ -1,0 +1,62 @@
+[
+ {
+  "Id": 1,
+  "LocationDescription": "Hwy 2 from Calgary to Airdrie",
+  "Primary Condition": "Partly Covered Snow",
+  "Secondary Conditions": [
+   "Drifting Snow"
+  ],
+  "Visibility": "Fair",
+  "AreaName": "Airdrie",
+  "RoadwayName": "Highway 2",
+  "EncodedPolyline": "ofewH~o|vTowHg^owHwQoeGoK",
+  "LastUpdated": 1796360000
+ },
+ {
+  "Id": 2,
+  "LocationDescription": "Stoney Trail SW from Macleod Trail to Hwy 8",
+  "Primary Condition": "Covered Ice",
+  "Secondary Conditions": [],
+  "Visibility": "Good",
+  "AreaName": "Calgary",
+  "RoadwayName": "Highway 201",
+  "EncodedPolyline": [
+   "gkuuHnhfwTvQ~uJ",
+   "oxtuHn_rwTwnC~xF"
+  ],
+  "LastUpdated": 1796360000
+ },
+ {
+  "Id": 3,
+  "LocationDescription": "Hwy 1 from Calgary to Hwy 22",
+  "Primary Condition": "Bare Dry",
+  "Secondary Conditions": [],
+  "Visibility": "Good",
+  "AreaName": "Calgary",
+  "RoadwayName": "Highway 1",
+  "EncodedPolyline": "ooyvHnmixTnKnnT_jAnnT",
+  "LastUpdated": 1796360000
+ },
+ {
+  "Id": 4,
+  "LocationDescription": "Hwy 93 in Banff",
+  "Primary Condition": "Closed",
+  "Secondary Conditions": [],
+  "Visibility": "Poor",
+  "AreaName": "Banff",
+  "RoadwayName": "Highway 93",
+  "EncodedPolyline": "_avxH~hfdU_af@~`f@",
+  "LastUpdated": 1796360000
+ },
+ {
+  "Id": 5,
+  "LocationDescription": "Hwy 22X east",
+  "Primary Condition": "No Report",
+  "Secondary Conditions": [],
+  "Visibility": "",
+  "AreaName": "Calgary",
+  "RoadwayName": "Highway 22X",
+  "EncodedPolyline": "wvnuHnhfwT?onTgE_vJ",
+  "LastUpdated": 1796360000
+ }
+]
