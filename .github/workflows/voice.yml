@@ -1,0 +1,25 @@
+name: voice
+
+# Publishes the offline voice model as the "voice" release. Runs by hand, or when its script changes.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ci/voice.sh"
+      - ".github/workflows/voice.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the voice pack
+        shell: bash
+        run: bash ci/voice.sh
