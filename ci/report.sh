@@ -19,4 +19,14 @@ git init -q
 git checkout -q -b "ci-$NAME"
 git add -A
 git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -q -m "ci $NAME #$GITHUB_RUN_NUMBER: ${JOB_STATUS:-unknown}"
-git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "ci-$NAME" || echo "report push failed"
+REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+git push -q -f "$REMOTE" "ci-$NAME" || echo "report push failed"
+
+# Report branches are disposable: drop any that no current job writes to
+# (left behind when a job or a test matrix is renamed).
+for b in $(git ls-remote --heads "$REMOTE" 'ci-*' | sed 's#.*refs/heads/##'); do
+  case "$b" in
+    ci-app|ci-data|ci-smoke) ;;
+    *) git push -q "$REMOTE" --delete "$b" && echo "removed stale report branch $b" || true ;;
+  esac
+done
