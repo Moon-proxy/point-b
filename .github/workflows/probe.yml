@@ -1,0 +1,30 @@
+name: probe
+
+# Temporary: inspects a public source before the pipeline is taught to read it.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ci/probe.sh"
+      - ".github/workflows/probe.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe
+        shell: bash
+        run: bash ci/probe.sh 2>&1 | tee "$RUNNER_TEMP/ci.log"
+      - name: Report
+        if: always()
+        shell: bash
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: bash ci/report.sh probe
