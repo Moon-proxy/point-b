@@ -12,6 +12,10 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.location.Location
 import android.net.Uri
 import android.os.Bundle
@@ -28,7 +32,9 @@ import android.text.style.StyleSpan
 import android.util.Log
 import android.view.Choreographer
 import android.view.Gravity
+import android.view.ContextThemeWrapper
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -43,6 +49,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
@@ -128,7 +135,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var setupStatus: TextView
     private lateinit var setupProgress: LinearProgressIndicator
     private lateinit var setupRetry: View
-
+    private lateinit var showAllRow: TextView
+    private lateinit var speedBadge: View
+    private lateinit var limitSign: TextView
+    private lateinit var speedNow: TextView
+    private lateinit var settings: Settings
+    private lateinit var assistant: Assistant
+    private lateinit var drive: Drive
     private lateinit var pack: DataPack
     private var info: DataPack.Info? = null
     private var db: SearchDb? = null
@@ -176,7 +189,55 @@ class MainActivity : AppCompatActivity() {
     private var lastRerouteAt = 0L
     private var replaying = false
     private var replayAlong = 0.0
+    private var replaySpeed = 15f
 
+    // everything a search by name has found, house numbers, enforcement cameras
+    private var foundPlaces: List<Place> = emptyList()
+    private var hnumGen = 0
+    private var hnumShown = false
+    private var enforcement: List<Enforcement.Camera> = emptyList()
+
+    // driving without a route: the limit of the road is looked up from the last few positions
+    private val trail = ArrayList<DoubleArray>()
+    private var limitAskedAt = 0L
+    private var movedAt = 0L
+
+    // the theme of the map and the panels
+    private var styleDark = false
+    private var lastLux = -1f
+    private var lightDark = false
+    private var lightPending = false
+    private val themeTick = object : Runnable {
+        override fun run() {
+            applyTheme()
+            ui.postDelayed(this, 30_000L)
+        }
+    }
+    private val lightCheck = Runnable {
+        lightPending = false
+        val want = darkByLight(lastLux)
+        if (want != lightDark) {
+            lightDark = want
+            Log.i(TAG, "light around: " + lastLux + " lx")
+            applyTheme()
+        }
+    }
+    private val lightListener = object : SensorEventListener {
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
+        override fun onSensorChanged(event: SensorEvent) {
+            val first = lastLux < 0f
+            lastLux = event.values[0]
+            if (first) {
+                lightDark = lastLux < DARK_BELOW_LX
+                applyTheme()
+            } else if (darkByLight(lastLux) != lightDark && !lightPending) {
+                // a tunnel or a street lamp passes in a moment: the light has to stay changed
+                lightPending = true
+                ui.postDelayed(lightCheck, 4000L)
+            }
+        }
+    }
     // live road information: current incidents and traffic cameras (needs the network)
     private val imgExec: ExecutorService = Executors.newSingleThreadExecutor()
     private var trafficOn = true
@@ -270,7 +331,19 @@ class MainActivity : AppCompatActivity() {
         setupStatus = findViewById(R.id.setupStatus)
         setupProgress = findViewById(R.id.setupProgress)
         setupRetry = findViewById(R.id.setupRetry)
-
+        showAllRow = findViewById(R.id.showAllRow)
+        speedBadge = findViewById(R.id.speedBadge)
+        limitSign = findViewById(R.id.limitSign)
+        speedNow = findViewById(R.id.speedNow)
+        val sign = GradientDrawable()
+        sign.shape = GradientDrawable.OVAL
+        sign.setColor(Color.WHITE)
+        sign.setStroke(dp(5), Color.parseColor("#E03131"))
+        limitSign.background = sign
+        settings = Settings(this)
+        assistant = Assistant(this, settings)
+        drive = Drive(settings, assistant)
+        Palette.dark = wantDark()
         mapView.onCreate(savedInstanceState)
         Icons.load(this)
         pack = DataPack(this)
@@ -280,6 +353,7 @@ class MainActivity : AppCompatActivity() {
         setupSearchUi()
         setupButtons()
         setupBackHandling()
+        paintPanels()
 
         val installed = pack.installed()
         if (installed != null) {
@@ -306,6 +380,7 @@ class MainActivity : AppCompatActivity() {
             refreshTraffic(announce = false)
         }
         if (tracker.hasPermission() && tracker.last != null) tracker.start()
+        watchTheme()
     }
 
     override fun onResume() {
@@ -321,6 +396,10 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         started = false
         ui.removeCallbacks(trafficRunnable)
+        ui.removeCallbacks(themeTick)
+        ui.removeCallbacks(lightCheck)
+        lightPending = false
+        (getSystemService(Context.SENSOR_SERVICE) as SensorManager).unregisterListener(lightListener)
         stopEntranceAnimation()
         tracker.stop()
         mapView.onStop()
@@ -340,6 +419,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         PackInstaller.detach(installListener)
         ui.removeCallbacksAndMessages(null)
+        assistant.shutdown()
         mapView.onDestroy()
         dbExec.shutdown()
         net.shutdown()
@@ -456,6 +536,13 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Log.e(TAG, "search db failed to open", e)
         }
+        enforcement = try {
+            db?.cameras() ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+        drive.cameras = enforcement
+        Log.i(TAG, "enforcement cameras in the data pack: " + enforcement.size)
         setupChips()
         mapView.getMapAsync(object : OnMapReadyCallback {
             override fun onMapReady(maplibreMap: MapLibreMap) {
@@ -471,8 +558,7 @@ class MainActivity : AppCompatActivity() {
         settings.isAttributionEnabled = false
         settings.isCompassEnabled = true
         settings.compassGravity = Gravity.TOP or Gravity.END
-        settings.setCompassMargins(0, dp(84), dp(14), 0)
-
+        settings.setCompassMargins(0, dp(140), dp(14), 0)
         m.setMinZoomPreference(8.5)
         m.setMaxZoomPreference(20.5)
         try {
@@ -502,6 +588,7 @@ class MainActivity : AppCompatActivity() {
             override fun onCameraIdle() {
                 applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
                 refreshPois()
+                refreshHouseNumbers()
                 update3dLabel()
             }
         })
@@ -532,26 +619,36 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    private fun loadStyle(m: MapLibreMap, pk: DataPack.Info) {
+    /** [repaint]: the same map in the other theme; nothing but the colours changes. */
+    private fun loadStyle(m: MapLibreMap, pk: DataPack.Info, repaint: Boolean = false) {
         style = null
-        val json = StyleLoader.load(this, pk.tiles)
+        val dark = Palette.dark
+        styleDark = dark
+        val json = StyleLoader.load(this, pk.tiles, dark)
         m.setStyle(Style.Builder().fromJson(json), object : Style.OnStyleLoaded {
             override fun onStyleLoaded(loaded: Style) {
                 style = loaded
                 addMarkerImages(loaded)
                 flatBuildings = null
                 applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
-                Log.i(TAG, "map ready, data " + pk.version)
+                Log.i(TAG, "map ready, data " + pk.version + (if (dark) ", dark" else ", light"))
                 refreshPois()
+                hnumShown = false
+                refreshHouseNumbers()
+                drawEnforcement()
+                drawFound()
                 selected?.let { showPlace(it, moveCamera = false) }
                 if (routeOn) drawRoute()
                 drawTraffic()
-                if (trafficOn) refreshTraffic(announce = false)
-                tracker.last?.let { onLocation(it) }
-                pendingIntent?.let { handleIntent(it) }
-                pendingIntent = null
-                checkForUpdate()
-                ui.postDelayed({ logSymbolStats() }, 9000)
+                if (trafficOn && !repaint) refreshTraffic(announce = false)
+                tracker.last?.let { if (trip == null || !replaying) onLocation(it) }
+                if (!repaint) {
+                    pendingIntent?.let { handleIntent(it) }
+                    pendingIntent = null
+                    checkForUpdate()
+                    ui.postDelayed({ logSymbolStats() }, 9000)
+                }
+                if (styleDark != Palette.dark) applyTheme(force = true)
             }
         })
     }
@@ -572,6 +669,8 @@ class MainActivity : AppCompatActivity() {
             st.addImage("t-closed", Icons.closed(this))
             st.addImage("nav-puck", Icons.navigationPuck(this))
             st.addImage("t-cam", Icons.marker(this, "camera", Color.parseColor("#495057"), 22f))
+            st.addImage("t-enf-red", Icons.marker(this, "camera", Color.parseColor("#E03131"), 26f))
+            st.addImage("t-enf", Icons.marker(this, "camera", Color.parseColor("#9C36B5"), 26f))
         } catch (e: Exception) {
             Log.w(TAG, "marker images: $e")
         }
@@ -702,6 +801,33 @@ class MainActivity : AppCompatActivity() {
         }
         val pt = m.projection.toScreenLocation(point)
         val r = dp(20).toFloat()
+        val marks: List<Feature> = try {
+            m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "enf-icon", "found-dot")
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val enf = marks.firstOrNull { it.hasProperty("e") }
+        if (enf != null) {
+            enforcement.getOrNull(enf.getNumberProperty("e").toInt())?.let { showPlace(enforcementPlace(it), moveCamera = false) }
+            return
+        }
+        val hitFound = marks.filter { it.hasProperty("id") }.minByOrNull { f ->
+            val g = f.geometry() as? Point
+            if (g == null) Double.MAX_VALUE else Geo.distanceM(point.latitude, point.longitude, g.latitude(), g.longitude())
+        }
+        if (hitFound != null) {
+            val d = db ?: return
+            val id = hitFound.getNumberProperty("id").toLong()
+            dbExec.execute {
+                val p = try {
+                    d.poi(id)
+                } catch (e: Exception) {
+                    null
+                }
+                ui.post { if (p != null) showPlace(p, moveCamera = false) }
+            }
+            return
+        }
         val live: List<Feature> = try {
             m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "inc-icon", "cam-icon")
         } catch (e: Exception) {
@@ -835,7 +961,9 @@ class MainActivity : AppCompatActivity() {
             searchInput.setText("")
             hideResults()
             hidePlace()
+            clearFound()
         }
+        showAllRow.setOnClickListener { showAllFound() }
     }
 
     private fun runSearch(pickFirst: Boolean) {
@@ -859,7 +987,8 @@ class MainActivity : AppCompatActivity() {
                 Log.w(TAG, "search: $e")
                 emptyList()
             }
-            ui.post { showRows(gen, rows, pickFirst) }
+            val everywhere = if (rows.isEmpty()) 0 else d.countByName(q)
+            ui.post { showRows(gen, rows, pickFirst, everywhere) }
         }
     }
 
@@ -878,9 +1007,12 @@ class MainActivity : AppCompatActivity() {
         return ResultsAdapter.Row(p, subtitle, Geo.formatDistance(Geo.distanceM(fromLat, fromLon, p.lat, p.lon)), icon)
     }
 
-    private fun showRows(gen: Int, rows: List<ResultsAdapter.Row>, pickFirst: Boolean) {
+    /** [everywhere]: how many places the whole data pack has for this name. */
+    private fun showRows(gen: Int, rows: List<ResultsAdapter.Row>, pickFirst: Boolean, everywhere: Int = 0) {
         if (gen != searchGen || isDestroyed) return
         adapter.submit(rows)
+        showAllRow.visibility = if (everywhere > 1) View.VISIBLE else View.GONE
+        showAllRow.text = getString(R.string.show_all_on_map, min(everywhere, FOUND_MAX))
         emptyText.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         resultsList.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
         val lp = resultsList.layoutParams
@@ -916,10 +1048,10 @@ class MainActivity : AppCompatActivity() {
             val chip = Chip(this)
             chip.text = getString(def.label)
             chip.isCheckable = false
-            chip.chipBackgroundColor = ColorStateList.valueOf(Color.WHITE)
+            chip.chipBackgroundColor = ColorStateList.valueOf(Palette.card)
             chip.chipStrokeWidth = 0f
             chip.elevation = dp(3).toFloat()
-            chip.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            chip.setTextColor(Palette.text)
             chip.chipIcon = BitmapDrawable(resources, Icons.marker(this, def.icon, ResultsAdapter.parseColor(groups[def.icon]?.color), 22f))
             chip.chipIconSize = dp(22).toFloat()
             chip.isChipIconVisible = true
@@ -1080,8 +1212,24 @@ class MainActivity : AppCompatActivity() {
         tripBottom.visibility = if (selected == null && driving) View.VISIBLE else View.GONE
         tripTop.visibility = if (driving) View.VISIBLE else View.GONE
         topPanel.visibility = if (driving) View.GONE else View.VISIBLE
-        // the compass sits under the search box; the manoeuvre banner of a trip is taller
-        map?.uiSettings?.setCompassMargins(0, dp(if (driving) 176 else 84), dp(14), 0)
+        placeCompass()
+    }
+
+    /** The compass sits under the row of quick searches; under the manoeuvre banner during a trip. */
+    private fun placeCompass() {
+        val anchor = if (trip != null) tripTop else chipsScroll
+        anchor.post {
+            val a = IntArray(2)
+            val b = IntArray(2)
+            anchor.getLocationInWindow(a)
+            mapView.getLocationInWindow(b)
+            val top = if (anchor.height > 0 && anchor.visibility == View.VISIBLE) {
+                a[1] - b[1] + anchor.height + dp(10)
+            } else {
+                dp(if (trip != null) 176 else 140)
+            }
+            map?.uiSettings?.setCompassMargins(0, top, dp(14), 0)
+        }
     }
 
     // -------------------------------------------- live incidents and cameras
@@ -1121,7 +1269,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateTrafficButton() {
         btnTraffic.alpha = if (trafficOn) 1f else 0.5f
         btnTraffic.imageTintList = ColorStateList.valueOf(
-            ContextCompat.getColor(this, if (trafficOn) R.color.brand else R.color.icon_grey),
+            if (trafficOn) Palette.accent else Palette.icon,
         )
     }
 
@@ -1636,16 +1784,16 @@ class MainActivity : AppCompatActivity() {
             val v = TextView(this)
             v.text = text
             v.textSize = 14f
-            v.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            v.setTextColor(Palette.text)
             v.setPadding(dp(14), dp(8), dp(14), dp(8))
             val bg = GradientDrawable()
             bg.cornerRadius = dp(14).toFloat()
             if (i == chosen) {
-                bg.setColor(Color.parseColor("#E7EDFF"))
-                bg.setStroke(dp(2), ContextCompat.getColor(this, R.color.brand))
+                bg.setColor(Palette.chosenFill)
+                bg.setStroke(dp(2), Palette.accent)
             } else {
-                bg.setColor(Color.parseColor("#F3F1EC"))
-                bg.setStroke(dp(1), Color.parseColor("#D9D4C9"))
+                bg.setColor(Palette.optionFill)
+                bg.setStroke(dp(1), Palette.optionLine)
             }
             v.background = bg
             v.setOnClickListener { choose(i) }
@@ -1817,6 +1965,14 @@ class MainActivity : AppCompatActivity() {
         chosen = 0
         trip = Trip(r, routeLights)
         tripFollow = true
+        trail.clear()
+        if (routeMode == "auto") {
+            drive.setRoute(r.coords)
+            askLimits(r)
+        } else {
+            drive.setRoute(null)
+            showDrive(null)
+        }
         if (selected != null) hidePlace()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         updateBottom()
@@ -1836,6 +1992,8 @@ class MainActivity : AppCompatActivity() {
         trip = null
         tripPending = false
         replaying = false
+        drive.setRoute(null)
+        showDrive(null)
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         updateBottom()
         drawRoute()
@@ -1847,6 +2005,9 @@ class MainActivity : AppCompatActivity() {
     private fun onTripFix(l: Location) {
         val t = trip ?: return
         val st = t.update(l.latitude, l.longitude, l.accuracy.toDouble())
+        if (routeMode == "auto") {
+            showDrive(drive.onFix(l.latitude, l.longitude, if (l.hasSpeed()) l.speed else 0f, st.bearing, if (st.lost) null else t.along))
+        }
         val next = st.next
         if (next != null) {
             tripDistance.text = Geo.formatDistance(st.toNext)
@@ -1920,7 +2081,7 @@ class MainActivity : AppCompatActivity() {
         l.latitude = p[0]
         l.longitude = p[1]
         l.bearing = p[2].toFloat()
-        l.speed = 15f
+        l.speed = replaySpeed
         l.accuracy = 5f
         l.time = System.currentTimeMillis()
         onTripFix(l)
@@ -2039,6 +2200,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         findViewById<View>(R.id.attribution).setOnClickListener { showAbout() }
+        findViewById<View>(R.id.btnSettings).setOnClickListener { showSettings() }
         setupRetry.setOnClickListener { installPack(null) }
     }
 
@@ -2065,7 +2227,7 @@ class MainActivity : AppCompatActivity() {
             d?.meta?.get("poi_count") ?: "—",
             d?.meta?.get("addr_count") ?: "—",
         )
-        AlertDialog.Builder(this)
+        AlertDialog.Builder(dialogContext())
             .setTitle(R.string.about_title)
             .setMessage(text)
             .setPositiveButton(R.string.ok, null)
@@ -2081,6 +2243,10 @@ class MainActivity : AppCompatActivity() {
                     placeCard.visibility == View.VISIBLE -> hidePlace()
                     trip != null -> endTrip()
                     routeOn -> clearRoute()
+                    foundPlaces.isNotEmpty() -> {
+                        clearFound()
+                        searchInput.setText("")
+                    }
                     searchInput.text.isNotEmpty() -> searchInput.setText("")
                     else -> {
                         isEnabled = false
@@ -2124,6 +2290,7 @@ class MainActivity : AppCompatActivity() {
             if (!replaying) onTripFix(l)
         } else {
             drawMe(l)
+            freeDrive(l)
         }
         if (followOnFirstFix) {
             followOnFirstFix = false
@@ -2215,7 +2382,15 @@ class MainActivity : AppCompatActivity() {
             base511 = testBase
             refreshTraffic(announce = false)
         }
+        intent.getStringExtra("theme")?.let {
+            settings.theme = it
+            watchTheme()
+        }
+        if (intent.hasExtra("speed")) replaySpeed = intent.getFloatExtra("speed", 15f)
         when (intent.getStringExtra("demo")) {
+            "settings" -> showSettings()
+            "showall" -> showAllFound()
+            "drive" -> startFreeReplay()
             "alternative" -> if (options.size > 1) choose((chosen + 1) % options.size) else Log.i(TAG, "no alternative routes")
             "trip" -> {
                 replaying = true
@@ -2259,8 +2434,303 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
+    // ------------------------------------------- everything a search found
 
+    /** "Show all on the map": every place of the data pack that the typed name finds. */
+    private fun showAllFound() {
+        val d = db ?: return
+        val q = searchInput.text.toString().trim()
+        hideKeyboard()
+        hideResults()
+        dbExec.execute {
+            val list = try {
+                d.allByName(q, FOUND_MAX)
+            } catch (e: Exception) {
+                Log.w(TAG, "show all: $e")
+                emptyList()
+            }
+            ui.post {
+                foundPlaces = list
+                hidePlace()
+                drawFound()
+                Log.i(TAG, "show all '" + q + "': " + list.size + " places on the map")
+                if (list.size == 1) {
+                    showPlace(list[0], moveCamera = true)
+                } else if (list.isNotEmpty()) {
+                    toast(getString(R.string.found_shown, list.size))
+                    val b = LatLngBounds.Builder()
+                    for (p in list) b.include(LatLng(p.lat, p.lon))
+                    try {
+                        map?.animateCamera(
+                            CameraUpdateFactory.newLatLngBounds(b.build(), 0.0, 0.0, dp(48), topPanel.bottom + dp(28), dp(72), dp(72)),
+                            900,
+                        )
+                    } catch (e: Exception) {
+                        Log.w(TAG, "fit found: $e")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun clearFound() {
+        if (foundPlaces.isEmpty()) return
+        foundPlaces = emptyList()
+        drawFound()
+    }
+
+    private fun drawFound() {
+        val features = JSONArray()
+        for (p in foundPlaces) features.put(feature(p.lon, p.lat, JSONObject().put("id", p.id).put("name", mapLabel(p.name))))
+        setSource("found", collection(features))
+    }
+
+    // ------------------------------------------------------- house numbers
+
+    /** House numbers of the visible streets, from the address database of the data pack. */
+    private fun refreshHouseNumbers() {
+        val m = map ?: return
+        val d = db ?: return
+        if (style == null) return
+        val gen = ++hnumGen
+        val c = m.cameraPosition.target
+        if (c == null || m.cameraPosition.zoom < 16.2) {
+            if (hnumShown) setSource("hnum", EMPTY_FC)
+            hnumShown = false
+            return
+        }
+        val box = try {
+            m.projection.visibleRegion.latLngBounds
+        } catch (e: Exception) {
+            return
+        }
+        // a tilted camera sees far: keep to the neighbourhood of the centre
+        val south = max(box.latitudeSouth, c.latitude - 0.012)
+        val north = min(box.latitudeNorth, c.latitude + 0.012)
+        val west = max(box.longitudeWest, c.longitude - 0.019)
+        val east = min(box.longitudeEast, c.longitude + 0.019)
+        dbExec.execute {
+            try {
+                val list = d.houseNumbers(south, west, north, east, 3000)
+                val features = JSONArray()
+                for (h in list) features.put(feature(h.second, h.first, JSONObject().put("n", h.third)))
+                val json = collection(features)
+                ui.post {
+                    if (gen == hnumGen) {
+                        setSource("hnum", json)
+                        hnumShown = true
+                        Log.i(TAG, "house numbers on the screen: " + list.size)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "house numbers: $e")
+            }
+        }
+    }
+
+    // -------------------------------------------------- enforcement cameras
+
+    private fun drawEnforcement() {
+        val features = JSONArray()
+        for ((i, c) in enforcement.withIndex()) {
+            features.put(feature(c.lon, c.lat, JSONObject().put("e", i).put("kind", if (c.kind == "red") "red" else "speed")))
+        }
+        setSource("enf", collection(features))
+    }
+
+    private fun enforcementPlace(c: Enforcement.Camera): Place {
+        val title = getString(
+            when {
+                c.red && c.speed -> R.string.enf_red_speed
+                c.red -> R.string.enf_red
+                else -> R.string.enf_speed
+            },
+        )
+        val parts = ArrayList<String>()
+        if (c.dir >= 0) parts.add(getString(R.string.enf_watches, Drive.compass(c.dir, true)))
+        parts.add(getString(if (c.src == "cps") R.string.enf_source_cps else R.string.enf_source_osm))
+        return Place(CAMERA_ID, true, title, "pin", parts.joinToString(" · "), c.name, "", "", "", c.lat, c.lon, 0)
+    }
+
+    // ------------------------------------------------- speed and its limit
+
+    /** The speed badge: the limit of the road as a sign, the speed under it (red when over). */
+    private fun showDrive(v: Drive.View?) {
+        if (v == null) {
+            speedBadge.visibility = View.GONE
+            return
+        }
+        speedBadge.visibility = View.VISIBLE
+        limitSign.visibility = if (v.limit > 0) View.VISIBLE else View.INVISIBLE
+        limitSign.text = v.limit.toString()
+        speedNow.text = v.speed.toString()
+        val bg = GradientDrawable()
+        bg.cornerRadius = dp(12).toFloat()
+        bg.setColor(Color.parseColor(if (v.over) "#E03131" else "#2B2F35"))
+        speedNow.background = bg
+    }
+
+    private fun engineOrNull(): Router? {
+        router?.let { return it }
+        val pk = info ?: return null
+        val graph = pk.routing ?: return null
+        val config = pk.routingConfig ?: return null
+        return Router(applicationContext, graph, config).also { router = it }
+    }
+
+    /** The speed limits along the route of a trip; they arrive a moment after it starts. */
+    private fun askLimits(r: Router.Route) {
+        routeExec.execute {
+            val list = try {
+                engineOrNull()?.limits(r.coords) ?: emptyList()
+            } catch (e: Throwable) {
+                Log.w(TAG, "limits: $e")
+                emptyList()
+            }
+            ui.post { if (trip?.route === r) drive.setLimits(list) }
+        }
+    }
+
+    /** Driving without a route: cameras ahead, and the limit of the road the car is on. */
+    private fun freeDrive(l: Location) {
+        val now = SystemClock.elapsedRealtime()
+        val moving = l.hasSpeed() && l.speed >= 4f && l.hasBearing()
+        if (!moving) {
+            // a stop at a light keeps the badge; parking takes it away
+            if (now - movedAt > 90_000L) showDrive(null)
+            return
+        }
+        movedAt = now
+        val last = trail.lastOrNull()
+        if (last == null || Geo.distanceM(last[0], last[1], l.latitude, l.longitude) > 12.0) {
+            trail.add(doubleArrayOf(l.latitude, l.longitude))
+            if (trail.size > 6) trail.removeAt(0)
+        }
+        if (trail.size >= 3 && now - limitAskedAt > 3000L) {
+            limitAskedAt = now
+            val points = ArrayList(trail)
+            routeExec.execute {
+                val kmh = try {
+                    engineOrNull()?.limitUnder(points) ?: 0
+                } catch (e: Throwable) {
+                    0
+                }
+                ui.post {
+                    if (kmh != drive.freeLimit) Log.i(TAG, "free drive: the limit here is $kmh")
+                    drive.freeLimit = kmh
+                }
+            }
+        }
+        showDrive(drive.onFix(l.latitude, l.longitude, l.speed, l.bearing.toDouble(), null))
+    }
+
+    /** Test aid: drive along the shown route as if there were no route at all. */
+    private fun startFreeReplay() {
+        val r = route ?: return
+        val line = Trip(r, null)
+        clearRoute()
+        drive.setRoute(null)
+        var at = 0.0
+        val step = object : Runnable {
+            override fun run() {
+                at += 120.0
+                if (at >= line.total || trip != null) {
+                    Log.i(TAG, "free drive: done")
+                    return
+                }
+                val p = line.pointAt(at)
+                val l = Location("replay")
+                l.latitude = p[0]
+                l.longitude = p[1]
+                l.bearing = p[2].toFloat()
+                l.speed = replaySpeed
+                l.accuracy = 5f
+                l.time = System.currentTimeMillis()
+                drawMe(l)
+                moveTo(l)
+                freeDrive(l)
+                ui.postDelayed(this, 700)
+            }
+        }
+        Log.i(TAG, String.format(Locale.ROOT, "free drive: %.1f km", line.total / 1000.0))
+        ui.post(step)
+    }
+
+    // ---------------------------------------------------------------- theme
+
+    private fun darkByLight(lux: Float): Boolean = if (lightDark) lux < LIGHT_ABOVE_LX else lux < DARK_BELOW_LX
+
+    private fun wantDark(): Boolean = when (settings.theme) {
+        "dark" -> true
+        "time" -> {
+            val c = java.util.Calendar.getInstance()
+            settings.darkByTime(c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE))
+        }
+        "sensor" -> lightDark
+        else -> false
+    }
+
+    /** Starts whatever the chosen theme mode has to watch: the clock or the light sensor. */
+    private fun watchTheme() {
+        ui.removeCallbacks(themeTick)
+        ui.removeCallbacks(lightCheck)
+        lightPending = false
+        val sensors = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        sensors.unregisterListener(lightListener)
+        when (settings.theme) {
+            "time" -> ui.postDelayed(themeTick, 30_000L)
+            "sensor" -> {
+                val light = sensors.getDefaultSensor(Sensor.TYPE_LIGHT)
+                if (light != null) {
+                    lastLux = -1f
+                    sensors.registerListener(lightListener, light, SensorManager.SENSOR_DELAY_NORMAL)
+                } else {
+                    Log.i(TAG, "theme: the phone has no light sensor")
+                }
+            }
+        }
+        applyTheme()
+    }
+
+    private fun applyTheme(force: Boolean = false) {
+        val dark = wantDark()
+        if (dark == Palette.dark && !force) return
+        Palette.dark = dark
+        Log.i(TAG, "theme: " + (if (dark) "dark" else "light") + " (" + settings.theme + ")")
+        paintPanels()
+        val m = map
+        val pk = info
+        // while a style is still loading, the check at the end of its loading picks the change up
+        if (m != null && pk != null && style != null && styleDark != dark) loadStyle(m, pk, repaint = true)
+    }
+
+    /** Repaints the panels over the map in the colours of the current theme. */
+    private fun paintPanels() {
+        val root = mapView.parent as? ViewGroup ?: return
+        for (i in 0 until root.childCount) {
+            val child = root.getChildAt(i)
+            if (child !== mapView) Palette.apply(child)
+        }
+        val side = findViewById<ViewGroup>(R.id.sideButtons)
+        for (i in 0 until side.childCount) Palette.round(side.getChildAt(i))
+        updateTrafficButton()
+        window.statusBarColor = Palette.land
+        window.navigationBarColor = Palette.land
+        val bars = WindowInsetsControllerCompat(window, window.decorView)
+        bars.isAppearanceLightStatusBars = !Palette.dark
+        bars.isAppearanceLightNavigationBars = !Palette.dark
+        if (routeOn && trip == null && options.isNotEmpty()) buildOptionViews()
+        if (::adapter.isInitialized) adapter.notifyDataSetChanged()
+    }
+
+    private fun dialogContext(): Context =
+        ContextThemeWrapper(this, if (Palette.dark) R.style.Theme_PointB_Dark else R.style.Theme_PointB)
+
+    private fun showSettings() {
+        SettingsDialog(this, settings, assistant, onTheme = { watchTheme() }, onAbout = { showAbout() }).show()
+    }
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
     private fun toast(res: Int) = Toast.makeText(this, res, Toast.LENGTH_SHORT).show()
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
@@ -2274,6 +2744,9 @@ class MainActivity : AppCompatActivity() {
         private const val ENTRANCE_ANIM_MS = 30_000L
         private const val INCIDENT_ID = -3L
         private const val CAMERA_ID = -4L
+        private const val FOUND_MAX = 3000
+        private const val DARK_BELOW_LX = 15f     // dusk; a lit street at night is about this bright
+        private const val LIGHT_ABOVE_LX = 60f
         private const val TRAFFIC_REFRESH_MS = 5 * 60_000L
         private const val STALE_INCIDENTS_MS = 20 * 60_000L
         private const val ARROW_NEAR = 6.0      // pixels between the arrow's tip and the door

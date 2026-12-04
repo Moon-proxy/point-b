@@ -19,6 +19,7 @@ fi
 echo "=== style is generated from tools/make_style.py; fail if the committed copy is stale"
 python3 tools/make_style.py /tmp/style.json >/dev/null
 cmp /tmp/style.json app/src/main/assets/style.json
+cmp /tmp/style-dark.json app/src/main/assets/style-dark.json
 
 # Stripping the native libraries needs an NDK; use the newest one installed on the runner.
 NDK_VER="$(ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" 2>/dev/null | sort -V | tail -1 || true)"

@@ -10,4 +10,10 @@
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
         <item name="android:windowBackground">@color/land</item>
     </style>
+    <!-- dialogs of the night theme -->
+    <style name="Theme.PointB.Dark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#7C9BFF</item>
+        <item name="colorOnPrimary">#10131A</item>
+        <item name="colorSecondary">#7C9BFF</item>
+    </style>
 </resources>

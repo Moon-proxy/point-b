@@ -33,6 +33,10 @@ class Trip(val route: Router.Route, private val lights: List<DoubleArray>?) {
     private var seg = 0
     private var strays = 0
 
+    /** Metres travelled along the route at the last fix. */
+    var along = 0.0
+        private set
+
     val total: Double
 
     init {
@@ -81,6 +85,7 @@ class Trip(val route: Router.Route, private val lights: List<DoubleArray>?) {
         strays = if (bestDist > maxOf(45.0, accuracy * 2.0)) strays + 1 else 0
 
         val along = cum[best] + bestT * length(best)
+        this.along = along
         val dx = x(best + 1) - x(best)
         val dy = y(best + 1) - y(best)
         val bearing = (Math.toDegrees(atan2(dx, dy)) + 360.0) % 360.0

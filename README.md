@@ -23,7 +23,8 @@ reports of 511 Alberta (the key is entered in the app and stays on the phone).
   register, addresses from the National Address Register (postal codes), the
   City's parcel address file and OpenStreetMap, and the entrances mapped on
   OpenStreetMap buildings; Valhalla builds the road graph from the same extract.
-- **Style** (`tools/make_style.py`): generates `app/src/main/assets/style.json`.
+- **Style** (`tools/make_style.py`): generates `app/src/main/assets/style.json` and its night twin
+  `style-dark.json` (the same layers, the base-map colours swapped).
 
 ## Install
 

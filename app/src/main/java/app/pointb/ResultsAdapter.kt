@@ -42,6 +42,7 @@ class ResultsAdapter(private val onClick: (Place) -> Unit) : RecyclerView.Adapte
         holder.distance.text = row.distance
         holder.icon.setImageBitmap(row.icon)
         holder.itemView.setOnClickListener { onClick(row.place) }
+        Palette.apply(holder.itemView)
     }
 
     companion object {

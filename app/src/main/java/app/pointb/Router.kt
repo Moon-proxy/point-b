@@ -34,6 +34,7 @@ class Router(private val context: Context, private val graph: File, private val 
 
     private var engine: Any? = null
     private var routeRaw: Method? = null
+    private var traceRaw: Method? = null
 
     @Synchronized
     private fun start() {
@@ -55,6 +56,11 @@ class Router(private val context: Context, private val graph: File, private val 
             val cls = Class.forName("com.valhalla.valhalla.Valhalla")
             val instance = cls.getConstructor(String::class.java).newInstance(run.absolutePath)
             routeRaw = cls.getMethod("routeRaw", String::class.java)
+            traceRaw = try {
+                cls.getMethod("traceAttributesRaw", String::class.java)
+            } catch (e: Throwable) {
+                null
+            }
             engine = instance
             Log.i(TAG, "routing engine started, graph " + graph.length() / 1_000_000 + " MB")
         } catch (e: Throwable) {
@@ -126,6 +132,83 @@ class Router(private val context: Context, private val graph: File, private val 
         }
         val summary = trip.getJSONObject("summary")
         return Route(coords.toDoubleArray(), summary.getDouble("length") * 1000.0, summary.getDouble("time"), steps)
+    }
+
+    /**
+     * The speed limits along a line the engine has built itself ([coords]: lon, lat, ...), as
+     * stretches in metres from its start. Roads whose limit is not mapped are left out.
+     */
+    fun limits(coords: DoubleArray): List<Drive.Stretch> {
+        start()
+        val shape = JSONArray()
+        for (i in 0 until coords.size / 2) shape.put(JSONObject().put("lat", coords[i * 2 + 1]).put("lon", coords[i * 2]))
+        val json = trace(shape, "walk_or_snap") ?: return emptyList()
+        val line = ArrayList<Double>()
+        decodePolyline6(json.optString("shape"), line)
+        val n = line.size / 2
+        if (n < 2) return emptyList()
+        val k = Math.cos(Math.toRadians(line[1]))
+        val cum = DoubleArray(n)
+        for (i in 1 until n) {
+            cum[i] = cum[i - 1] + Math.hypot((line[i * 2] - line[i * 2 - 2]) * k * 111_320.0, (line[i * 2 + 1] - line[i * 2 - 1]) * 111_320.0)
+        }
+        val out = ArrayList<Drive.Stretch>()
+        val edges = json.getJSONArray("edges")
+        var known = 0.0
+        for (i in 0 until edges.length()) {
+            val e = edges.getJSONObject(i)
+            val kmh = e.optInt("speed_limit", 0)
+            if (kmh <= 0 || kmh > 150) continue
+            val from = cum[e.optInt("begin_shape_index", 0).coerceIn(0, n - 1)]
+            val to = cum[e.optInt("end_shape_index", 0).coerceIn(0, n - 1)]
+            if (to <= from) continue
+            known += to - from
+            val last = out.lastOrNull()
+            if (last != null && last.kmh == kmh && from - last.to < 1.0) {
+                out[out.size - 1] = Drive.Stretch(last.from, to, kmh)
+            } else {
+                out.add(Drive.Stretch(from, to, kmh))
+            }
+        }
+        Log.i(TAG, String.format(java.util.Locale.ROOT, "limits: %.1f of %.1f km of the route have a mapped speed limit, %d stretches",
+            known / 1000.0, cum[n - 1] / 1000.0, out.size))
+        return out
+    }
+
+    /** The speed limit of the road under the last of a few recent positions (lat, lon); 0 = not known. */
+    fun limitUnder(trail: List<DoubleArray>): Int {
+        start()
+        val shape = JSONArray()
+        for (p in trail) shape.put(JSONObject().put("lat", p[0]).put("lon", p[1]))
+        val json = trace(shape, "map_snap") ?: return 0
+        val edges = json.optJSONArray("edges") ?: return 0
+        if (edges.length() == 0) return 0
+        val kmh = edges.getJSONObject(edges.length() - 1).optInt("speed_limit", 0)
+        return if (kmh in 1..150) kmh else 0
+    }
+
+    private fun trace(shape: JSONArray, match: String): JSONObject? {
+        val method = traceRaw ?: return null
+        val request = JSONObject()
+            .put("shape", shape)
+            .put("costing", "auto")
+            .put("shape_match", match)
+            .put("filters", JSONObject().put("action", "include").put("attributes", JSONArray()
+                .put("edge.speed_limit").put("edge.begin_shape_index").put("edge.end_shape_index").put("shape")))
+        return try {
+            val answer = method.invoke(engine, request.toString()) as String
+            val json = JSONObject(answer)
+            if (json.has("edges")) {
+                json
+            } else {
+                Log.w(TAG, "trace: " + answer.take(200))
+                null
+            }
+        } catch (e: Throwable) {
+            val cause = (e as? InvocationTargetException)?.targetException ?: e
+            Log.w(TAG, "trace failed: " + cause.toString().take(200))
+            null
+        }
     }
 
     private fun location(lat: Double, lon: Double): JSONObject =

@@ -5,7 +5,7 @@ The style targets the OpenMapTiles schema produced by Planetiler. It is written
 as code rather than by hand because roads need the same set of layers three
 times (tunnel / ground / bridge) for every road class.
 
-    python3 tools/make_style.py            # writes app/src/main/assets/style.json
+    python3 tools/make_style.py            # writes app/src/main/assets/style.json and style-dark.json
 
 Placeholders replaced by the app at runtime:
     __TILES__   -> pmtiles://file:///.../calgary.pmtiles
@@ -322,9 +322,11 @@ add(id="water-name", type="symbol", source_layer="water_name", minzoom=11,
             "text-max-width": 7, "text-letter-spacing": 0.05},
     paint={"text-color": TXT_WATER, "text-halo-color": HALO, "text-halo-width": 1.2})
 
-add(id="housenumber", type="symbol", source_layer="housenumber", minzoom=16.4,
-    layout={"text-field": ["get", "housenumber"], "text-font": REG,
-            "text-size": zlin(16.4, 9.5, 19, 12.5), "text-padding": 3},
+# House numbers come from the app's own address database (source "hnum"): it knows the
+# civic addresses of the towns and villages too, where OpenStreetMap has none.
+add(id="housenumber", type="symbol", source="hnum", minzoom=16.2,
+    layout={"text-field": ["get", "n"], "text-font": REG,
+            "text-size": zlin(16.2, 9.5, 19, 12.5), "text-padding": 3},
     paint={"text-color": TXT_HOUSE, "text-halo-color": "#f7f4ee", "text-halo-width": 1.2})
 
 ROAD_LABELS = [
@@ -411,6 +413,21 @@ add(id="poi-icon", type="symbol", source="pois",
     paint={"text-color": ["coalesce", ["get", "color"], "#495057"],
            "text-halo-color": HALO, "text-halo-width": 1.5})
 
+# Everything a search by name has found ("show all on the map").
+add(id="found-dot", type="circle", source="found",
+    paint={"circle-radius": zlin(9, 4.5, 13, 6.5, 17, 8.5), "circle-color": "#e03131",
+           "circle-stroke-color": "#ffffff", "circle-stroke-width": zlin(9, 1.4, 14, 2.2)})
+add(id="found-label", type="symbol", source="found", minzoom=12.5,
+    layout={"text-field": ["get", "name"], "text-font": MED, "text-size": zlin(12.5, 10.5, 17, 12.5),
+            "text-anchor": "top", "text-offset": [0, 0.8], "text-max-width": 8, "text-padding": 3},
+    paint={"text-color": "#c92a2a", "text-halo-color": HALO, "text-halo-width": 1.6})
+
+# Enforcement cameras (red light, speed).
+add(id="enf-icon", type="symbol", source="enf", minzoom=11,
+    layout={"icon-image": ["match", ["get", "kind"], "red", "t-enf-red", "t-enf"],
+            "icon-size": zlin(11, 0.6, 15, 0.95, 18, 1.1),
+            "icon-allow-overlap": True, "icon-ignore-placement": True})
+
 # Live road information fetched by the app: traffic cameras and current incidents.
 add(id="cam-icon", type="symbol", source="traffic", minzoom=11.5, filter=["==", ["get", "kind"], "cam"],
     layout={"icon-image": "t-cam", "icon-size": zlin(11.5, 0.7, 15, 1.0),
@@ -487,9 +504,65 @@ style = {
         "entr": {"type": "geojson", "data": EMPTY},
         "traffic": {"type": "geojson", "data": EMPTY},
         "roads511": {"type": "geojson", "data": EMPTY},
+        "hnum": {"type": "geojson", "data": EMPTY},
+        "found": {"type": "geojson", "data": EMPTY},
+        "enf": {"type": "geojson", "data": EMPTY},
     },
     "layers": layers,
 }
+
+
+# --------------------------------------------------------- dark variant -----
+# The night style is the same set of layers with the base-map colours swapped.
+DARK = {
+    "#f4f0e8": "#1a1d21", "#f1ede4": "#1d2025", "#f3eae6": "#211f24", "#ebe8e2": "#1f2023",
+    "#f1ebd9": "#22211d", "#f7e4e1": "#261e20", "#dbe5d2": "#1c231e", "#eef0dc": "#1d231c",
+    "#d5e9c6": "#1c2a1f", "#cfe7bf": "#1a2c1f", "#c9e0b9": "#18291d", "#cfe3d8": "#19282a",
+    "#f1e7c6": "#2a271c", "#c6e2b4": "#1d3122", "#b3d3a0": "#2a4530", "#a9d2f0": "#0f2a44",
+    "#e4dfd5": "#2a2d33", "#cfc9bc": "#3a3e45", "#ece7dd": "#30343b", "#ece7de": "#30343b",
+    "#e6e0d6": "#2a2e34", "#e2dfd8": "#23262b", "#cfcbc3": "#33373d", "#c6c2ba": "#3a3e45",
+    "#f9f6ef": "#24272c", "#dcd6ca": "#34383e", "#d6cab6": "#4a463e", "#7fa6c9": "#3d6387",
+    "#d9d2c4": "#2b2e33", "#fbf8f2": "#2c2f35", "#b4afa7": "#555a61", "#d24a40": "#c0453c",
+    # roads: lighter than the land, the main ones in a muted amber
+    "#ffffff": "#3b4048", "#fbf9f4": "#30343a", "#fffbe6": "#575241", "#ffeaa8": "#6b5a2c",
+    "#ffe7a3": "#66562b", "#ffd98a": "#7a5f26", "#ffcd75": "#8a6420",
+    "#e0dace": "#25282d", "#e4dfd4": "#24272c", "#dad4c8": "#26292e", "#d5cfc2": "#282b31",
+    "#d9cba2": "#3a372c", "#dfb968": "#473b1c", "#dfc07a": "#4a3f1f", "#e0aa52": "#54401a",
+    "#dd9c41": "#5e4416",
+    # labels
+    "#5d574d": "#b9b3a8", "#3c3a36": "#e3e0da", "#7a7468": "#a39d92", "#3f7cab": "#6ea8d6",
+    "#4d7f3c": "#78b064", "#8d8578": "#9a9488", "#7a5a1e": "#f1d38a", "#5a5f8a": "#9aa0d0",
+}
+DARK_HALO = {"#ffffff": "#15181c", "#f7f4ee": "#1a1d21", "#fff6dc": "#3a3220"}
+
+
+def dark_style():
+    import copy
+
+    def swap(value, table):
+        if isinstance(value, str):
+            return table.get(value.lower(), value)
+        if isinstance(value, list):
+            return [swap(v, table) for v in value]
+        return value
+
+    out = copy.deepcopy(style)
+    out["name"] = "Point B (dark)"
+    for layer in out["layers"]:
+        base = layer.get("source", "omt") in ("omt", "hnum") or layer["type"] == "background"
+        paint = layer.get("paint", {})
+        for key in list(paint):
+            if key == "text-halo-color":
+                paint[key] = swap(paint[key], DARK_HALO)
+            elif base:
+                paint[key] = swap(paint[key], DARK)
+    return out
+
+
+def write(path, what):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(what, fh, ensure_ascii=False, separators=(",", ":"))
 
 
 def main():
@@ -498,10 +571,10 @@ def main():
     dup = {i for i in ids if ids.count(i) > 1}
     if dup:
         sys.exit(f"duplicate layer ids: {dup}")
-    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-    with open(out, "w", encoding="utf-8") as fh:
-        json.dump(style, fh, ensure_ascii=False, separators=(",", ":"))
-    print(f"{out}: {len(layers)} layers, {os.path.getsize(out)} bytes")
+    write(out, style)
+    night = out[:-5] + "-dark.json" if out.endswith(".json") else out + "-dark"
+    write(night, dark_style())
+    print(f"{out}: {len(layers)} layers, {os.path.getsize(out)} bytes; {night}")
 
 
 if __name__ == "__main__":

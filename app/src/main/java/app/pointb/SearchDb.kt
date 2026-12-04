@@ -77,6 +77,63 @@ class SearchDb(file: File) : Closeable {
         return out
     }
 
+    /** False for a data pack built before enforcement cameras were collected. */
+    val hasCameras: Boolean = columns("cam").contains("dir")
+
+    fun cameras(): List<Enforcement.Camera> {
+        if (!hasCameras) return emptyList()
+        val out = ArrayList<Enforcement.Camera>()
+        db.rawQuery("SELECT lat, lon, kind, dir, name, src FROM cam", null).use { c ->
+            while (c.moveToNext()) {
+                out.add(Enforcement.Camera(c.getDouble(0), c.getDouble(1), c.getString(2) ?: "red", c.getDouble(3),
+                    c.getString(4) ?: "", c.getString(5) ?: ""))
+            }
+        }
+        return out
+    }
+
+    /** How many places a search by name finds in the whole data pack. */
+    fun countByName(query: String): Int {
+        val tokens = tokenize(query)
+        if (tokens.isEmpty() || (tokens.size == 1 && tokens[0].length < 2)) return 0
+        return try {
+            db.rawQuery("SELECT count(*) FROM poi_fts WHERE poi_fts MATCH ?", arrayOf(matchExpression(tokens))).use { c ->
+                if (c.moveToFirst()) c.getInt(0) else 0
+            }
+        } catch (e: Exception) {
+            0
+        }
+    }
+
+    /** Every place a search by name finds, wherever it is ("all TD banks"). */
+    fun allByName(query: String, limit: Int): List<Place> {
+        val tokens = tokenize(query)
+        if (tokens.isEmpty() || (tokens.size == 1 && tokens[0].length < 2)) return emptyList()
+        val out = ArrayList<Place>()
+        val sql = "SELECT $poiCols FROM poi_fts JOIN poi p ON p.id = poi_fts.docid WHERE poi_fts MATCH ? LIMIT $limit"
+        db.rawQuery(sql, arrayOf(matchExpression(tokens))).use { c -> while (c.moveToNext()) out.add(readPoi(c)) }
+        return out
+    }
+
+    /** House numbers for the visible part of the map: lat, lon and the number itself. */
+    fun houseNumbers(south: Double, west: Double, north: Double, east: Double, limit: Int): List<Triple<Double, Double, String>> {
+        val out = ArrayList<Triple<Double, Double, String>>()
+        val seen = HashSet<String>()
+        val sql = "SELECT lat, lon, label FROM addr WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? LIMIT $limit"
+        db.rawQuery(sql, arrayOf(south.toString(), north.toString(), west.toString(), east.toString())).use { c ->
+            while (c.moveToNext()) {
+                val label = c.getString(2) ?: continue
+                val number = label.substringBefore(' ')
+                if (number.isEmpty() || !number[0].isDigit() || number.length > 7) continue
+                val lat = c.getDouble(0)
+                val lon = c.getDouble(1)
+                // one label for the units and the entrances that share a spot
+                if (seen.add(number + "@" + Math.round(lat * 20000) + "," + Math.round(lon * 12000))) out.add(Triple(lat, lon, number))
+            }
+        }
+        return out
+    }
+
     /** Full-text search over places and addresses, ordered for a user standing at [lat], [lon]. */
     fun search(query: String, lat: Double, lon: Double): List<Place> {
         val tokens = tokenize(query)

@@ -1,0 +1,58 @@
+package app.pointb
+
+import android.content.Context
+
+/** What the user has chosen in "Settings"; kept on the phone. */
+class Settings(context: Context) {
+    private val p = context.getSharedPreferences("pointb", Context.MODE_PRIVATE)
+
+    /** "light", "dark", "time" (dark between two times of day) or "sensor" (by the light around). */
+    var theme: String
+        get() = p.getString("theme", "light") ?: "light"
+        set(v) = p.edit().putString("theme", v).apply()
+
+    /** Minutes from midnight. */
+    var darkFrom: Int
+        get() = p.getInt("dark_from", 19 * 60)
+        set(v) = p.edit().putInt("dark_from", v).apply()
+    var darkTo: Int
+        get() = p.getInt("dark_to", 7 * 60)
+        set(v) = p.edit().putInt("dark_to", v).apply()
+
+    var voiceOn: Boolean
+        get() = p.getBoolean("voice_on", true)
+        set(v) = p.edit().putBoolean("voice_on", v).apply()
+
+    /** "ru" or "en". */
+    var language: String
+        get() = p.getString("voice_lang", "ru") ?: "ru"
+        set(v) = p.edit().putString("voice_lang", v).apply()
+
+    /** The name of the chosen voice of the speech engine; empty = the engine's own choice. */
+    var voiceName: String
+        get() = p.getString("voice_name", "") ?: ""
+        set(v) = p.edit().putString("voice_name", v).apply()
+
+    var cameraWarn: Boolean
+        get() = p.getBoolean("camera_warn", true)
+        set(v) = p.edit().putBoolean("camera_warn", v).apply()
+    var cameraDistance: Int
+        get() = p.getInt("camera_distance", 400)
+        set(v) = p.edit().putInt("camera_distance", v).apply()
+
+    var speedAlert: Boolean
+        get() = p.getBoolean("speed_alert", true)
+        set(v) = p.edit().putBoolean("speed_alert", v).apply()
+
+    /** How many km/h over the limit start the signal. */
+    var speedTolerance: Int
+        get() = p.getInt("speed_tolerance", 5)
+        set(v) = p.edit().putInt("speed_tolerance", v).apply()
+
+    /** Whether it is the dark part of the day by the two chosen times. */
+    fun darkByTime(minuteOfDay: Int): Boolean {
+        val from = darkFrom
+        val to = darkTo
+        return if (from == to) false else if (from < to) minuteOfDay in from until to else minuteOfDay >= from || minuteOfDay < to
+    }
+}

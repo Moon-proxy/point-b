@@ -81,6 +81,32 @@ sleep 9;  shot 25-trip-later
 sleep 30; shot 26-trip-further
 launch "--es demo endtrip";                      sleep 4;  shot 27-trip-ended
 
+# every place of a name on the map; the compass sits under the quick searches
+launch "--es q 'x'";                             sleep 2
+launch "--es cam '51.0461,-114.0652,15.5,0' --es q 'td bank'";          sleep 7;  shot 28-search-show-all-row
+launch "--es demo showall";                      sleep 10; shot 29-all-found-on-map
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+# house numbers of a small town (Carstairs) come from the address database
+launch "--es cam '51.5619,-114.0953,16.9,0'";    sleep 11; shot 30-housenumbers-small-town
+echo "small town: $(adb logcat -d -s PointB:I | grep -o 'house numbers on the screen: [0-9]*' | tail -1)"
+# the night theme
+launch "--es theme dark --es cam '51.0440,-114.0700,14.6,0'";           sleep 13; shot 31-dark-district
+launch "--es cam '51.0465,-114.0650,17.0,55'";   sleep 11; shot 32-dark-streets-3d
+launch "--es q 'tim hortons'";                   sleep 6;  shot 33-dark-search
+launch "--es q 'x'";                             sleep 2
+launch "--es demo settings";                     sleep 6;  shot 34-settings
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+# a trip past enforcement cameras, driven at 90 km/h
+launch "--es route '50.9985,-114.0738;51.0462,-114.0577;auto'";         sleep 15; shot 35-route-past-cameras
+launch "--es demo trip --ef speed 25";           sleep 9;  shot 36-trip-speeding
+sleep 9;  shot 37-trip-camera
+sleep 16
+launch "--es demo endtrip";                      sleep 3
+# the same watch without a route, in the light theme again
+launch "--es theme light --es route '51.0672,-114.1050;51.0672,-114.0700;auto'";       sleep 15
+launch "--es demo drive --ef speed 25";          sleep 14; shot 38-free-drive
+sleep 12
+
 applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
 applog logcat.txt
 
@@ -102,4 +128,24 @@ grep -q "camera picture [0-9]" work/report/logcat.txt || echo "WARNING: no camer
 grep -q "511: 3 events, 3 road conditions, 2 cameras" work/report/logcat.txt || { echo "ERROR: the 511 sample data was not read as expected"; grep -h "PointB.*511" work/report/logcat.txt | tail -5; exit 1; }
 grep -q "trip started" work/report/logcat.txt || { echo "ERROR: the trip did not start"; exit 1; }
 grep -q "alternative 1:" work/report/logcat.txt || echo "WARNING: the engine offered no alternative route in the test"
+grep -q -E "show all 'td bank': [1-9][0-9]+ places" work/report/logcat.txt || { echo "ERROR: 'show all on the map' found nothing"; exit 1; }
+grep -q -E "house numbers on the screen: [1-9]" work/report/logcat.txt || { echo "ERROR: no house numbers were drawn"; exit 1; }
+grep -q "theme: dark" work/report/logcat.txt && grep -q -E "map ready, data .*, dark" work/report/logcat.txt || { echo "ERROR: the dark theme was not applied"; exit 1; }
+grep -h -o "PointB.*speech engine.*" work/report/logcat.txt | tail -1
+grep -h -o "enforcement cameras in the data pack: [0-9]*" work/report/logcat.txt | tail -1
+grep -h -o "limits: .*" work/report/logcat.txt | tail -2
+grep -h -o "drive: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -12
+grep -h -o "say: .*" work/report/logcat.txt | sort -u | head -8
+grep -h -o "free drive: .*" work/report/logcat.txt | sort -u | head -8
+if grep -q -E "enforcement cameras in the data pack: [1-9]" work/report/logcat.txt; then
+  grep -q "drive: camera ahead" work/report/logcat.txt || { echo "ERROR: no camera warning on a route that passes cameras"; exit 1; }
+  grep -q "say: Через" work/report/logcat.txt || { echo "ERROR: the camera warning was not spoken"; exit 1; }
+else
+  echo "WARNING: the published data pack has no enforcement cameras yet"
+fi
+if [ "$HAS_ROUTING" = "1" ]; then
+  grep -q -E "limits: [0-9.]+ of" work/report/logcat.txt || { echo "ERROR: the speed limits of the route were not read"; exit 1; }
+  grep -q "drive: speeding" work/report/logcat.txt || { echo "ERROR: no speeding signal at 90 km/h in the city"; exit 1; }
+  grep -q "free drive: the limit here is [1-9]" work/report/logcat.txt || echo "WARNING: no speed limit was found while driving without a route"
+fi
 echo "smoke test finished"
