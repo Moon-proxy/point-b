@@ -328,7 +328,7 @@ class MainActivity : AppCompatActivity() {
         }
         m.cameraPosition = CameraPosition.Builder()
             .target(LatLng(START_LAT, START_LON))
-            .zoom(15.6)
+            .zoom(16.0)
             .tilt(TILT_3D)
             .bearing(0.0)
             .build()

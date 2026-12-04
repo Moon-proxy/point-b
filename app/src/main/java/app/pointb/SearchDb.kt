@@ -112,11 +112,16 @@ class SearchDb(file: File) : Closeable {
         val name = normalize(p.name)
         val words = name.split(' ')
         var s = 0.0
-        if (name == qNorm) s += 100 else if (name.startsWith(qNorm)) s += 60
-        var hit = 0
-        for (t in tokens) if (words.any { it.startsWith(t) }) hit++
-        s += hit * 15
-        if (hit == tokens.size) s += 30
+        // A place without a name of its own carries its category as the name ("Аптека");
+        // matching that is a category match, not a name match.
+        val generic = name == normalize(groups[p.grp]?.label ?: "")
+        if (!generic) {
+            if (name == qNorm) s += 100 else if (name.startsWith(qNorm)) s += 60
+            var hit = 0
+            for (t in tokens) if (words.any { it.startsWith(t) }) hit++
+            s += hit * 15
+            if (hit == tokens.size) s += 30
+        }
         s += p.rank * 2
         val km = Geo.distanceM(lat, lon, p.lat, p.lon) / 1000.0
         s -= minOf(km, 40.0) * 2.0
