@@ -40,6 +40,10 @@ phone. On first start the app downloads the data pack (map + search).
 - Addresses, business licences, current traffic incidents and traffic cameras:
   contains information licensed under the Open Government Licence – City of Calgary.
 - Places: [Overture Maps Foundation](https://overturemaps.org) (CDLA Permissive 2.0, Apache 2.0).
+- Intersection safety cameras: the public list of the Calgary Police Service, copied into
+  `pipeline/data/isc_calgary.csv` (see `pipeline/data/README.md`). Speed limits come from the
+  `maxspeed` tags of OpenStreetMap through the routing graph; a road without one has no limit
+  in the app.
 - Routing engine: Valhalla (MIT). Icons: [Maki](https://github.com/mapbox/maki) (CC0).
 - Fonts: Noto Sans (SIL Open Font License), glyphs from
   [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets).

@@ -87,7 +87,7 @@ launch "--es cam '51.0461,-114.0652,15.5,0' --es q 'td bank'";          sleep 7;
 launch "--es demo showall";                      sleep 10; shot 29-all-found-on-map
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 # house numbers of a small town (Carstairs) come from the address database
-launch "--es cam '51.5619,-114.0953,16.9,0'";    sleep 11; shot 30-housenumbers-small-town
+launch "--es cam '51.5600,-114.0974,17.0,0'";    sleep 11; shot 30-housenumbers-small-town
 echo "small town: $(adb logcat -d -s PointB:I | grep -o 'house numbers on the screen: [0-9]*' | tail -1)"
 # the night theme
 launch "--es theme dark --es cam '51.0440,-114.0700,14.6,0'";           sleep 13; shot 31-dark-district
@@ -102,6 +102,7 @@ launch "--es demo trip --ef speed 25";           sleep 9;  shot 36-trip-speeding
 sleep 9;  shot 37-trip-camera
 sleep 16
 launch "--es demo endtrip";                      sleep 3
+launch "--es cam '51.0303,-114.0596,16.3,0'";    sleep 9;  shot 37a-enforcement-camera-on-map
 # the same watch without a route, in the light theme again
 launch "--es theme light --es route '51.0672,-114.1050;51.0672,-114.0700;auto'";       sleep 15
 launch "--es demo drive --ef speed 25";          sleep 14; shot 38-free-drive
@@ -140,6 +141,7 @@ grep -h -o "free drive: .*" work/report/logcat.txt | sort -u | head -8
 if grep -q -E "enforcement cameras in the data pack: [1-9]" work/report/logcat.txt; then
   grep -q "drive: camera ahead" work/report/logcat.txt || { echo "ERROR: no camera warning on a route that passes cameras"; exit 1; }
   grep -q "say: Через" work/report/logcat.txt || { echo "ERROR: the camera warning was not spoken"; exit 1; }
+  grep -q "say: Вы превышаете" work/report/logcat.txt || { echo "ERROR: speeding towards a speed camera was not announced"; exit 1; }
 else
   echo "WARNING: the published data pack has no enforcement cameras yet"
 fi

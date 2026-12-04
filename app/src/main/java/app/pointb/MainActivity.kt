@@ -504,7 +504,7 @@ class MainActivity : AppCompatActivity() {
         val prefs = getSharedPreferences("pointb", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         // A pack from before routing or traffic lights existed is worth replacing right away.
-        val urgent = force || current.routing == null || db?.hasSignals == false
+        val urgent = force || current.routing == null || (db?.hasSignals == false || db?.hasCameras == false)
         if (!urgent && now - prefs.getLong("update_checked", 0L) < 20 * 3600_000L) return
         net.execute {
             try {
@@ -2714,6 +2714,16 @@ class MainActivity : AppCompatActivity() {
         val side = findViewById<ViewGroup>(R.id.sideButtons)
         for (i in 0 until side.childCount) Palette.round(side.getChildAt(i))
         updateTrafficButton()
+        // the travel modes: a chosen one keeps its light pill, so its text stays dark
+        val modeText = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(Color.parseColor("#22211F"), Palette.text),
+        )
+        for (id in intArrayOf(R.id.modeCar, R.id.modeWalk, R.id.modeBike)) {
+            findViewById<MaterialButton>(id).setTextColor(modeText)
+        }
+        findViewById<View>(R.id.attribution).backgroundTintList =
+            if (Palette.dark) ColorStateList.valueOf(Color.parseColor("#D91A1D21")) else null
         window.statusBarColor = Palette.land
         window.navigationBarColor = Palette.land
         val bars = WindowInsetsControllerCompat(window, window.decorView)

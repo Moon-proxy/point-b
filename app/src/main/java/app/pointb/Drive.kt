@@ -85,11 +85,16 @@ class Drive(private val settings: Settings, private val assistant: Assistant) {
         }
         if (settings.speedAlert && over) {
             val now = SystemClock.elapsedRealtime()
-            if (!wasOver || now - lastAlarm > REPEAT_MS) {
+            // a speed camera coming up while the car is too fast is said at once, once per camera
+            val watched = cam != null && cam.speed && !scolded.contains(cam)
+            if (!wasOver || now - lastAlarm > REPEAT_MS || watched) {
                 lastAlarm = now
-                Log.i(TAG, "drive: speeding, $speed km/h where the limit is $limit")
+                Log.i(TAG, "drive: speeding, $speed km/h where the limit is $limit" + if (watched) ", a speed camera ahead" else "")
                 assistant.alarm()
-                if (cam != null && cam.speed && scolded.add(cam)) assistant.say(speedingPhrase(limit))
+                if (cam != null && watched) {
+                    scolded.add(cam)
+                    assistant.say(speedingPhrase(limit))
+                }
             }
         }
         wasOver = over
