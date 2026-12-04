@@ -18,6 +18,8 @@ Output: a SQLite file with
   addr_fts(label)        contentless FTS4, docid = addr.id
   entr(id, bld, lat, lon, kind, brg, label)   building entrances; poi.bld points at the building
   sig(id, lat, lon, brg, kind)   traffic lights; brg = the direction of travel they apply to, -1 = any
+  cam(id, lat, lon, kind, dir, name, src)   enforcement cameras; kind red | red+speed | speed,
+                         dir = the direction of travel they watch, -1 = unknown
   grp(id, label, color, rank, map)
   meta(key, value)
 
@@ -41,6 +43,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import categories as C  # noqa: E402
 import addressing as A  # noqa: E402
 import entrances as E  # noqa: E402
+import cameras as K  # noqa: E402
 
 csv.field_size_limit(1 << 30)
 
@@ -261,9 +264,15 @@ def osm_tail(tags):
                      A.format_postal(tags.get("addr:postcode", "")))
 
 
-def read_osm(path, bbox, places, stats):
-    """Places, streets, addresses and entrance nodes from the OSM extract."""
+def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
+    """Places, streets, addresses, entrance nodes, traffic lights and speed cameras from the OSM extract.
+
+    For the streets in wanted_streets (canonical keys) every node is kept, to find where two of them cross."""
     import osmium
+
+    street_nodes = defaultdict(dict)    # street key -> {node id: (lat, lon)}
+    street_key = {}                     # way name -> canonical key
+    speed_cameras = []                  # (lat, lon, direction, name)
 
     osm_addrs = []          # (housenumber, street, city, postal, lat, lon)
     streets = defaultdict(list)
@@ -328,6 +337,8 @@ def read_osm(path, bbox, places, stats):
                 return
             tags = tagdict(n)
             hw = tags.get("highway")
+            if hw == "speed_camera" and bbox.has(lat, lon):
+                speed_cameras.append((lat, lon, K.direction_of(tags.get("direction")), clean(tags.get("name", ""), 80)))
             if bbox.has(lat, lon) and (hw == "traffic_signals" or (
                     hw == "crossing" and (tags.get("crossing") == "traffic_signals"
                                           or tags.get("crossing:signals") == "yes"))):
@@ -357,6 +368,14 @@ def read_osm(path, bbox, places, stats):
                 return
             hw = tags.get("highway")
             name = tags.get("name")
+            if hw and name and wanted_streets:
+                key = street_key.get(name)
+                if key is None:
+                    key = street_key[name] = A.canon_street(name, expand=False)[1]
+                if key in wanted_streets:
+                    nodes = street_nodes[key]
+                    for ref, pt in zip(refs, pts):
+                        nodes[ref] = pt
             if hw in ROUTE_HIGHWAYS and len(pts) > 1:
                 for i, ref in enumerate(refs):
                     sg = signals.get(ref)
@@ -397,7 +416,7 @@ def read_osm(path, bbox, places, stats):
     stats["signals"] = len(lights)
     stats["signals_one_direction"] = sum(1 for v in lights if v[2] >= 0)
     stats["signals_pedestrian_crossings"] = sum(1 for v in lights if v[3] == "c")
-    return osm_addrs, {name: len(pts) for name, pts in streets.items()}, doors, lights
+    return osm_addrs, {name: len(pts) for name, pts in streets.items()}, doors, lights, street_nodes, speed_cameras
 
 
 # ------------------------------------------------------------- Overture -----
@@ -648,7 +667,7 @@ def attach_entrances(places, buildings, stats):
 
 # -------------------------------------------------------------- output ------
 
-def write_db(out, places, addresses, buildings, lights, bbox, version, stats):
+def write_db(out, places, addresses, buildings, lights, cams, bbox, version, stats):
     if os.path.exists(out):
         os.remove(out)
     db = sqlite3.connect(out)
@@ -672,6 +691,8 @@ def write_db(out, places, addresses, buildings, lights, bbox, version, stats):
                            kind TEXT NOT NULL, brg REAL NOT NULL, label TEXT NOT NULL DEFAULT '');
         CREATE TABLE sig (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL,
                           brg REAL NOT NULL, kind TEXT NOT NULL);
+        CREATE TABLE cam (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, kind TEXT NOT NULL,
+                          dir REAL NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL);
         CREATE VIRTUAL TABLE addr_fts USING fts4(label, content="", tokenize=unicode61 "remove_diacritics=1");
     """)
     for gid, (label, color, rank, _kw) in C.GROUPS.items():
@@ -708,6 +729,8 @@ def write_db(out, places, addresses, buildings, lights, bbox, version, stats):
     db.executemany("INSERT INTO sig VALUES (?,?,?,?,?)",
                    ((i, round(g[0], 6), round(g[1], 6), g[2], g[3]) for i, g in enumerate(lights, start=1)))
     db.execute("CREATE INDEX sig_lat ON sig(lat)")
+    db.executemany("INSERT INTO cam VALUES (?,?,?,?,?,?,?)",
+                   ((i, round(c[0], 6), round(c[1], 6), c[2], c[3], c[4], c[5]) for i, c in enumerate(cams, start=1)))
     db.execute("CREATE INDEX addr_lat ON addr(lat)")      # "what is at this point" for a long press on the map
 
     meta = {
@@ -740,6 +763,7 @@ def main():
     ap.add_argument("--addresses")
     ap.add_argument("--licences")
     ap.add_argument("--overture")
+    ap.add_argument("--cameras", help="curated list of intersection cameras (pipeline/data/isc_calgary.csv)")
     ap.add_argument("--bbox", required=True, help="west,south,east,north")
     ap.add_argument("--out", required=True)
     ap.add_argument("--stats")
@@ -753,7 +777,13 @@ def main():
     places = Places()
 
     log("reading OSM", a.pbf)
-    osm_addrs, street_names, doors, lights = read_osm(a.pbf, bbox, places, stats)
+    sites = K.read_sites(a.cameras) if a.cameras and os.path.exists(a.cameras) else []
+    osm_addrs, street_names, doors, lights, street_nodes, speed_cameras = read_osm(
+        a.pbf, bbox, places, stats, K.wanted_keys(sites))
+    cams = K.add_mapped(K.locate(sites, street_nodes, stats), speed_cameras, stats)
+    stats["cameras"] = len(cams)
+    log(f"Enforcement cameras: {stats['cameras_located']} of {stats['cameras_police_list']} listed sites located, "
+        f"{stats['cameras_from_osm']} more from OSM; not located: {stats.get('cameras_not_located') or 'none'}")
     stats["osm_addresses"] = len(osm_addrs)
     log(f"OSM: {stats['osm_pois']} places, {stats['osm_streets']} streets, "
         f"{stats['osm_areas']} areas, {len(osm_addrs)} addresses, {len(doors)} entrance nodes, "
@@ -799,7 +829,7 @@ def main():
     log(f"Entrances: {stats['entrances']} doors on {stats['entrance_buildings']} buildings, "
         f"{stats['poi_with_entrance']} places inside them")
 
-    write_db(a.out, places, book.rows(), buildings, lights, bbox, a.version, stats)
+    write_db(a.out, places, book.rows(), buildings, lights, cams, bbox, a.version, stats)
     log(f"wrote {a.out}: {stats['poi_total']} places, {stats['addr_total']} addresses, "
         f"{stats['db_bytes'] / 1e6:.1f} MB")
     if a.stats:

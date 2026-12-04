@@ -13,6 +13,7 @@ Here they all become   123 Macleod Trail SE   +   Calgary, AB T2G 2M3
 import csv
 import math
 import re
+import unicodedata
 from collections import defaultdict
 
 M_PER_DEG_LAT = 111_320.0
@@ -134,7 +135,9 @@ def canon_street(text, expand=True):
         else:
             words.append(tok)
     label = " ".join(words + ([direction] if direction else []))
-    return label, _KEY_DROP.sub(" ", label.lower()).strip()
+    # the key ignores accents: "Métis Trail" and "Metis Trail" are one street
+    plain = "".join(ch for ch in unicodedata.normalize("NFKD", label) if not unicodedata.combining(ch))
+    return label, _KEY_DROP.sub(" ", plain.lower()).strip()
 
 
 _UNIT_WORD = r"(?:unit|suite|ste|bay|apt|apartment|office|room|rm)"

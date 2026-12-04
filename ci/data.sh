@@ -27,7 +27,7 @@ step "self-test of the search builder"
 python3 pipeline/build_search.py --pbf pipeline/testdata/mini.osm \
   --register pipeline/testdata/register.csv \
   --addresses pipeline/testdata/addresses.csv --licences pipeline/testdata/licences.csv \
-  --overture pipeline/testdata/overture.geojsonseq --bbox="$BBOX" \
+  --overture pipeline/testdata/overture.geojsonseq --cameras pipeline/testdata/cameras.csv --bbox="$BBOX" \
   --out "$WORK/selftest.db" --min-places 5
 
 step "OpenStreetMap extract (Alberta)"
@@ -145,7 +145,7 @@ step "search database"
 python3 pipeline/build_search.py --pbf "$WORK/calgary.osm.pbf" \
   --register "$WORK/register.csv" \
   --addresses "$WORK/addresses.csv" --licences "$WORK/licences.csv" \
-  --overture "$WORK/overture.geojsonseq" --bbox="$BBOX" \
+  --overture "$WORK/overture.geojsonseq" --cameras pipeline/data/isc_calgary.csv --bbox="$BBOX" \
   --out "$WORK/search.db" --stats "$OUT/stats.json" --version "$VERSION"
 cat "$OUT/stats.json" | head -c 6000
 gzip -9 -c "$WORK/search.db" > "$OUT/search.db.gz"
@@ -185,6 +185,8 @@ for q in ("800 macleod*", "1410 olympic*", "100 4*", "9 av* sw*", "t2g 2m3*", "t
 show("addresses by town", "select case when instr(tail, ',') > 0 then substr(tail, 1, instr(tail, ',') - 1) else tail end, count(*), sum(tail like '%, AB ___ ___') from addr group by 1 order by 2 desc limit 40")
 show("place addresses (sample)", "select name, addr, src from poi where addr <> '' and id % 997 = 0 limit 60")
 show("place addresses without a postal code (sample)", "select name, addr, src from poi where addr <> '' and addr not like '%, AB ___ ___%' and id % 211 = 0 limit 40")
+show("enforcement cameras", "select kind, src, dir, name, lat, lon from cam")
+show("addresses by town (all)", "select case when instr(tail, ',') > 0 then substr(tail, 1, instr(tail, ',') - 1) else tail end, count(*) from addr group by 1 order by 2 desc limit 80")
 show("traffic lights", "select kind, sum(brg >= 0), count(*) from sig group by kind")
 show("traffic lights downtown (sample)", "select lat, lon, brg, kind from sig where lat between 51.044 and 51.048 and lon between -114.075 and -114.060 limit 30")
 show("entrances by kind", "select kind, count(*) from entr group by kind")
