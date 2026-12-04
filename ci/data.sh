@@ -55,9 +55,22 @@ python3 pipeline/fetch_socrata.py --domain data.calgary.ca --name "Calgary Busin
   --fallback-id vdjc-pybd --out "$WORK/licences.csv" || true
 
 step "Overture Maps places"
-timeout 1500 overturemaps download --bbox="$BBOX" -f geojsonseq --type=place -o "$WORK/overture.geojsonseq" \
-  && echo "  $(wc -l < "$WORK/overture.geojsonseq") places" \
-  || { echo "WARNING: Overture download failed"; rm -f "$WORK/overture.geojsonseq"; }
+# The catalogue lookup fails now and then; retry, the last attempts without the catalogue.
+overture_ok=0
+for attempt in 1 2 3 4; do
+  extra=""; [ "$attempt" -ge 3 ] && extra="--no-stac"
+  rm -f "$WORK/overture.geojsonseq"
+  if timeout 1500 overturemaps download $extra --bbox="$BBOX" -f geojsonseq --type=place \
+       -o "$WORK/overture.geojsonseq" 2>"$WORK/overture.err" \
+     && [ "$(wc -l < "$WORK/overture.geojsonseq")" -gt 1000 ]; then
+    echo "  $(wc -l < "$WORK/overture.geojsonseq") places (attempt $attempt)"
+    overture_ok=1
+    break
+  fi
+  echo "  attempt $attempt failed: $(tail -n 1 "$WORK/overture.err" | cut -c1-200)"
+  sleep $((attempt * 20))
+done
+if [ "$overture_ok" != "1" ]; then echo "WARNING: Overture download failed"; rm -f "$WORK/overture.geojsonseq"; fi
 
 step "vector tiles (Planetiler, OpenMapTiles schema)"
 curl -fL --retry 4 -sS -o "$WORK/planetiler.jar" \
@@ -114,6 +127,22 @@ out.close()
 PY
   true
 )
+
+step "compare with the published pack"
+# FORCE_PUBLISH=true (manual run) publishes even when the build is smaller.
+mkdir -p "$WORK/prev"
+if gh release download data -p stats.json -D "$WORK/prev" --clobber 2>/dev/null; then
+  if ! python3 pipeline/check_regression.py "$WORK/prev/stats.json" "$OUT/stats.json"; then
+    if [ "${FORCE_PUBLISH:-false}" = "true" ]; then
+      echo "publishing anyway: FORCE_PUBLISH is set"
+    else
+      echo "ERROR: not publishing; the published pack stays as it is"
+      exit 1
+    fi
+  fi
+else
+  echo "no published pack to compare with"
+fi
 
 step "publish release 'data' ($VERSION)"
 if ! gh release view data >/dev/null 2>&1; then

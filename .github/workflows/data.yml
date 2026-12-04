@@ -4,6 +4,11 @@ name: data
 # to the release tagged "data".
 on:
   workflow_dispatch:
+    inputs:
+      force_publish:
+        description: "Publish even if the pack is smaller than the published one"
+        type: boolean
+        default: false
   schedule:
     - cron: "23 10 3 * *"   # monthly refresh
   push:
@@ -27,6 +32,7 @@ jobs:
     timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
+      FORCE_PUBLISH: ${{ inputs.force_publish || 'false' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
