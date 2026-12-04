@@ -293,9 +293,9 @@ add(id="water-name", type="symbol", source_layer="water_name", minzoom=11,
             "text-max-width": 7, "text-letter-spacing": 0.05},
     paint={"text-color": TXT_WATER, "text-halo-color": HALO, "text-halo-width": 1.2})
 
-add(id="housenumber", type="symbol", source_layer="housenumber", minzoom=17,
+add(id="housenumber", type="symbol", source_layer="housenumber", minzoom=16.4,
     layout={"text-field": ["get", "housenumber"], "text-font": REG,
-            "text-size": zlin(17, 10, 19, 12.5), "text-padding": 3},
+            "text-size": zlin(16.4, 9.5, 19, 12.5), "text-padding": 3},
     paint={"text-color": TXT_HOUSE, "text-halo-color": "#f7f4ee", "text-halo-width": 1.2})
 
 ROAD_LABELS = [
@@ -363,12 +363,12 @@ add(id="me-dot", type="circle", source="me", filter=["==", ["get", "kind"], "dot
     paint={"circle-radius": 6.5, "circle-color": "#1a73e8", "circle-pitch-alignment": "map"})
 
 add(id="poi-dot", type="circle", source="pois",
-    paint={"circle-radius": zlin(13, 3.2, 16, 4.6, 19, 6.5),
+    paint={"circle-radius": zlin(13, 3.0, 16, 4.0, 19, 5.5),
            "circle-color": ["coalesce", ["get", "color"], "#868e96"],
            "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.4})
 add(id="poi-label", type="symbol", source="pois",
-    layout={"text-field": ["get", "name"], "text-font": MED, "text-size": zlin(13, 10.5, 17, 12.5),
-            "text-anchor": "top", "text-offset": [0, 0.55], "text-max-width": 8, "text-padding": 4,
+    layout={"text-field": ["get", "name"], "text-font": MED, "text-size": zlin(13, 10.5, 17, 12),
+            "text-anchor": "top", "text-offset": [0, 0.5], "text-max-width": 8, "text-padding": 5,
             "symbol-sort-key": ["-", 20, ["coalesce", ["get", "rank"], 1]]},
     paint={"text-color": ["coalesce", ["get", "color"], "#495057"],
            "text-halo-color": HALO, "text-halo-width": 1.5})

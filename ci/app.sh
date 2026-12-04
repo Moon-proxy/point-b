@@ -26,11 +26,9 @@ APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
 cp "$APK" "work/point-b-$VER.apk"
 ls -la "work/point-b-$VER.apk"
 
-echo "=== emulator builds (x86_64), one per map engine backend"
+echo "=== emulator build (x86_64)"
 ./gradlew --no-daemon --console=plain :app:assembleDebug -PpointbAbis=x86_64
-cp app/build/outputs/apk/debug/*.apk work/smoke/point-b-smoke-opengl.apk
-./gradlew --no-daemon --console=plain :app:assembleDebug -PpointbAbis=x86_64 -PpointbRenderer=vulkan
-cp app/build/outputs/apk/debug/*.apk work/smoke/point-b-smoke-vulkan.apk
+cp app/build/outputs/apk/debug/*.apk work/smoke/point-b-smoke.apk
 ls -la work/smoke/
 
 if [ "${PUBLISH:-true}" = "true" ]; then

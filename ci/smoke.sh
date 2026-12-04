@@ -4,7 +4,7 @@
 # reactivecircus/android-emulator-runner.
 set -uo pipefail
 mkdir -p work/report
-APK="${SMOKE_APK:-work/smoke/point-b-smoke-opengl.apk}"
+APK=work/smoke/point-b-smoke.apk
 PKG=app.pointb
 shot() { adb exec-out screencap -p > "work/report/$1.png"; echo "screenshot $1: $(stat -c %s "work/report/$1.png") bytes"; }
 # One string on purpose: the device shell re-parses it, so quotes inside survive.
@@ -46,14 +46,11 @@ launch "--es q 'аптека'";                        sleep 6;  shot 07-search-
 launch "--es q '800 macleod'";                   sleep 6;  shot 08-search-address
 launch "--es q 'calgary tower' --ez pick true";  sleep 12; shot 09-place-card
 
-# Control: the engine's own demo style with labels from the network. If its labels are
-# missing too, the emulator's graphics stack cannot draw map text and the screenshots
-# above say nothing about labels.
-launch "--es style demo";                        sleep 25; shot 10-control-demo-style
-
 applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
 applog logcat.txt
 
-grep -h -E "PointB|Mbgl" work/report/logcat.txt | tail -40
+grep -h "PointB" work/report/logcat.txt | tail -20
 if grep -q "FATAL EXCEPTION" work/report/logcat.txt; then echo "ERROR: the app crashed"; exit 1; fi
+# The engine reports how many labels it placed; zero means fonts or label layers are broken.
+if ! grep -q -E "diag: labels placed=[1-9]" work/report/logcat.txt; then echo "ERROR: no map labels were placed"; exit 1; fi
 echo "smoke test finished"

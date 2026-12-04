@@ -94,7 +94,6 @@ class MainActivity : AppCompatActivity() {
     private var pendingIntent: Intent? = null
     private var suppressSearch = false
     private var flatBuildings: Boolean? = null
-    private var fontsDir: java.io.File? = null
 
     private val searchRunnable = Runnable { runSearch(pickFirst = false) }
 
@@ -363,13 +362,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadStyle(m: MapLibreMap, pk: DataPack.Info) {
         style = null
-        val json = StyleLoader.load(this, pk.tiles, fontsDir)
+        val json = StyleLoader.load(this, pk.tiles)
         m.setStyle(Style.Builder().fromJson(json), object : Style.OnStyleLoaded {
             override fun onStyleLoaded(loaded: Style) {
                 style = loaded
                 flatBuildings = null
                 applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
-                Log.i(TAG, "map ready, data " + pk.version + ", glyphs " + (if (fontsDir == null) "asset" else "file"))
+                Log.i(TAG, "map ready, data " + pk.version)
                 refreshPois()
                 selected?.let { showPlace(it, moveCamera = false) }
                 tracker.last?.let { onLocation(it) }
@@ -392,9 +391,7 @@ class MainActivity : AppCompatActivity() {
                 "place-suburb", "place-neighbourhood", "poi-label",
             ).size
             val dots = m.queryRenderedFeatures(all, "poi-dot").size
-            val glyph = assets.open("fonts/NotoSans-Regular/0-255.pbf").use { it.readBytes().size }
-            Log.i(TAG, "diag: labels placed=$placed, dots=$dots, glyph asset bytes=$glyph, " +
-                "glyphs=" + (if (fontsDir == null) "asset" else "file") + ", zoom=" + m.cameraPosition.zoom)
+            Log.i(TAG, "diag: labels placed=$placed, dots=$dots, zoom=" + m.cameraPosition.zoom)
         } catch (e: Exception) {
             Log.w(TAG, "diag failed: $e")
         }
@@ -424,9 +421,9 @@ class MainActivity : AppCompatActivity() {
         if (style == null) return
         val zoom = m.cameraPosition.zoom
         val minRank = when {
-            zoom >= 17.0 -> 1
-            zoom >= 16.3 -> 3
-            zoom >= 15.5 -> 5
+            zoom >= 17.6 -> 1
+            zoom >= 16.8 -> 3
+            zoom >= 15.7 -> 5
             zoom >= 14.5 -> 7
             zoom >= 13.0 -> 9
             else -> -1
@@ -477,7 +474,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun placesToGeoJson(list: List<Place>, d: SearchDb): String {
         val features = JSONArray()
+        val sel = selected
         for (p in list) {
+            if (sel != null && !sel.isAddress && sel.id == p.id) continue
             val props = JSONObject()
             props.put("id", p.id)
             props.put("name", mapLabel(p.name))
@@ -662,6 +661,7 @@ class MainActivity : AppCompatActivity() {
         val props = JSONObject().put("name", mapLabel(p.name))
         setSource("sel", JSONObject().put("type", "FeatureCollection")
             .put("features", JSONArray().put(feature(p.lon, p.lat, props))).toString())
+        refreshPois()
 
         if (moveCamera) {
             val m = map ?: return
@@ -684,6 +684,7 @@ class MainActivity : AppCompatActivity() {
         selected = null
         placeCard.visibility = View.GONE
         setSource("sel", EMPTY_FC)
+        refreshPois()
     }
 
     private fun setTextOrGone(view: TextView, text: String) {
@@ -826,35 +827,6 @@ class MainActivity : AppCompatActivity() {
      *   --es cam "lat,lon,zoom,tilt"   jump the camera
      */
     private fun handleIntent(intent: Intent) {
-        // --es glyphs file|asset : where the map engine reads the bundled fonts from
-        val glyphs = intent.getStringExtra("glyphs")
-        if (glyphs != null && (glyphs == "file") != (fontsDir != null)) {
-            intent.removeExtra("glyphs")
-            val m = map
-            val pk = info
-            if (m != null && pk != null) {
-                dbExec.execute {
-                    val dir = if (glyphs == "file") StyleLoader.extractFonts(this) else null
-                    ui.post {
-                        fontsDir = dir
-                        pendingIntent = intent
-                        loadStyle(m, pk)
-                    }
-                }
-                return
-            }
-        }
-        // --es style demo : load the engine's public demo style (a rendering control for tests)
-        if (intent.getStringExtra("style") == "demo") {
-            val m = map ?: return
-            style = null
-            m.setLatLngBoundsForCameraTarget(null)
-            m.setMinZoomPreference(0.0)
-            m.setStyle(Style.Builder().fromUri("https://demotiles.maplibre.org/style.json"))
-            m.cameraPosition = CameraPosition.Builder().target(LatLng(48.0, 10.0)).zoom(3.2).tilt(0.0).bearing(0.0).build()
-            Log.i(TAG, "control: demo style requested")
-            return
-        }
         val cam = intent.getStringExtra("cam")
         if (cam != null) {
             val parts = cam.split(",").mapNotNull { it.trim().toDoubleOrNull() }
