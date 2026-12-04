@@ -29,6 +29,9 @@ val ksAlias: String = env("POINTB_KEY_ALIAS") ?: "pointb"
 android {
     namespace = "app.pointb"
     compileSdk = 36
+    // An installed NDK is needed only to strip debug symbols from the native libraries
+    // (the routing engine is 130 MB with them); CI passes the version it has: -PpointbNdk=...
+    (project.findProperty("pointbNdk") as String?)?.takeIf { it.isNotEmpty() }?.let { ndkVersion = it }
 
     defaultConfig {
         applicationId = "app.pointb"

@@ -20,14 +20,24 @@ echo "=== style is generated from tools/make_style.py; fail if the committed cop
 python3 tools/make_style.py /tmp/style.json >/dev/null
 cmp /tmp/style.json app/src/main/assets/style.json
 
+# Stripping the native libraries needs an NDK; use the newest one installed on the runner.
+NDK_VER="$(ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk" 2>/dev/null | sort -V | tail -1 || true)"
+echo "NDK for stripping: ${NDK_VER:-none}"
+GRADLE_NDK=""; [ -n "$NDK_VER" ] && GRADLE_NDK="-PpointbNdk=$NDK_VER"
+
 echo "=== release build (arm64-v8a)"
-./gradlew --no-daemon --console=plain :app:assembleRelease
+./gradlew --no-daemon --console=plain :app:assembleRelease $GRADLE_NDK
 APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
 cp "$APK" "work/point-b-$VER.apk"
 ls -la "work/point-b-$VER.apk"
+unzip -l "work/point-b-$VER.apk" | grep -E "\.so$" || true
+if [ "$(stat -c %s "work/point-b-$VER.apk")" -gt 90000000 ]; then
+  echo "ERROR: the APK is far too big; native libraries were probably not stripped"
+  exit 1
+fi
 
 echo "=== emulator build (x86_64)"
-./gradlew --no-daemon --console=plain :app:assembleDebug -PpointbAbis=x86_64
+./gradlew --no-daemon --console=plain :app:assembleDebug -PpointbAbis=x86_64 $GRADLE_NDK
 cp app/build/outputs/apk/debug/*.apk work/smoke/point-b-smoke.apk
 ls -la work/smoke/
 
