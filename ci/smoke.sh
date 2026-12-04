@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Emulator smoke test: install the app, let it download the data pack, and take
-# screenshots of the map, a search and a place card. Runs inside
+# screenshots of the map, searches, a place with its entrance, and routes. Runs inside
 # reactivecircus/android-emulator-runner.
 set -uo pipefail
 mkdir -p work/report
@@ -10,10 +10,12 @@ shot() { adb exec-out screencap -p > "work/report/$1.png"; echo "screenshot $1: 
 # One string on purpose: the device shell re-parses it, so quotes inside survive.
 launch() { adb shell "am start -n $PKG/.MainActivity $1" >/dev/null; }
 
-if ! curl -fsSL -o /dev/null --max-time 60 "https://github.com/$GITHUB_REPOSITORY/releases/download/data/manifest.json"; then
+if ! curl -fsSL -o work/manifest.json --max-time 60 "https://github.com/$GITHUB_REPOSITORY/releases/download/data/manifest.json"; then
   echo "SKIP: no data pack has been published yet, nothing to show on the map"
   exit 0
 fi
+echo "data pack: $(grep -o '"version": *"[^"]*"' work/manifest.json)"
+HAS_ROUTING=0; grep -q "routing.tar.gz" work/manifest.json && HAS_ROUTING=1
 
 adb install -r "$APK" || exit 1
 adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
@@ -45,6 +47,16 @@ launch "--es q 'tim hortons'";                   sleep 6;  shot 06-search-name
 launch "--es q 'аптека'";                        sleep 6;  shot 07-search-category-ru
 launch "--es q '800 macleod'";                   sleep 6;  shot 08-search-address
 launch "--es q 'calgary tower' --ez pick true";  sleep 12; shot 09-place-card
+launch "--es q 't2g 2m3'";                       sleep 6;  shot 10-search-postal-code
+launch "--es q '6455 macleod' --ez pick true";   sleep 10; shot 11-address-card
+launch "--es cam '51.0440,-114.0700,15.5,0' --es chip fuel";            sleep 8;  shot 12-category-fuel
+launch "--es q 'x'";                             sleep 3
+launch "--es cam '51.0455,-114.0640,17.3,0' --es demo entrance";        sleep 9;  shot 13-entrance
+sleep 1; shot 14-entrance-next-frame
+launch "--es pin '51.0390,-114.0705'";           sleep 6;  shot 15-point-on-map
+launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";         sleep 25; shot 16-route-car
+launch "--es route '51.0461,-114.0652;51.0380,-114.0790;pedestrian'";   sleep 15; shot 17-route-walk
+launch "--es route '51.0461,-114.0652;51.2920,-114.0140;bicycle'";      sleep 20; shot 18-route-bike-airdrie
 
 applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
 applog logcat.txt
@@ -53,4 +65,12 @@ grep -h "PointB" work/report/logcat.txt | tail -20
 if grep -q "FATAL EXCEPTION" work/report/logcat.txt; then echo "ERROR: the app crashed"; exit 1; fi
 # The engine reports how many labels it placed; zero means fonts or label layers are broken.
 if ! grep -q -E "diag: labels placed=[1-9]" work/report/logcat.txt; then echo "ERROR: no map labels were placed"; exit 1; fi
+if [ "$HAS_ROUTING" = "1" ]; then
+  routes=$(grep -c "PointB.*route: " work/report/logcat.txt)
+  echo "routes built: $routes"
+  if [ "$routes" -lt 3 ]; then echo "ERROR: expected 3 routes"; grep -h "PointB.*rout" work/report/logcat.txt | tail -20; exit 1; fi
+  grep -q "entrance shown" work/report/logcat.txt || echo "WARNING: no entrance was shown"
+else
+  echo "NOTE: the published data pack has no routing graph yet; routes were not checked"
+fi
 echo "smoke test finished"

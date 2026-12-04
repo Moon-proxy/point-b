@@ -1,19 +1,20 @@
 package app.pointb
 
+import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
 class ResultsAdapter(private val onClick: (Place) -> Unit) : RecyclerView.Adapter<ResultsAdapter.Holder>() {
 
-    class Row(val place: Place, val subtitle: String, val distance: String, val color: Int)
+    class Row(val place: Place, val subtitle: String, val distance: String, val icon: Bitmap?)
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
-        val dot: View = view.findViewById(R.id.dot)
+        val icon: ImageView = view.findViewById(R.id.icon)
         val title: TextView = view.findViewById(R.id.title)
         val subtitle: TextView = view.findViewById(R.id.subtitle)
         val distance: TextView = view.findViewById(R.id.distance)
@@ -39,10 +40,7 @@ class ResultsAdapter(private val onClick: (Place) -> Unit) : RecyclerView.Adapte
         holder.subtitle.text = row.subtitle
         holder.subtitle.visibility = if (row.subtitle.isEmpty()) View.GONE else View.VISIBLE
         holder.distance.text = row.distance
-        val dot = GradientDrawable()
-        dot.shape = GradientDrawable.OVAL
-        dot.setColor(row.color)
-        holder.dot.background = dot
+        holder.icon.setImageBitmap(row.icon)
         holder.itemView.setOnClickListener { onClick(row.place) }
     }
 

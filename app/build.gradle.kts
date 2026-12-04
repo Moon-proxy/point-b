@@ -72,6 +72,11 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
+
+    packaging {
+        // both native libraries may bring the C++ runtime along
+        jniLibs { pickFirsts += "**/libc++_shared.so" }
+    }
 }
 
 kotlin {
@@ -86,4 +91,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    // Offline routing engine (Valhalla 3.9.2). The road graph in the data pack is built by the
+    // same Valhalla version: change the two together (VALHALLA_IMAGE in ci/data.sh).
+    implementation("io.github.rallista:valhalla-mobile:0.6.6")
 }

@@ -282,6 +282,16 @@ add(id="building-3d", type="fill-extrusion", source_layer="building", minzoom=15
 road_layers("bridge")
 path_and_rail("bridge")
 
+# ------------------------------------------------------- route of the app ---
+# Above roads and buildings, below every label, so street names along the way stay readable.
+IS_ROUTE_LINE = ["==", ["geometry-type"], "LineString"]
+add(id="route-casing", type="line", source="route", filter=IS_ROUTE_LINE,
+    layout={"line-cap": "round", "line-join": "round"},
+    paint={"line-color": "#1b43b8", "line-width": zexp(1.4, 9, 5, 14, 9, 18, 16)})
+add(id="route-line", type="line", source="route", filter=IS_ROUTE_LINE,
+    layout={"line-cap": "round", "line-join": "round"},
+    paint={"line-color": "#4b7bff", "line-width": zexp(1.4, 9, 3, 14, 6, 18, 12)})
+
 # ------------------------------------------------------------------ labels --
 add(id="waterway-name", type="symbol", source_layer="waterway", minzoom=13,
     filter=["has", "name"],
@@ -362,27 +372,64 @@ add(id="me-dot-halo", type="circle", source="me", filter=["==", ["get", "kind"],
 add(id="me-dot", type="circle", source="me", filter=["==", ["get", "kind"], "dot"],
     paint={"circle-radius": 6.5, "circle-color": "#1a73e8", "circle-pitch-alignment": "map"})
 
+# Organisations: a small dot for every one of them, and on top an icon with the name
+# wherever there is room (icons are images "g-<group>" that the app draws at start).
 add(id="poi-dot", type="circle", source="pois",
-    paint={"circle-radius": zlin(13, 3.0, 16, 4.0, 19, 5.5),
+    paint={"circle-radius": zlin(13, 2.2, 16, 3.0, 19, 4.0),
            "circle-color": ["coalesce", ["get", "color"], "#868e96"],
-           "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.4})
-add(id="poi-label", type="symbol", source="pois",
-    layout={"text-field": ["get", "name"], "text-font": MED, "text-size": zlin(13, 10.5, 17, 12),
-            "text-anchor": "top", "text-offset": [0, 0.5], "text-max-width": 8, "text-padding": 5,
+           "circle-stroke-color": "#ffffff", "circle-stroke-width": 1.1})
+add(id="poi-icon", type="symbol", source="pois",
+    layout={"icon-image": ["concat", "g-", ["get", "grp"]],
+            "icon-size": zlin(13, 0.62, 16, 0.8, 18.5, 1.0), "icon-padding": 1,
+            "text-field": ["get", "name"], "text-font": MED, "text-size": zlin(13, 10.5, 17, 12),
+            "text-anchor": "top", "text-offset": [0, 1.05], "text-max-width": 8, "text-padding": 4,
+            "text-optional": True,
             "symbol-sort-key": ["-", 20, ["coalesce", ["get", "rank"], 1]]},
     paint={"text-color": ["coalesce", ["get", "color"], "#495057"],
            "text-halo-color": HALO, "text-halo-width": 1.5})
 
-add(id="sel-halo", type="circle", source="sel",
-    paint={"circle-radius": 15, "circle-color": "#e03131", "circle-opacity": 0.2})
-add(id="sel-dot", type="circle", source="sel",
-    paint={"circle-radius": 8, "circle-color": "#e03131",
+# Ends of the route: A and B.
+add(id="route-end", type="circle", source="route", filter=["==", ["geometry-type"], "Point"],
+    paint={"circle-radius": 11, "circle-color": ["match", ["get", "kind"], "a", "#2f9e44", "#e03131"],
            "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5})
-add(id="sel-label", type="symbol", source="sel",
-    layout={"text-field": ["get", "name"], "text-font": MED, "text-size": 13.5, "text-anchor": "top",
-            "text-offset": [0, 0.9], "text-max-width": 9, "text-allow-overlap": True,
+add(id="route-end-label", type="symbol", source="route", filter=["==", ["geometry-type"], "Point"],
+    layout={"text-field": ["match", ["get", "kind"], "a", "A", "B"], "text-font": MED, "text-size": 13,
+            "text-allow-overlap": True, "text-ignore-placement": True},
+    paint={"text-color": "#ffffff"})
+
+# The selected place.
+add(id="sel-halo", type="circle", source="sel",
+    paint={"circle-radius": 21, "circle-color": "#e03131", "circle-opacity": 0.22})
+add(id="sel-icon", type="symbol", source="sel",
+    layout={"icon-image": ["concat", "g-", ["get", "grp"]], "icon-size": 1.3,
+            "icon-allow-overlap": True, "icon-ignore-placement": True,
+            "text-field": ["get", "name"], "text-font": MED, "text-size": 13.5, "text-anchor": "top",
+            "text-offset": [0, 1.35], "text-max-width": 9, "text-allow-overlap": True,
             "text-ignore-placement": True},
     paint={"text-color": "#c92a2a", "text-halo-color": HALO, "text-halo-width": 2})
+
+# Entrances of the selected place's building. The app animates "entr-pulse" (radius, opacity)
+# and "entr-arrow" (icon-translate) for the entrance to use; the other doors are plain dots.
+ENTR = "#0ca678"
+IS_MAIN_DOOR = ["==", ["get", "primary"], 1]
+add(id="entr-pulse", type="circle", source="entr", filter=IS_MAIN_DOOR,
+    paint={"circle-radius": 10, "circle-color": ENTR, "circle-opacity": 0.0,
+           "circle-stroke-color": ENTR, "circle-stroke-width": 2, "circle-stroke-opacity": 0.0,
+           "circle-pitch-alignment": "map"})
+add(id="entr-dot", type="circle", source="entr",
+    paint={"circle-radius": ["case", IS_MAIN_DOOR, 6, 4], "circle-color": ENTR,
+           "circle-stroke-color": "#ffffff", "circle-stroke-width": ["case", IS_MAIN_DOOR, 2.2, 1.5],
+           "circle-pitch-alignment": "map"})
+add(id="entr-arrow", type="symbol", source="entr", filter=IS_MAIN_DOOR,
+    layout={"icon-image": "entr-arrow", "icon-anchor": "top", "icon-rotate": ["get", "brg"],
+            "icon-rotation-alignment": "map", "icon-pitch-alignment": "map",
+            "icon-allow-overlap": True, "icon-ignore-placement": True},
+    paint={"icon-translate-anchor": "map"})
+add(id="entr-label", type="symbol", source="entr", filter=IS_MAIN_DOOR,
+    layout={"text-field": ["get", "label"], "text-font": MED, "text-size": 12.5,
+            "text-variable-anchor": ["left", "right", "bottom", "top"], "text-radial-offset": 1.1,
+            "text-allow-overlap": True, "text-ignore-placement": True},
+    paint={"text-color": "#087f5b", "text-halo-color": HALO, "text-halo-width": 2})
 
 style = {
     "version": 8,
@@ -395,6 +442,8 @@ style = {
         "pois": {"type": "geojson", "data": EMPTY},
         "sel": {"type": "geojson", "data": EMPTY},
         "me": {"type": "geojson", "data": EMPTY},
+        "route": {"type": "geojson", "data": EMPTY},
+        "entr": {"type": "geojson", "data": EMPTY},
     },
     "layers": layers,
 }

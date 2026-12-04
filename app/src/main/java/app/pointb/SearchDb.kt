@@ -22,6 +22,23 @@ class SearchDb(file: File) : Closeable {
     val meta: Map<String, String>
     private val hiddenGroups: String
 
+    // Packs built before a column existed are still readable: the column is simply absent.
+    private val hasBuildings: Boolean = columns("poi").contains("bld") && columns("entr").isNotEmpty()
+    private val hasTail: Boolean = columns("addr").contains("tail")
+    private val poiCols: String = if (hasBuildings) "$POI_COLS, p.bld" else POI_COLS
+    private val addrCols: String = "a.id, a.label, a.lat, a.lon" + if (hasTail) ", a.tail" else ""
+
+    private fun columns(table: String): Set<String> {
+        val out = HashSet<String>()
+        try {
+            db.rawQuery("PRAGMA table_info($table)", null).use { c ->
+                while (c.moveToNext()) out.add(c.getString(1))
+            }
+        } catch (e: Exception) {
+        }
+        return out
+    }
+
     init {
         val g = HashMap<String, Group>()
         db.rawQuery("SELECT id, label, color, rank, map FROM grp", null).use { c ->
@@ -43,14 +60,14 @@ class SearchDb(file: File) : Closeable {
     }
 
     fun poi(id: Long): Place? =
-        db.rawQuery("SELECT $POI_COLS FROM poi p WHERE p.id = ?", arrayOf(id.toString())).use { c ->
+        db.rawQuery("SELECT $poiCols FROM poi p WHERE p.id = ?", arrayOf(id.toString())).use { c ->
             if (c.moveToFirst()) readPoi(c) else null
         }
 
     /** Places to draw as dots for the visible part of the map. */
     fun inBounds(south: Double, west: Double, north: Double, east: Double, minRank: Int, limit: Int): List<Place> {
         val notIn = if (hiddenGroups.isEmpty()) "" else "AND p.grp NOT IN ($hiddenGroups)"
-        val sql = "SELECT $POI_COLS FROM poi p WHERE p.lat BETWEEN ? AND ? AND p.lon BETWEEN ? AND ? " +
+        val sql = "SELECT $poiCols FROM poi p WHERE p.lat BETWEEN ? AND ? AND p.lon BETWEEN ? AND ? " +
             "AND p.rank >= $minRank $notIn ORDER BY p.rank DESC LIMIT $limit"
         val args = arrayOf(south.toString(), north.toString(), west.toString(), east.toString())
         val out = ArrayList<Place>()
@@ -67,7 +84,7 @@ class SearchDb(file: File) : Closeable {
         val qNorm = tokens.joinToString(" ")
 
         val pois = ArrayList<Pair<Double, Place>>()
-        val poiSql = "SELECT $POI_COLS FROM poi_fts JOIN poi p ON p.id = poi_fts.docid " +
+        val poiSql = "SELECT $poiCols FROM poi_fts JOIN poi p ON p.id = poi_fts.docid " +
             "WHERE poi_fts MATCH ? ORDER BY $NEAR LIMIT 300"
         try {
             db.rawQuery(poiSql, arrayOf(match, lat.toString(), lat.toString(), lon.toString(), lon.toString())).use { c ->
@@ -82,12 +99,12 @@ class SearchDb(file: File) : Closeable {
         pois.sortByDescending { it.first }
 
         val addrs = ArrayList<Pair<Double, Place>>()
-        val addrSql = "SELECT a.id, a.label, a.lat, a.lon FROM addr_fts JOIN addr a ON a.id = addr_fts.docid " +
+        val addrSql = "SELECT $addrCols FROM addr_fts JOIN addr a ON a.id = addr_fts.docid " +
             "WHERE addr_fts MATCH ? ORDER BY ((a.lat - ?) * (a.lat - ?) + (a.lon - ?) * (a.lon - ?) * 0.4) LIMIT 200"
         try {
             db.rawQuery(addrSql, arrayOf(match, lat.toString(), lat.toString(), lon.toString(), lon.toString())).use { c ->
                 while (c.moveToNext()) {
-                    val p = Place(c.getLong(0), true, c.getString(1), "", "", c.getString(1), "", "", "", c.getDouble(2), c.getDouble(3), 0)
+                    val p = readAddress(c)
                     addrs.add(scoreAddress(p, tokens, lat, lon) to p)
                 }
             }
@@ -130,10 +147,11 @@ class SearchDb(file: File) : Closeable {
 
     private fun scoreAddress(p: Place, tokens: List<String>, lat: Double, lon: Double): Double {
         val words = normalize(p.name).split(' ')
+        val tail = normalize(p.addr).split(' ')
         var s = 0.0
         if (words.isNotEmpty() && words[0] == tokens[0]) s += 50
         var exact = 0
-        for (t in tokens) if (words.contains(t)) exact++
+        for (t in tokens) if (words.contains(t) || tail.contains(t)) exact++
         s += exact * 10
         val km = Geo.distanceM(lat, lon, p.lat, p.lon) / 1000.0
         s -= minOf(km, 40.0)
@@ -145,7 +163,76 @@ class SearchDb(file: File) : Closeable {
         cat = c.getString(3) ?: "", addr = c.getString(4) ?: "", phone = c.getString(5) ?: "",
         web = c.getString(6) ?: "", hours = c.getString(7) ?: "",
         lat = c.getDouble(8), lon = c.getDouble(9), rank = c.getInt(10),
+        bld = if (hasBuildings) c.getLong(11) else 0L,
     )
+
+    private fun readAddress(c: Cursor): Place = Place(
+        id = c.getLong(0), isAddress = true, name = c.getString(1) ?: "", grp = "pin", cat = "",
+        addr = if (hasTail) c.getString(4) ?: "" else "", phone = "", web = "", hours = "",
+        lat = c.getDouble(2), lon = c.getDouble(3), rank = 0,
+    )
+
+    /**
+     * The nearest places of the given groups around a point (category buttons under the search box).
+     * The search area grows until enough places are found.
+     */
+    fun byGroups(groupIds: List<String>, lat: Double, lon: Double, want: Int = 30): List<Place> {
+        val ids = groupIds.filter { it.all { ch -> ch.isLetterOrDigit() || ch == '_' } }
+        if (ids.isEmpty()) return emptyList()
+        val inList = ids.joinToString(",") { "'$it'" }
+        var out: ArrayList<Place> = ArrayList()
+        for (half in doubleArrayOf(0.025, 0.07, 0.2, 1.5)) {
+            val sql = "SELECT $poiCols FROM poi p WHERE p.lat BETWEEN ? AND ? AND p.lon BETWEEN ? AND ? " +
+                "AND p.grp IN ($inList) ORDER BY $NEAR LIMIT 60"
+            val args = arrayOf(
+                (lat - half).toString(), (lat + half).toString(),
+                (lon - half * 1.6).toString(), (lon + half * 1.6).toString(),
+                lat.toString(), lat.toString(), lon.toString(), lon.toString(),
+            )
+            out = ArrayList()
+            db.rawQuery(sql, args).use { c -> while (c.moveToNext()) out.add(readPoi(c)) }
+            if (out.size >= want) break
+        }
+        return out
+    }
+
+    /** Doors of a building, as mapped in OpenStreetMap. */
+    fun entrances(bld: Long): List<Entrance> {
+        if (!hasBuildings || bld <= 0) return emptyList()
+        val out = ArrayList<Entrance>()
+        db.rawQuery("SELECT lat, lon, kind, brg, label FROM entr WHERE bld = ?", arrayOf(bld.toString())).use { c ->
+            while (c.moveToNext()) {
+                out.add(Entrance(c.getDouble(0), c.getDouble(1), c.getString(2) == "main", c.getDouble(3), c.getString(4) ?: ""))
+            }
+        }
+        return out
+    }
+
+    /** The address point closest to a spot on the map, within [maxM] metres. */
+    fun nearestAddress(lat: Double, lon: Double, maxM: Double): Place? {
+        val dLat = maxM / 111_320.0
+        val dLon = dLat * 1.6
+        val sql = "SELECT $addrCols FROM addr a WHERE a.lat BETWEEN ? AND ? AND a.lon BETWEEN ? AND ? " +
+            "ORDER BY ((a.lat - ?) * (a.lat - ?) + (a.lon - ?) * (a.lon - ?) * 0.4) LIMIT 1"
+        val args = arrayOf(
+            (lat - dLat).toString(), (lat + dLat).toString(), (lon - dLon).toString(), (lon + dLon).toString(),
+            lat.toString(), lat.toString(), lon.toString(), lon.toString(),
+        )
+        val p = db.rawQuery(sql, args).use { c -> if (c.moveToFirst()) readAddress(c) else null } ?: return null
+        return if (Geo.distanceM(lat, lon, p.lat, p.lon) <= maxM) p else null
+    }
+
+    /** A well-known place with a mapped entrance near a point (used by the automated test). */
+    fun withEntranceNear(lat: Double, lon: Double): Place? {
+        if (!hasBuildings) return null
+        val sql = "SELECT $poiCols FROM poi p WHERE p.lat BETWEEN ? AND ? AND p.lon BETWEEN ? AND ? AND p.bld > 0 " +
+            "ORDER BY p.rank DESC, $NEAR LIMIT 1"
+        val args = arrayOf(
+            (lat - 0.02).toString(), (lat + 0.02).toString(), (lon - 0.03).toString(), (lon + 0.03).toString(),
+            lat.toString(), lat.toString(), lon.toString(), lon.toString(),
+        )
+        return db.rawQuery(sql, args).use { c -> if (c.moveToFirst()) readPoi(c) else null }
+    }
 
     companion object {
         private const val POI_COLS = "p.id, p.name, p.grp, p.cat, p.addr, p.phone, p.web, p.hours, p.lat, p.lon, p.rank"

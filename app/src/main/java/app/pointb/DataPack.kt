@@ -12,7 +12,8 @@ import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 
 /**
- * The offline data pack: vector tiles of the city (PMTiles) and the search database.
+ * The offline data pack: vector tiles of the city (PMTiles), the search database and
+ * the road graph for routing (a Valhalla tile archive with its configuration).
  *
  * It is built by the "data" workflow of this repository and published as assets of
  * the GitHub release tagged `data`. Files are stored under versioned names so that an
@@ -20,7 +21,16 @@ import java.util.zip.GZIPInputStream
  */
 class DataPack(context: Context) {
 
-    class Info(val version: String, val tiles: File, val searchDb: File, val bbox: DoubleArray, val center: DoubleArray)
+    class Info(
+        val version: String,
+        val tiles: File,
+        val searchDb: File,
+        val bbox: DoubleArray,
+        val center: DoubleArray,
+        /** Road graph and engine configuration; null in packs built before routing existed. */
+        val routing: File?,
+        val routingConfig: File?,
+    )
 
     private val dir = File(context.filesDir, "pack").apply { mkdirs() }
     private val manifestFile = File(dir, "manifest.json")
@@ -108,12 +118,19 @@ class DataPack(context: Context) {
         val version = m.getString("version")
         val b = m.getJSONArray("bbox")
         val c = m.getJSONArray("center")
+        val names = HashSet<String>()
+        val files = m.getJSONArray("files")
+        for (i in 0 until files.length()) names.add(files.getJSONObject(i).getString("name"))
+        fun optional(remote: String): File? =
+            if (names.contains(remote)) File(dir, localName(remote, version)).takeIf { it.length() > 0 } else null
         return Info(
             version,
             File(dir, localName("calgary.pmtiles", version)),
             File(dir, localName("search.db.gz", version)),
             doubleArrayOf(b.getDouble(0), b.getDouble(1), b.getDouble(2), b.getDouble(3)),
             doubleArrayOf(c.getDouble(0), c.getDouble(1)),
+            optional("routing.tar.gz"),
+            optional("valhalla.json"),
         )
     }
 
