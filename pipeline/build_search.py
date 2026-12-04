@@ -17,6 +17,7 @@ Output: a SQLite file with
   addr(id, label, lat, lon, tail)      label "800 Macleod Trail SE", tail "Calgary, AB T2G 2M3"
   addr_fts(label)        contentless FTS4, docid = addr.id
   entr(id, bld, lat, lon, kind, brg, label)   building entrances; poi.bld points at the building
+  sig(id, lat, lon, brg, kind)   traffic lights; brg = the direction of travel they apply to, -1 = any
   grp(id, label, color, rank, map)
   meta(key, value)
 
@@ -225,6 +226,20 @@ STREET_HIGHWAYS = {
     "residential", "living_street", "pedestrian",
 }
 PLACE_VALUES = {"city", "town", "village", "hamlet", "suburb", "quarter", "neighbourhood"}
+# roads a route can run along; traffic lights are looked for on these
+ROUTE_HIGHWAYS = STREET_HIGHWAYS | {
+    "service", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",
+    "cycleway", "footway", "path",
+}
+
+
+def bearing_deg(lat1, lon1, lat2, lon2):
+    """Compass bearing from point 1 to point 2."""
+    dx = (lon2 - lon1) * math.cos(math.radians((lat1 + lat2) / 2))
+    dy = lat2 - lat1
+    if dx == 0 and dy == 0:
+        return -1.0
+    return (math.degrees(math.atan2(dx, dy)) + 360.0) % 360.0
 
 
 def osm_address(tags):
@@ -253,6 +268,10 @@ def read_osm(path, bbox, places, stats):
     osm_addrs = []          # (housenumber, street, city, postal, lat, lon)
     streets = defaultdict(list)
     doors = {}              # node id -> (lat, lon, kind, label)
+    # Traffic lights: node id -> [lat, lon, bearing, kind, direction tag]. A light mapped at the
+    # stop line of one approach carries a direction ("forward" / "backward" along its way);
+    # the way pass below turns that into the compass direction of the traffic it stops.
+    signals = {}
 
     def tagdict(o):
         return {t.k: t.v for t in o.tags}
@@ -308,6 +327,13 @@ def read_osm(path, bbox, places, stats):
             except Exception:
                 return
             tags = tagdict(n)
+            hw = tags.get("highway")
+            if bbox.has(lat, lon) and (hw == "traffic_signals" or (
+                    hw == "crossing" and (tags.get("crossing") == "traffic_signals"
+                                          or tags.get("crossing:signals") == "yes"))):
+                way_dir = tags.get("traffic_signals:direction") or tags.get("direction") or ""
+                signals[n.id] = [lat, lon, -1.0, "s" if hw == "traffic_signals" else "c",
+                                 way_dir if way_dir in ("forward", "backward") else ""]
             kind = tags.get("entrance")
             if kind in E.KEEP and tags.get("access") not in ("private", "no") and bbox.has(lat, lon):
                 doors[n.id] = (lat, lon, "main" if kind == "main" else "door",
@@ -319,16 +345,29 @@ def read_osm(path, bbox, places, stats):
                 return
             tags = tagdict(w)
             pts = []
+            refs = []
             for nd in w.nodes:
                 try:
                     if nd.location.valid():
                         pts.append((nd.location.lat, nd.location.lon))
+                        refs.append(nd.ref)
                 except Exception:
                     continue
             if not pts:
                 return
             hw = tags.get("highway")
             name = tags.get("name")
+            if hw in ROUTE_HIGHWAYS and len(pts) > 1:
+                for i, ref in enumerate(refs):
+                    sg = signals.get(ref)
+                    if sg is None:
+                        continue
+                    sg.append(True)             # sits on a road
+                    if sg[4] and sg[2] < 0:
+                        a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
+                        along = bearing_deg(a[0], a[1], b[0], b[1])
+                        if along >= 0:
+                            sg[2] = along if sg[4] == "forward" else (along + 180.0) % 360.0
             if hw in STREET_HIGHWAYS and name:
                 streets[name].extend(pts[:: max(1, len(pts) // 8)])
                 return
@@ -354,7 +393,11 @@ def read_osm(path, bbox, places, stats):
         places.add(name, "street", "", lat, lon, "osm", dedupe=False,
                    extra_kw=A.index_text(name))
         stats["osm_streets"] += 1
-    return osm_addrs, {name: len(pts) for name, pts in streets.items()}, doors
+    lights = [(v[0], v[1], round(v[2], 1), v[3]) for v in signals.values() if len(v) > 5]
+    stats["signals"] = len(lights)
+    stats["signals_one_direction"] = sum(1 for v in lights if v[2] >= 0)
+    stats["signals_pedestrian_crossings"] = sum(1 for v in lights if v[3] == "c")
+    return osm_addrs, {name: len(pts) for name, pts in streets.items()}, doors, lights
 
 
 # ------------------------------------------------------------- Overture -----
@@ -605,7 +648,7 @@ def attach_entrances(places, buildings, stats):
 
 # -------------------------------------------------------------- output ------
 
-def write_db(out, places, addresses, buildings, bbox, version, stats):
+def write_db(out, places, addresses, buildings, lights, bbox, version, stats):
     if os.path.exists(out):
         os.remove(out)
     db = sqlite3.connect(out)
@@ -627,6 +670,8 @@ def write_db(out, places, addresses, buildings, bbox, version, stats):
                            tail TEXT NOT NULL DEFAULT '');
         CREATE TABLE entr (id INTEGER PRIMARY KEY, bld INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
                            kind TEXT NOT NULL, brg REAL NOT NULL, label TEXT NOT NULL DEFAULT '');
+        CREATE TABLE sig (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL,
+                          brg REAL NOT NULL, kind TEXT NOT NULL);
         CREATE VIRTUAL TABLE addr_fts USING fts4(label, content="", tokenize=unicode61 "remove_diacritics=1");
     """)
     for gid, (label, color, rank, _kw) in C.GROUPS.items():
@@ -660,6 +705,9 @@ def write_db(out, places, addresses, buildings, bbox, version, stats):
                    ((i, e[0], round(e[1], 6), round(e[2], 6), e[3], e[4], e[5])
                     for i, e in enumerate(buildings.entrances, start=1)))
     db.execute("CREATE INDEX entr_bld ON entr(bld)")
+    db.executemany("INSERT INTO sig VALUES (?,?,?,?,?)",
+                   ((i, round(g[0], 6), round(g[1], 6), g[2], g[3]) for i, g in enumerate(lights, start=1)))
+    db.execute("CREATE INDEX sig_lat ON sig(lat)")
     db.execute("CREATE INDEX addr_lat ON addr(lat)")      # "what is at this point" for a long press on the map
 
     meta = {
@@ -705,10 +753,11 @@ def main():
     places = Places()
 
     log("reading OSM", a.pbf)
-    osm_addrs, street_names, doors = read_osm(a.pbf, bbox, places, stats)
+    osm_addrs, street_names, doors, lights = read_osm(a.pbf, bbox, places, stats)
     stats["osm_addresses"] = len(osm_addrs)
     log(f"OSM: {stats['osm_pois']} places, {stats['osm_streets']} streets, "
-        f"{stats['osm_areas']} areas, {len(osm_addrs)} addresses, {len(doors)} entrance nodes")
+        f"{stats['osm_areas']} areas, {len(osm_addrs)} addresses, {len(doors)} entrance nodes, "
+        f"{len(lights)} traffic lights ({stats['signals_one_direction']} for one direction of travel)")
     book = A.AddressBook()
     # Addresses are spelled like the street labels on the map; when the map itself has two
     # spellings ("Macleod" / "MacLeod"), the one used on most of the street wins.
@@ -750,7 +799,7 @@ def main():
     log(f"Entrances: {stats['entrances']} doors on {stats['entrance_buildings']} buildings, "
         f"{stats['poi_with_entrance']} places inside them")
 
-    write_db(a.out, places, book.rows(), buildings, bbox, a.version, stats)
+    write_db(a.out, places, book.rows(), buildings, lights, bbox, a.version, stats)
     log(f"wrote {a.out}: {stats['poi_total']} places, {stats['addr_total']} addresses, "
         f"{stats['db_bytes'] / 1e6:.1f} MB")
     if a.stats:

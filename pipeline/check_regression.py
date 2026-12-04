@@ -19,6 +19,7 @@ SOURCES = {
     "city_addresses": "City parcel addresses",
     "nar_addresses": "National Address Register (postal codes)",
     "entrances": "Building entrances",
+    "signals": "Traffic lights",
     "osm_pois": "OpenStreetMap places",
 }
 TOTALS = {"poi_total": "places", "addr_total": "addresses"}

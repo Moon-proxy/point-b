@@ -185,6 +185,8 @@ for q in ("800 macleod*", "1410 olympic*", "100 4*", "9 av* sw*", "t2g 2m3*", "t
 show("addresses by town", "select case when instr(tail, ',') > 0 then substr(tail, 1, instr(tail, ',') - 1) else tail end, count(*), sum(tail like '%, AB ___ ___') from addr group by 1 order by 2 desc limit 40")
 show("place addresses (sample)", "select name, addr, src from poi where addr <> '' and id % 997 = 0 limit 60")
 show("place addresses without a postal code (sample)", "select name, addr, src from poi where addr <> '' and addr not like '%, AB ___ ___%' and id % 211 = 0 limit 40")
+show("traffic lights", "select kind, sum(brg >= 0), count(*) from sig group by kind")
+show("traffic lights downtown (sample)", "select lat, lon, brg, kind from sig where lat between 51.044 and 51.048 and lon between -114.075 and -114.060 limit 30")
 show("entrances by kind", "select kind, count(*) from entr group by kind")
 show("places with a known entrance, by group", "select grp, count(*) from poi where bld > 0 group by grp order by 2 desc")
 show("buildings with most places", "select p.bld, count(*), min(p.name), (select count(*) from entr e where e.bld = p.bld) from poi p where p.bld > 0 group by p.bld order by 2 desc limit 25")
