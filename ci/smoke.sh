@@ -53,6 +53,8 @@ launch "--es cam '51.0440,-114.0700,15.5,0' --es chip fuel";            sleep 8;
 launch "--es q 'x'";                             sleep 3
 launch "--es cam '51.0455,-114.0640,17.3,0' --es demo entrance";        sleep 9;  shot 13-entrance
 sleep 1; shot 14-entrance-next-frame
+launch "--es cam '50.9985,-114.0737,16.4,0' --es demo entrance";        sleep 9;  shot 14a-entrance-mall
+launch "--es cam '51.0455,-114.0640,17.3,55' --es demo entrance";       sleep 9;  shot 14b-entrance-3d
 launch "--es pin '51.0390,-114.0705'";           sleep 6;  shot 15-point-on-map
 launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";         sleep 25; shot 16-route-car
 launch "--es route '51.0461,-114.0652;51.0380,-114.0790;pedestrian'";   sleep 15; shot 17-route-walk

@@ -113,7 +113,8 @@ class SearchDb(file: File) : Closeable {
         }
         addrs.sortByDescending { it.first }
 
-        val numberFirst = tokens[0][0].isDigit()
+        // "800 macleod" and a postal code ("t2g 2m3", "t2g2m3") ask for an address first
+        val numberFirst = tokens[0][0].isDigit() || POSTAL_START.matches(tokens[0])
         val out = ArrayList<Place>()
         if (numberFirst) {
             addrs.take(12).mapTo(out) { it.second }
@@ -235,6 +236,7 @@ class SearchDb(file: File) : Closeable {
     }
 
     companion object {
+        private val POSTAL_START = Regex("^[a-z]\\d[a-z](\\d[a-z]\\d)?$")
         private const val POI_COLS = "p.id, p.name, p.grp, p.cat, p.addr, p.phone, p.web, p.hours, p.lat, p.lon, p.rank"
 
         // Squared distance with longitude shortened for Calgary's latitude (cos² 51° ≈ 0.4).

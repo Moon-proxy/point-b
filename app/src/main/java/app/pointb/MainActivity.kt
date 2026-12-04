@@ -343,7 +343,9 @@ class MainActivity : AppCompatActivity() {
                 if (remote.getString("version") != current.version) {
                     ui.post {
                         if (isFinishing || isDestroyed) return@post
-                        Snackbar.make(findViewById<View>(R.id.root), R.string.update_available, 12_000)
+                        // without the road graph routes do not work: keep the offer on screen
+                        val duration = if (urgent) Snackbar.LENGTH_INDEFINITE else 12_000
+                        Snackbar.make(findViewById<View>(R.id.root), R.string.update_available, duration)
                             .setAction(R.string.update_action) { installPack(remote) }
                             .show()
                     }
@@ -879,14 +881,26 @@ class MainActivity : AppCompatActivity() {
             else -> max(cur.zoom, 17.0)
         }
         if (door != null) {
-            // keep both the place and its door on screen
-            val apart = Geo.distanceM(p.lat, p.lon, door.lat, door.lon)
+            // Keep both the place and its door in the part of the map that the search box
+            // and the place card leave free.
             lat = (p.lat + door.lat) / 2
             lon = (p.lon + door.lon) / 2
-            zoom = when {
-                apart > 250 -> 16.0
-                apart > 120 -> 16.8
-                else -> min(max(cur.zoom, 17.6), 18.6)
+            zoom = min(max(cur.zoom, 17.6), 18.6)
+            try {
+                val both = LatLngBounds.Builder()
+                    .include(LatLng(p.lat, p.lon)).include(LatLng(door.lat, door.lon)).build()
+                val side = dp(64)
+                val top = findViewById<View>(R.id.topPanel).bottom + dp(48)
+                val bottom = (if (placeCard.height > 0) placeCard.height else dp(250)) + dp(84)
+                val fit = m.getCameraForLatLngBounds(both, intArrayOf(side, top, side, bottom))
+                val target = fit?.target
+                if (fit != null && target != null) {
+                    lat = target.latitude
+                    lon = target.longitude
+                    zoom = min(fit.zoom, zoom)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "fit entrance: $e")
             }
         }
         m.animateCamera(

@@ -1,18 +1,23 @@
 # Point B
 
 Offline city map for Android: detailed vector map with 3D buildings and house
-numbers, plus offline search over addresses and organisations. The first data
-pack covers Calgary, Alberta and the towns around it.
+numbers, offline search over addresses (with postal codes) and organisations,
+offline routes by car, on foot and by bicycle, and building entrances. The data
+pack covers Calgary, Alberta and 60–65 km around its centre.
 
 - **App** (`app/`): Kotlin + [MapLibre Native](https://maplibre.org). The map is a
-  single PMTiles archive on the device; search is a SQLite FTS database. Nothing
+  single PMTiles archive on the device; search is a SQLite FTS database; routes are
+  calculated on the device by [Valhalla](https://github.com/valhalla/valhalla)
+  (through [valhalla-mobile](https://github.com/Rallista/valhalla-mobile)). Nothing
   is sent anywhere — after the one-time download the app works without a network.
 - **Data pipeline** (`pipeline/`, `ci/data.sh`): GitHub Actions rebuilds the data
   pack monthly and publishes it to the `data` release:
   [Planetiler](https://github.com/onthegomap/planetiler) turns an OpenStreetMap
   extract into vector tiles (OpenMapTiles schema); `build_search.py` merges places
   from OpenStreetMap, Overture Maps and the City of Calgary business licence
-  register, and addresses from the City's parcel address file.
+  register, addresses from the National Address Register (postal codes), the
+  City's parcel address file and OpenStreetMap, and the entrances mapped on
+  OpenStreetMap buildings; Valhalla builds the road graph from the same extract.
 - **Style** (`tools/make_style.py`): generates `app/src/main/assets/style.json`.
 
 ## Install
@@ -24,8 +29,11 @@ phone. On first start the app downloads the data pack (map + search).
 
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.
 - Tile schema © [OpenMapTiles](https://openmaptiles.org/), CC-BY.
+- Addresses and postal codes: Statistics Canada, National Address Register,
+  [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/reference/licence).
 - Addresses and business licences: contains information licensed under the
   Open Government Licence – City of Calgary.
 - Places: [Overture Maps Foundation](https://overturemaps.org) (CDLA Permissive 2.0, Apache 2.0).
+- Routing engine: Valhalla (MIT). Icons: [Maki](https://github.com/mapbox/maki) (CC0).
 - Fonts: Noto Sans (SIL Open Font License), glyphs from
   [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets).
