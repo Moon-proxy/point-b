@@ -358,8 +358,8 @@ class MainActivity : AppCompatActivity() {
         val current = info ?: return
         val prefs = getSharedPreferences("pointb", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        // A pack from before routing existed is worth replacing right away.
-        val urgent = force || current.routing == null
+        // A pack from before routing or traffic lights existed is worth replacing right away.
+        val urgent = force || current.routing == null || db?.hasSignals == false
         if (!urgent && now - prefs.getLong("update_checked", 0L) < 20 * 3600_000L) return
         net.execute {
             try {

@@ -25,7 +25,8 @@ class SearchDb(file: File) : Closeable {
     // Packs built before a column existed are still readable: the column is simply absent.
     private val hasBuildings: Boolean = columns("poi").contains("bld") && columns("entr").isNotEmpty()
     private val hasTail: Boolean = columns("addr").contains("tail")
-    private val hasSignals: Boolean = columns("sig").contains("brg")
+    /** False for a data pack built before traffic lights were collected. */
+    val hasSignals: Boolean = columns("sig").contains("brg")
     private val poiCols: String = if (hasBuildings) "$POI_COLS, p.bld" else POI_COLS
     private val addrCols: String = "a.id, a.label, a.lat, a.lon" + if (hasTail) ", a.tail" else ""
 

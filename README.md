@@ -2,14 +2,18 @@
 
 Offline city map for Android: detailed vector map with 3D buildings and house
 numbers, offline search over addresses (with postal codes) and organisations,
-offline routes by car, on foot and by bicycle, and building entrances. The data
-pack covers Calgary, Alberta and 60–65 km around its centre.
+offline routes by car, on foot and by bicycle with the traffic lights along them,
+and building entrances. The data pack covers Calgary, Alberta and 60–65 km around
+its centre. An optional online layer shows the City of Calgary's current traffic
+incidents and traffic cameras.
 
 - **App** (`app/`): Kotlin + [MapLibre Native](https://maplibre.org). The map is a
   single PMTiles archive on the device; search is a SQLite FTS database; routes are
   calculated on the device by [Valhalla](https://github.com/valhalla/valhalla)
-  (through [valhalla-mobile](https://github.com/Rallista/valhalla-mobile)). Nothing
-  is sent anywhere — after the one-time download the app works without a network.
+  (through [valhalla-mobile](https://github.com/Rallista/valhalla-mobile)). After the
+  one-time download the map, search and routes work without a network; the only
+  requests the app makes are the check for a newer data pack and, while the traffic
+  layer is switched on, the City of Calgary's open data (incidents, camera pictures).
 - **Data pipeline** (`pipeline/`, `ci/data.sh`): GitHub Actions rebuilds the data
   pack monthly and publishes it to the `data` release:
   [Planetiler](https://github.com/onthegomap/planetiler) turns an OpenStreetMap
@@ -31,8 +35,8 @@ phone. On first start the app downloads the data pack (map + search).
 - Tile schema © [OpenMapTiles](https://openmaptiles.org/), CC-BY.
 - Addresses and postal codes: Statistics Canada, National Address Register,
   [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/reference/licence).
-- Addresses and business licences: contains information licensed under the
-  Open Government Licence – City of Calgary.
+- Addresses, business licences, current traffic incidents and traffic cameras:
+  contains information licensed under the Open Government Licence – City of Calgary.
 - Places: [Overture Maps Foundation](https://overturemaps.org) (CDLA Permissive 2.0, Apache 2.0).
 - Routing engine: Valhalla (MIT). Icons: [Maki](https://github.com/mapbox/maki) (CC0).
 - Fonts: Noto Sans (SIL Open Font License), glyphs from
