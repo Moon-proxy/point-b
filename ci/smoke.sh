@@ -22,6 +22,12 @@ adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || true
 adb logcat -G 16M || true
 adb logcat -c
+# A freshly booted emulator needs a moment before its network resolves names; the app's
+# first start downloads the data pack, so wait for that rather than test an offline start.
+for i in $(seq 1 45); do
+  if adb shell ping -c 1 -W 2 github.com >/dev/null 2>&1; then echo "emulator network is up after ~$((i*2)) s"; break; fi
+  sleep 2
+done
 adb shell am start -W -n "$PKG/.MainActivity"
 sleep 8
 shot 00-download
