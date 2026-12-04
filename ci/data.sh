@@ -51,7 +51,7 @@ step "City of Calgary open data"
 # Optional sources: the pack is still built when the portal is unreachable.
 python3 pipeline/fetch_socrata.py --domain data.calgary.ca --name "Parcel Address" \
   --fallback-id 9zvu-p8uz --out "$WORK/addresses.csv" || true
-python3 pipeline/fetch_socrata.py --domain data.calgary.ca --name "Calgary Business Licences" \
+python3 pipeline/fetch_socrata.py --domain data.calgary.ca --name "Calgary Business Licenses" \
   --fallback-id vdjc-pybd --out "$WORK/licences.csv" || true
 
 step "Overture Maps places"

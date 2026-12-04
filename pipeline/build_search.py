@@ -425,7 +425,12 @@ def read_overture(path, bbox, places, stats, min_conf=0.55):
             hier = ""
             if isinstance(tax, dict) and isinstance(tax.get("hierarchy"), list):
                 hier = " ".join(str(x).replace("_", " ") for x in tax["hierarchy"])
-            grp = C.overture_group(" ".join(x for x in (cat or "", hier) if x))
+            grp = C.overture_group(cat or "")
+            if grp == "other" and hier:
+                grp = C.overture_group(hier)
+            # Overture files many small clinics under "hospital"
+            if grp == "hospital" and "hospital" not in name.lower():
+                grp = "health"
             addrs = _as_obj(p.get("addresses")) or []
             addr = ""
             if isinstance(addrs, list) and addrs and isinstance(addrs[0], dict):
@@ -473,8 +478,11 @@ def read_licences(path, bbox, places, stats):
         if i_name is None:
             log("licences: no trade-name column, skipping; header =", header)
             return
+        home_values = defaultdict(int)
+        stats["licence_home_values"] = home_values
         for row in rd:
             stats["licence_rows"] += 1
+            home_values[cell(row, i_home)[:12]] += 1
             if cell(row, i_home).upper() in ("Y", "YES", "TRUE"):
                 stats["licence_home_skipped"] += 1
                 continue
