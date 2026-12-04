@@ -1,0 +1,5 @@
+status=success
+sha=579f9e89d2b513231604c62bad871f3328dbd63c
+run_id=47394063090
+run_number=15
+time=2026-12-04T18:15:31Z
