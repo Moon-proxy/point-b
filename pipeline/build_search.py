@@ -649,6 +649,7 @@ def write_db(out, places, addresses, buildings, bbox, version, stats):
                    ((i, e[0], round(e[1], 6), round(e[2], 6), e[3], e[4], e[5])
                     for i, e in enumerate(buildings.entrances, start=1)))
     db.execute("CREATE INDEX entr_bld ON entr(bld)")
+    db.execute("CREATE INDEX addr_lat ON addr(lat)")      # "what is at this point" for a long press on the map
 
     meta = {
         "version": version,
