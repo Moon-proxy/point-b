@@ -2,10 +2,11 @@
 
 Offline city map for Android: detailed vector map with 3D buildings and house
 numbers, offline search over addresses (with postal codes) and organisations,
-offline routes by car, on foot and by bicycle with the traffic lights along them,
-and building entrances. The data pack covers Calgary, Alberta and 60–65 km around
+offline routes by car, on foot and by bicycle with alternatives, the traffic lights
+along them and a trip mode that follows the route, and building entrances. The data pack covers Calgary, Alberta and 60–65 km around
 its centre. An optional online layer shows the City of Calgary's current traffic
-incidents and traffic cameras.
+incidents and traffic cameras and, with the user's own free key, the highway
+reports of 511 Alberta (the key is entered in the app and stays on the phone).
 
 - **App** (`app/`): Kotlin + [MapLibre Native](https://maplibre.org). The map is a
   single PMTiles archive on the device; search is a SQLite FTS database; routes are

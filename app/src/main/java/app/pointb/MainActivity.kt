@@ -1080,6 +1080,8 @@ class MainActivity : AppCompatActivity() {
         tripBottom.visibility = if (selected == null && driving) View.VISIBLE else View.GONE
         tripTop.visibility = if (driving) View.VISIBLE else View.GONE
         topPanel.visibility = if (driving) View.GONE else View.VISIBLE
+        // the compass sits under the search box; the manoeuvre banner of a trip is taller
+        map?.uiSettings?.setCompassMargins(0, dp(if (driving) 176 else 84), dp(14), 0)
     }
 
     // -------------------------------------------- live incidents and cameras

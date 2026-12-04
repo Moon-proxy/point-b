@@ -56,8 +56,8 @@
     <string name="lights_caption">светофоров</string>
     <string name="trip_go">Поехали</string>
     <string name="trip_stop">Завершить</string>
-    <string name="trip_eta">прибытие в %1$s</string>
-    <string name="trip_lights_left">светофоров впереди: %1$d</string>
+    <string name="trip_eta">прибытие %1$s</string>
+    <string name="trip_lights_left">светофоров: %1$d</string>
     <string name="trip_rerouting">Вы сошли с маршрута — перестраиваю</string>
     <string name="trip_reroute_failed">Не удалось перестроить маршрут</string>
     <string name="trip_arrived">Вы приехали</string>
