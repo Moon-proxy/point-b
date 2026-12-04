@@ -13,7 +13,6 @@ on:
       - "tools/make_style.py"
       - "ci/app.sh"
       - "ci/smoke.sh"
-      - "ci/report.sh"
       - ".github/workflows/app.yml"
 
 permissions:

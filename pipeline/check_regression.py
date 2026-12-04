@@ -17,6 +17,8 @@ SOURCES = {
     "overture_places": "Overture places",
     "licence_places": "City business licences",
     "city_addresses": "City parcel addresses",
+    "nar_addresses": "National Address Register (postal codes)",
+    "entrances": "Building entrances",
     "osm_pois": "OpenStreetMap places",
 }
 TOTALS = {"poi_total": "places", "addr_total": "addresses"}

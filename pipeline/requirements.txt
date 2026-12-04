@@ -1,2 +1,3 @@
 osmium>=4.0
 overturemaps>=0.14
+remotezip>=0.12

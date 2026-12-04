@@ -4,21 +4,24 @@
 Inputs (every one except the OSM extract is optional — a missing source is
 reported in the stats and the build carries on):
 
-  --pbf        OSM extract clipped to the city (.osm.pbf or .osm)
+  --pbf        OSM extract clipped to the area (.osm.pbf or .osm)
+  --register   civic addresses with postal codes (fetch_nar.py, Statistics Canada)
   --addresses  City of Calgary "Parcel Address" CSV export
   --licences   City of Calgary "Business Licences" CSV export
   --overture   Overture Maps places as GeoJSONSeq (overturemaps download)
 
 Output: a SQLite file with
 
-  poi(id, name, grp, cat, addr, phone, web, hours, lat, lon, rank, src)
+  poi(id, name, grp, cat, addr, phone, web, hours, lat, lon, rank, src, bld)
   poi_fts(name, kw)      contentless FTS4, docid = poi.id
-  addr(id, label, lat, lon)
+  addr(id, label, lat, lon, tail)      label "800 Macleod Trail SE", tail "Calgary, AB T2G 2M3"
   addr_fts(label)        contentless FTS4, docid = addr.id
+  entr(id, bld, lat, lon, kind, brg, label)   building entrances; poi.bld points at the building
   grp(id, label, color, rank, map)
   meta(key, value)
 
 FTS4 (not FTS5) on purpose: it is compiled into SQLite on every Android version.
+New columns are only ever added at the end, so an older app keeps working with a newer pack.
 """
 
 import argparse
@@ -35,6 +38,8 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import categories as C  # noqa: E402
+import addressing as A  # noqa: E402
+import entrances as E  # noqa: E402
 
 csv.field_size_limit(1 << 30)
 
@@ -112,52 +117,6 @@ def clean_phone(p):
     return p.split(";")[0].strip()
 
 
-# Calgary street-type codes and the words people actually type.
-STREET_TYPES = {
-    "AV": "avenue", "ST": "street", "TR": "trail", "DR": "drive", "RD": "road",
-    "BV": "boulevard", "CR": "crescent", "CL": "close", "CO": "court", "PL": "place",
-    "WY": "way", "GR": "green", "GA": "gate", "BA": "bay", "CI": "circle",
-    "CM": "common", "HT": "heights", "HL": "hill", "LD": "landing", "LN": "lane",
-    "LI": "link", "MR": "manor", "ME": "mews", "MT": "mount", "PA": "park",
-    "PR": "parade", "PS": "passage", "PH": "path", "PT": "point", "RI": "rise",
-    "RO": "row", "SQ": "square", "TC": "terrace", "VW": "view", "VI": "villas",
-    "WK": "walk", "GV": "grove", "GD": "gardens", "CV": "cove", "PZ": "plaza",
-    "HI": "highway", "AL": "alley", "CA": "cape", "CE": "centre", "PY": "parkway",
-    "GN": "garden", "IS": "island", "HE": "heath", "LK": "lookout", "CT": "court",
-    "MZ": "maze", "RN": "run", "BG": "burg", "KY": "key", "CH": "chase",
-}
-WORD_TO_CODE = {v: k.lower() for k, v in STREET_TYPES.items()}
-WORD_TO_CODE.update({"avenue": "av", "ave": "av", "blvd": "bv", "cres": "cr", "crt": "co"})
-QUADS = {"NW", "NE", "SW", "SE", "N", "S", "E", "W"}
-
-
-def pretty_address(raw):
-    """'123 MACLEOD TR SE' -> '123 Macleod Tr SE' (quadrant stays upper case)."""
-    out = []
-    for tok in raw.split():
-        if tok.upper().rstrip(",.;") in QUADS:
-            out.append(tok.upper())
-        elif tok[:1].isdigit() or tok.startswith("#"):
-            out.append(tok.upper() if len(tok) <= 6 else tok)
-        else:
-            out.append(tok.capitalize())
-    return " ".join(out)
-
-
-def address_index_text(label):
-    """Text put into the FTS index: the label plus spelled-out / abbreviated street types."""
-    toks = label.split()
-    extra = []
-    for tok in toks:
-        up = tok.upper()
-        low = tok.lower()
-        if up in STREET_TYPES:
-            extra.append(STREET_TYPES[up])
-        if low in WORD_TO_CODE:
-            extra.append(WORD_TO_CODE[low])
-    return (label + " " + " ".join(extra)).strip()
-
-
 _POINT_RE = re.compile(r"(-?\d+(?:\.\d+)?)[ ,]+(-?\d+(?:\.\d+)?)")
 
 
@@ -208,7 +167,7 @@ class Places:
         self.merged = 0
 
     def add(self, name, grp, cat, lat, lon, src, addr="", phone="", web="", hours="",
-            extra_kw="", near_m=150.0, dedupe=True):
+            extra_kw="", near_m=150.0, dedupe=True, tail="", level=""):
         name = clean(name, 160)
         if not name:
             return None
@@ -224,11 +183,18 @@ class Places:
                     k2 = it["key"]
                     same = key == k2
                     if not same and d <= 70 and min(len(key), len(k2)) >= 6:
-                        same = key.startswith(k2) or k2.startswith(key)
+                        # "Walmart" / "Walmart Supercentre" are one place; "Safeway" / "Safeway Pharmacy" are two
+                        generic = ("other", "service", "office", "shop")
+                        if grp == it["grp"] or grp in generic or it["grp"] in generic:
+                            same = key.startswith(k2) or k2.startswith(key)
                     if not same:
                         continue
                     # merge: keep the first (more trusted) record, fill the gaps
-                    for f, v in (("addr", addr), ("phone", phone), ("web", web), ("hours", hours)):
+                    if addr and not it["addr"]:
+                        it["addr"], it["tail"] = clean(addr, 160), clean(tail, 80)
+                    elif tail and not it["tail"]:
+                        it["tail"] = clean(tail, 80)
+                    for f, v in (("phone", phone), ("web", web), ("hours", hours)):
                         if v and not it[f]:
                             it[f] = v
                     if it["grp"] in ("other", "service", "office", "shop") and grp not in ("other", "service", "office"):
@@ -245,6 +211,7 @@ class Places:
             "name": name, "key": key, "grp": grp, "cat": clean(cat, 80), "lat": lat, "lon": lon,
             "addr": clean(addr, 160), "phone": clean_phone(phone), "web": clean_url(web),
             "hours": clean(hours, 200), "kw": clean(extra_kw, 200), "src": src,
+            "tail": clean(tail, 80), "level": level, "bld": 0,
         })
         idx = len(self.items) - 1
         self.grid[cell].append(idx)
@@ -270,11 +237,22 @@ def osm_address(tags):
     return f"#{unit} {base}" if unit else base
 
 
+def osm_tail(tags):
+    prov = tags.get("addr:province") or tags.get("addr:state") or ""
+    if prov.lower() == "alberta":
+        prov = "AB"
+    city = tags.get("addr:city", "")
+    return A.tail_of(city, prov if len(prov) == 2 else ("AB" if city else ""),
+                     A.format_postal(tags.get("addr:postcode", "")))
+
+
 def read_osm(path, bbox, places, stats):
+    """Places, streets, addresses and entrance nodes from the OSM extract."""
     import osmium
 
-    osm_addrs = []          # (label, lat, lon, housenumber)
+    osm_addrs = []          # (housenumber, street, city, postal, lat, lon)
     streets = defaultdict(list)
+    doors = {}              # node id -> (lat, lon, kind, label)
 
     def tagdict(o):
         return {t.k: t.v for t in o.tags}
@@ -284,7 +262,8 @@ def read_osm(path, bbox, places, stats):
             return
         hn = tags.get("addr:housenumber")
         if hn and tags.get("addr:street"):
-            osm_addrs.append((osm_address(tags), lat, lon, hn))
+            osm_addrs.append((hn, tags["addr:street"], tags.get("addr:city", ""),
+                              A.format_postal(tags.get("addr:postcode", "")), lat, lon))
         pl = tags.get("place")
         name = tags.get("name")
         if pl in PLACE_VALUES and name:
@@ -309,10 +288,11 @@ def read_osm(path, bbox, places, stats):
         hours = tags.get("opening_hours", "")
         level = tags.get("level")
         addr = osm_address(tags)
-        if level and addr and re.fullmatch(r"-?\d+", level):
-            addr += f" · этаж {int(level) + 1}" if int(level) >= 0 else f" · уровень {level}"
+        floor = ""
+        if level and re.fullmatch(r"-?\d+", level):
+            floor = f"этаж {int(level) + 1}" if int(level) >= 0 else f"уровень {level}"
         places.add(
-            name, grp, value.replace("_", " "), lat, lon, "osm", addr=addr,
+            name, grp, value.replace("_", " "), lat, lon, "osm", addr=addr, tail=osm_tail(tags), level=floor,
             phone=tags.get("phone") or tags.get("contact:phone", ""),
             web=tags.get("website") or tags.get("contact:website", ""),
             hours=hours, extra_kw=kw, near_m=60,
@@ -327,7 +307,12 @@ def read_osm(path, bbox, places, stats):
                 lat, lon = n.location.lat, n.location.lon
             except Exception:
                 return
-            handle(tagdict(n), lat, lon)
+            tags = tagdict(n)
+            kind = tags.get("entrance")
+            if kind in E.KEEP and tags.get("access") not in ("private", "no") and bbox.has(lat, lon):
+                doors[n.id] = (lat, lon, "main" if kind == "main" else "door",
+                               clean(tags.get("name") or tags.get("ref") or "", 40))
+            handle(tags, lat, lon)
 
         def way(self, w):
             if not w.tags:
@@ -367,9 +352,9 @@ def read_osm(path, bbox, places, stats):
         clon = sum(p[1] for p in inside) / len(inside)
         lat, lon = min(inside, key=lambda p: (p[0] - clat) ** 2 + (p[1] - clon) ** 2)
         places.add(name, "street", "", lat, lon, "osm", dedupe=False,
-                   extra_kw=address_index_text(name))
+                   extra_kw=A.index_text(name))
         stats["osm_streets"] += 1
-    return osm_addrs
+    return osm_addrs, sorted(streets), doors
 
 
 # ------------------------------------------------------------- Overture -----
@@ -432,9 +417,12 @@ def read_overture(path, bbox, places, stats, min_conf=0.55):
             if grp == "hospital" and "hospital" not in name.lower():
                 grp = "health"
             addrs = _as_obj(p.get("addresses")) or []
-            addr = ""
+            addr = tail = ""
             if isinstance(addrs, list) and addrs and isinstance(addrs[0], dict):
                 addr = addrs[0].get("freeform") or ""
+                region = (addrs[0].get("region") or "").upper().replace("CA-", "")
+                tail = A.tail_of(addrs[0].get("locality") or "", region if len(region) == 2 else "",
+                                 A.format_postal(addrs[0].get("postcode") or ""))
             phones = _as_obj(p.get("phones")) or []
             webs = _as_obj(p.get("websites")) or []
             brand = _as_obj(p.get("brand")) or {}
@@ -444,7 +432,7 @@ def read_overture(path, bbox, places, stats, min_conf=0.55):
                 if isinstance(bn, dict):
                     brand_name = bn.get("primary") or ""
             places.add(
-                name, grp, cat_text, lat, lon, "overture", addr=addr,
+                name, grp, cat_text, lat, lon, "overture", addr=addr, tail=tail,
                 phone=phones[0] if isinstance(phones, list) and phones else "",
                 web=webs[0] if isinstance(webs, list) and webs else "",
                 extra_kw=" ".join(x for x in (cat_text, brand_name) if x),
@@ -498,19 +486,18 @@ def read_licences(path, bbox, places, stats):
             name = cell(row, i_name).rstrip("*").strip()
             if not name:
                 continue
-            addr = pretty_address(cell(row, i_addr)) if cell(row, i_addr) else ""
             places.add(
                 name.title() if name.isupper() else name,
                 C.licence_group(types), licence_label(types), ll[0], ll[1], "city",
-                addr=addr, extra_kw=clean(types, 160), near_m=180,
+                addr=cell(row, i_addr), tail="Calgary, AB", extra_kw=clean(types, 160), near_m=180,
             )
             stats["licence_places"] += 1
 
 
 # ------------------------------------------------------- City addresses -----
 
-def read_addresses(path, bbox, stats):
-    out = []
+def read_addresses(path, bbox, book, stats):
+    """City of Calgary parcel addresses; only those the register does not have are added."""
     seen = set()
     with open(path, encoding="utf-8-sig", newline="") as fh:
         rd = csv.reader(fh)
@@ -522,7 +509,7 @@ def read_addresses(path, bbox, stats):
         stats["address_columns"] = header
         if i_addr is None:
             log("addresses: no address column, skipping; header =", header)
-            return out
+            return
         for row in rd:
             stats["address_rows"] += 1
             raw = cell(row, i_addr)
@@ -532,46 +519,82 @@ def read_addresses(path, bbox, stats):
             if not ll:
                 stats["address_no_location"] += 1
                 continue
-            key = (raw.upper(), round(ll[0], 5), round(ll[1], 5))
+            p = A.parse_address(raw)
+            if not p:
+                stats["address_unparsed"] += 1
+                if stats["address_unparsed"] <= 12:
+                    stats["address_unparsed_examples"] = (stats.get("address_unparsed_examples") or []) + [raw]
+                continue
+            key = (p["num"], p["key"], round(ll[0], 4), round(ll[1], 4))
             if key in seen:
                 continue
             seen.add(key)
-            out.append((pretty_address(raw), ll[0], ll[1]))
-    return out
+            stats["city_addresses"] += 1
+            if book.add_unless_known(p["num"], p["street"], p["key"], "Calgary", "AB", "", ll[0], ll[1], "city"):
+                stats["city_addresses_added"] += 1
 
 
-def merge_osm_addresses(city, osm_addrs, stats):
-    """Add OSM addresses that the city file does not already cover (same number within ~45 m)."""
-    grid = defaultdict(list)
-    for label, lat, lon in city:
-        num = label.split()[0].lstrip("#").upper() if label else ""
-        grid[cell_of(lat, lon)].append((num, lat, lon))
-    seen = set()
-    added = 0
-    for label, lat, lon, hn in osm_addrs:
+def merge_osm_addresses(book, osm_addrs, stats):
+    """Addresses mapped in OSM that neither the register nor the city file has."""
+    for hn, street, city, postal, lat, lon in osm_addrs:
+        label, key = A.canon_street(street)
         num = hn.strip().upper()
-        dup = False
-        for nb in neighbours(cell_of(lat, lon)):
-            for n2, la2, lo2 in grid.get(nb, ()):
-                if n2 == num and dist_m(lat, lon, la2, lo2) <= 45:
-                    dup = True
-                    break
-            if dup:
-                break
-        if dup:
+        if not key or not num or len(num) > 12:
             continue
-        key = (label.upper(), round(lat, 4), round(lon, 4))
-        if key in seen:
+        if book.add_unless_known(num, label, key, city, "AB" if city else "", postal, lat, lon, "osm"):
+            stats["osm_addresses_added"] += 1
+
+
+def complete_place_addresses(places, book, stats):
+    """Every place address in the full form: '620 McKenzie Towne Drive SE #110, Calgary, AB T2Z 1A1'."""
+    for it in places.items:
+        raw = it["addr"]
+        if not raw:
+            if it["level"]:
+                it["addr"] = it["level"]
             continue
-        seen.add(key)
-        city.append((label, lat, lon))
-        added += 1
-    stats["osm_addresses_added"] = added
+        stats["poi_with_address"] += 1
+        tail = it["tail"]
+        p = A.parse_address(raw)
+        if p:
+            line = f'{p["num"]} {book.street_label(p["street"], p["key"])}'
+            if p["unit"]:
+                line += f' #{p["unit"]}'
+            hit = book.find(p["num"], p["key"], it["lat"], it["lon"], 800.0)
+            if hit is not None:
+                stats["poi_address_matched"] += 1
+                known = A.tail_of(hit[3], hit[4], hit[5])
+                # the register knows the town and the code; keep the source's own code if it has none
+                if hit[5] or not A.format_postal(tail):
+                    tail = known or tail
+                elif hit[3] and not tail.startswith(hit[3]):
+                    tail = A.tail_of(hit[3], hit[4], A.format_postal(tail))
+        else:
+            line = raw if not raw.isupper() else raw.title()
+            if tail and tail.split(",")[0].lower() in line.lower():
+                tail = ""               # the free text already names the town
+        if A.format_postal(tail):
+            stats["poi_with_postal"] += 1
+        full = ", ".join(x for x in (line, tail) if x)
+        if it["level"]:
+            full += " · " + it["level"]
+        it["addr"] = clean(full, 200)
+
+
+def attach_entrances(places, buildings, stats):
+    if not buildings.rings:
+        return
+    for it in places.items:
+        if it["grp"] in C.SEARCH_ONLY:
+            continue
+        it["bld"] = buildings.building_at(it["lat"], it["lon"])
+        if it["bld"]:
+            stats["poi_with_entrance"] += 1
 
 
 # -------------------------------------------------------------- output ------
 
-def write_db(out, places, addresses, bbox, version, stats):
+def write_db(out, places, addresses, buildings, bbox, version, stats):
     if os.path.exists(out):
         os.remove(out)
     db = sqlite3.connect(out)
@@ -586,9 +609,13 @@ def write_db(out, places, addresses, bbox, version, stats):
         CREATE TABLE poi (
             id INTEGER PRIMARY KEY, name TEXT NOT NULL, grp TEXT NOT NULL, cat TEXT,
             addr TEXT, phone TEXT, web TEXT, hours TEXT,
-            lat REAL NOT NULL, lon REAL NOT NULL, rank INTEGER NOT NULL, src TEXT);
+            lat REAL NOT NULL, lon REAL NOT NULL, rank INTEGER NOT NULL, src TEXT,
+            bld INTEGER NOT NULL DEFAULT 0);
         CREATE VIRTUAL TABLE poi_fts USING fts4(name, kw, content="", tokenize=unicode61 "remove_diacritics=1");
-        CREATE TABLE addr (id INTEGER PRIMARY KEY, label TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL);
+        CREATE TABLE addr (id INTEGER PRIMARY KEY, label TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
+                           tail TEXT NOT NULL DEFAULT '');
+        CREATE TABLE entr (id INTEGER PRIMARY KEY, bld INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
+                           kind TEXT NOT NULL, brg REAL NOT NULL, label TEXT NOT NULL DEFAULT '');
         CREATE VIRTUAL TABLE addr_fts USING fts4(label, content="", tokenize=unicode61 "remove_diacritics=1");
     """)
     for gid, (label, color, rank, _kw) in C.GROUPS.items():
@@ -606,21 +633,26 @@ def write_db(out, places, addresses, bbox, version, stats):
             if it["src"] == "city":          # licence register only: least certain location/name
                 rank = max(1, rank - 2)
         rows.append((i, it["name"], it["grp"], it["cat"], it["addr"], it["phone"], it["web"],
-                     it["hours"], round(it["lat"], 6), round(it["lon"], 6), rank, it["src"]))
-        fts.append((i, it["name"], " ".join(x for x in (label, gkw, it["kw"], it["addr"]) if x)))
+                     it["hours"], round(it["lat"], 6), round(it["lon"], 6), rank, it["src"], it["bld"]))
+        fts.append((i, it["name"], " ".join(x for x in (
+            label, gkw, it["kw"], A.index_text(it["addr"], it["addr"])) if x)))
         by_group[it["grp"]] += 1
-    db.executemany("INSERT INTO poi VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+    db.executemany("INSERT INTO poi VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     db.executemany("INSERT INTO poi_fts(docid, name, kw) VALUES (?,?,?)", fts)
     db.execute("CREATE INDEX poi_lat ON poi(lat)")
 
-    addresses.sort(key=lambda a: a[0])
-    db.executemany("INSERT INTO addr VALUES (?,?,?,?)",
-                   ((i, a[0], round(a[1], 6), round(a[2], 6)) for i, a in enumerate(addresses, start=1)))
+    db.executemany("INSERT INTO addr VALUES (?,?,?,?,?)",
+                   ((i, a[0], round(a[2], 6), round(a[3], 6), a[1]) for i, a in enumerate(addresses, start=1)))
     db.executemany("INSERT INTO addr_fts(docid, label) VALUES (?,?)",
-                   ((i, address_index_text(a[0])) for i, a in enumerate(addresses, start=1)))
+                   ((i, A.index_text(a[0], a[1])) for i, a in enumerate(addresses, start=1)))
+    db.executemany("INSERT INTO entr VALUES (?,?,?,?,?,?,?)",
+                   ((i, e[0], round(e[1], 6), round(e[2], 6), e[3], e[4], e[5])
+                    for i, e in enumerate(buildings.entrances, start=1)))
+    db.execute("CREATE INDEX entr_bld ON entr(bld)")
 
     meta = {
         "version": version,
+        "schema": "2",
         "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "bbox": f"{bbox.w},{bbox.s},{bbox.e},{bbox.n}",
         "poi_count": str(len(rows)),
@@ -636,6 +668,7 @@ def write_db(out, places, addresses, bbox, version, stats):
     stats["poi_total"] = len(rows)
     stats["poi_merged_duplicates"] = places.merged
     stats["addr_total"] = len(addresses)
+    stats["addr_with_postal"] = sum(1 for a in addresses if A.format_postal(a[1]))
     stats["poi_by_group"] = dict(sorted(by_group.items(), key=lambda kv: -kv[1]))
     stats["db_bytes"] = os.path.getsize(out)
 
@@ -643,6 +676,7 @@ def write_db(out, places, addresses, bbox, version, stats):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pbf", required=True)
+    ap.add_argument("--register", help="CSV written by fetch_nar.py")
     ap.add_argument("--addresses")
     ap.add_argument("--licences")
     ap.add_argument("--overture")
@@ -659,10 +693,13 @@ def main():
     places = Places()
 
     log("reading OSM", a.pbf)
-    osm_addrs = read_osm(a.pbf, bbox, places, stats)
+    osm_addrs, street_names, doors = read_osm(a.pbf, bbox, places, stats)
     stats["osm_addresses"] = len(osm_addrs)
     log(f"OSM: {stats['osm_pois']} places, {stats['osm_streets']} streets, "
-        f"{stats['osm_areas']} areas, {len(osm_addrs)} addresses")
+        f"{stats['osm_areas']} areas, {len(osm_addrs)} addresses, {len(doors)} entrance nodes")
+    book = A.AddressBook()
+    for name in street_names:           # addresses are spelled like the street labels on the map
+        book.learn_street(*A.canon_street(name, expand=False))
 
     def optional(label, path, fn):
         if not path or not os.path.exists(path) or os.path.getsize(path) == 0:
@@ -681,12 +718,25 @@ def main():
     optional("licences", a.licences, lambda p: read_licences(p, bbox, places, stats))
     log(f"City licences: {stats['licence_places']} places read")
 
-    addresses = optional("addresses", a.addresses, lambda p: read_addresses(p, bbox, stats)) or []
-    stats["city_addresses"] = len(addresses)
-    merge_osm_addresses(addresses, osm_addrs, stats)
-    log(f"Addresses: {stats['city_addresses']} city + {stats['osm_addresses_added']} OSM-only")
+    optional("register", a.register, lambda p: A.read_register(p, bbox, book, stats))
+    optional("addresses", a.addresses, lambda p: read_addresses(p, bbox, book, stats))
+    merge_osm_addresses(book, osm_addrs, stats)
+    log(f"Addresses: {stats['nar_addresses']} from the register ({stats['nar_with_postal']} with a postal code), "
+        f"{stats['city_addresses_added']} more from the city, {stats['osm_addresses_added']} more from OSM")
+    complete_place_addresses(places, book, stats)
+    log(f"Places: {stats['poi_with_address']} with an address, {stats['poi_with_postal']} with a postal code")
 
-    write_db(a.out, places, addresses, bbox, a.version, stats)
+    try:
+        buildings = E.read_buildings(a.pbf, doors, stats) if doors else E.Buildings()
+    except Exception as e:              # entrances are an extra; never lose the pack over them
+        log(f"entrances: FAILED: {e!r}")
+        stats["failed_sources"] = (stats.get("failed_sources") or []) + [f"entrances: {e!r}"]
+        buildings = E.Buildings()
+    attach_entrances(places, buildings, stats)
+    log(f"Entrances: {stats['entrances']} doors on {stats['entrance_buildings']} buildings, "
+        f"{stats['poi_with_entrance']} places inside them")
+
+    write_db(a.out, places, book.rows(), buildings, bbox, a.version, stats)
     log(f"wrote {a.out}: {stats['poi_total']} places, {stats['addr_total']} addresses, "
         f"{stats['db_bytes'] / 1e6:.1f} MB")
     if a.stats:

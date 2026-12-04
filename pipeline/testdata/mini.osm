@@ -10,9 +10,12 @@
   <node id="11" lat="51.0400" lon="-114.0590" version="1"/>
   <node id="12" lat="51.0410" lon="-114.0590" version="1"/>
   <node id="13" lat="51.0410" lon="-114.0600" version="1"/>
+  <node id="14" lat="51.0400" lon="-114.0595" version="1"><tag k="entrance" v="main"/></node>
+  <node id="15" lat="51.0405" lon="-114.0590" version="1"><tag k="entrance" v="yes"/><tag k="name" v="East door"/></node>
+  <node id="16" lat="51.0405" lon="-114.0595" version="1"><tag k="amenity" v="pharmacy"/><tag k="name" v="Safeway Pharmacy"/><tag k="addr:housenumber" v="6455"/><tag k="addr:street" v="Macleod Trail SW"/><tag k="addr:unit" v="12"/></node>
   <node id="20" lat="51.0300" lon="-114.0700" version="1"/>
   <node id="21" lat="51.0350" lon="-114.0700" version="1"/>
   <node id="22" lat="51.0400" lon="-114.0700" version="1"/>
-  <way id="100" version="1"><nd ref="10"/><nd ref="11"/><nd ref="12"/><nd ref="13"/><nd ref="10"/><tag k="building" v="yes"/><tag k="shop" v="supermarket"/><tag k="name" v="Safeway"/><tag k="website" v="www.safeway.ca"/></way>
+  <way id="100" version="1"><nd ref="10"/><nd ref="14"/><nd ref="11"/><nd ref="15"/><nd ref="12"/><nd ref="13"/><nd ref="10"/><tag k="building" v="yes"/><tag k="shop" v="supermarket"/><tag k="name" v="Safeway"/><tag k="website" v="www.safeway.ca"/></way>
   <way id="101" version="1"><nd ref="20"/><nd ref="21"/><nd ref="22"/><tag k="highway" v="primary"/><tag k="name" v="Macleod Trail SE"/></way>
 </osm>
