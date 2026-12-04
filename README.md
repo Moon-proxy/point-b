@@ -44,6 +44,10 @@ phone. On first start the app downloads the data pack (map + search).
   `pipeline/data/isc_calgary.csv` (see `pipeline/data/README.md`). Speed limits come from the
   `maxspeed` tags of OpenStreetMap through the routing graph; a road without one has no limit
   in the app.
+- Offline voice: [Supertonic 3](https://github.com/supertone-inc/supertonic) by Supertone Inc.
+  (model weights under OpenRAIL-M), run by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
+  (Apache 2.0). The model is not in the APK: `ci/voice.sh` mirrors it into the `voice` release
+  and the app downloads it once.
 - Routing engine: Valhalla (MIT). Icons: [Maki](https://github.com/mapbox/maki) (CC0).
 - Fonts: Noto Sans (SIL Open Font License), glyphs from
   [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets).

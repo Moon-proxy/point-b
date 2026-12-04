@@ -41,6 +41,16 @@ class Drive(private val settings: Settings, private val assistant: Assistant) {
 
     fun setLimits(list: List<Stretch>) {
         limits = list
+        // the warnings of this trip are known now: have them ready before they are needed
+        val cams = onRoute ?: return
+        val d = settings.cameraDistance
+        val texts = ArrayList<String>()
+        for (a in cams) {
+            val limit = limitAt(a.along - 20.0)
+            for (m in intArrayOf(d, d - 50)) if (m >= 50) texts.add(phrase(a.camera, m, limit))
+            if (a.camera.speed && limit > 0) texts.add(speedingPhrase(limit))
+        }
+        assistant.prepare(texts.distinct())
     }
 
     private fun limitAt(along: Double): Int {
@@ -101,30 +111,43 @@ class Drive(private val settings: Settings, private val assistant: Assistant) {
         return View(speed, limit, over, cam, meters)
     }
 
-    private fun cameraPhrase(c: Enforcement.Camera, meters: Double, limit: Int): String {
-        val m = ((meters / 50.0).roundToInt() * 50).coerceAtLeast(50)
-        val ru = assistant.isRussian
+    private fun cameraPhrase(c: Enforcement.Camera, meters: Double, limit: Int): String =
+        phrase(c, ((meters / 50.0).roundToInt() * 50).coerceIn(50, 1000), limit)
+
+    /** Numbers are written out in words: the voice then reads them the same way every time. */
+    private fun phrase(c: Enforcement.Camera, m: Int, limit: Int): String {
         val sb = StringBuilder()
-        sb.append(if (ru) "Через $m метров камера. " else "Camera in $m meters. ")
-        sb.append(
-            when {
-                c.red && c.speed -> if (ru) "Контроль проезда на красный и скорости." else "Red light and speed enforcement."
-                c.red -> if (ru) "Контроль проезда на красный." else "Red light enforcement."
-                else -> if (ru) "Контроль скорости." else "Speed enforcement."
-            },
-        )
-        if (c.dir >= 0) {
-            sb.append(if (ru) " Смотрит на ваше направление, " + compass(c.dir, true) + "." else " It watches your direction, " + compass(c.dir, false) + ".")
+        if (assistant.isRussian) {
+            sb.append("Через ").append(Words.metersRu(m))
+            sb.append(if (c.dir >= 0) " камера на вашем направлении. " else " камера. ")
+            sb.append(
+                when {
+                    c.red && c.speed -> "Она следит за скоростью и проездом на красный."
+                    c.red -> "Она следит за проездом на красный."
+                    else -> "Она следит за скоростью."
+                },
+            )
+            if (c.speed && limit > 0) sb.append(" Ограничение ").append(Words.ru(limit)).append(".")
+        } else {
+            sb.append("Camera in ").append(Words.metersEn(m))
+            sb.append(if (c.dir >= 0) ", facing your direction. " else ". ")
+            sb.append(
+                when {
+                    c.red && c.speed -> "It enforces speed and red lights."
+                    c.red -> "It enforces red lights."
+                    else -> "It enforces speed."
+                },
+            )
+            if (c.speed && limit > 0) sb.append(" The limit is ").append(Words.en(limit)).append(".")
         }
-        if (c.speed && limit > 0) sb.append(if (ru) " Ограничение $limit." else " The limit is $limit.")
         return sb.toString()
     }
 
     private fun speedingPhrase(limit: Int): String =
         if (assistant.isRussian) {
-            "Вы превышаете скорость в зоне контроля камеры. Ограничение $limit."
+            "Вы едете быстрее разрешённого. Впереди камера, ограничение " + Words.ru(limit) + "."
         } else {
-            "You are speeding in a camera zone. The limit is $limit."
+            "You are over the limit. Speed camera ahead, the limit is " + Words.en(limit) + "."
         }
 
     companion object {

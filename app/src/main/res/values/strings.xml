@@ -138,4 +138,19 @@
     <string name="dir_e">на восток</string>
     <string name="dir_s">на юг</string>
     <string name="dir_w">на запад</string>
+    <string name="voice_download">Скачать естественный голос · %1$d МБ</string>
+    <string name="voice_downloading">Загрузка голоса: %1$d из %2$d МБ</string>
+    <string name="voice_failed">Голос не загрузился: %1$s</string>
+    <string name="voice_ready">Естественный голос установлен</string>
+    <string name="voice_offer">Естественный офлайн-голос для ассистента (%1$d МБ)</string>
+    <string name="voice_get">Скачать</string>
+    <string name="fav_title">Избранное</string>
+    <string name="fav_empty">В избранном пока пусто. Откройте место и нажмите звезду.</string>
+    <string name="fav_added">Добавлено в избранное</string>
+    <string name="fav_removed">Убрано из избранного</string>
+    <string name="orgs_in_building">Организации в здании · %1$d</string>
+    <string name="orgs_title">В этом здании: %1$d</string>
+    <string name="route_stops">знаков «стоп»: %1$d</string>
+    <string name="category_here">%1$s на экране: %2$d</string>
+    <string name="category_zoom_out">%1$s: здесь нет, уменьшите масштаб</string>
 </resources>

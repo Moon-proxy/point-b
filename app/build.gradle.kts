@@ -97,4 +97,7 @@ dependencies {
     // Offline routing engine (Valhalla 3.9.2). The road graph in the data pack is built by the
     // same Valhalla version: change the two together (VALHALLA_IMAGE in ci/data.sh).
     implementation("io.github.rallista:valhalla-mobile:0.6.6")
+    // The offline speech engine (sherpa-onnx). Its .aar is not on Maven Central: ci/app.sh
+    // downloads it from the project's GitHub release into app/libs before the build.
+    implementation(files("libs/sherpa-onnx-2.0.3.aar"))
 }

@@ -27,6 +27,14 @@ echo "NDK for stripping: ${NDK_VER:-none}"
 GRADLE_NDK=""; [ -n "$NDK_VER" ] && GRADLE_NDK="-PpointbNdk=$NDK_VER"
 
 echo "=== release build (arm64-v8a)"
+# the offline speech engine
+SHERPA="2.0.3"
+mkdir -p app/libs
+[ -s "app/libs/sherpa-onnx-$SHERPA.aar" ] || curl -fL --retry 4 --retry-delay 10 -sS \
+  -o "app/libs/sherpa-onnx-$SHERPA.aar" \
+  "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$SHERPA/sherpa-onnx-$SHERPA.aar"
+ls -la app/libs
+
 ./gradlew --no-daemon --console=plain :app:assembleRelease $GRADLE_NDK
 APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
 cp "$APK" "work/point-b-$VER.apk"

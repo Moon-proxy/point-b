@@ -102,11 +102,40 @@ launch "--es demo trip --ef speed 25";           sleep 9;  shot 36-trip-speeding
 sleep 9;  shot 37-trip-camera
 sleep 16
 launch "--es demo endtrip";                      sleep 3
-launch "--es cam '51.0303,-114.0596,16.3,0'";    sleep 9;  shot 37a-enforcement-camera-on-map
 # the same watch without a route, in the light theme again
 launch "--es theme light --es route '51.0672,-114.1050;51.0672,-114.0700;auto'";       sleep 15
 launch "--es demo drive --ef speed 25";          sleep 14; shot 38-free-drive
 sleep 12
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+
+# a starred place, the list of favourites
+launch "--es q 'calgary tower' --ez pick true";  sleep 7
+launch "--es demo fav";                          sleep 3;  shot 39-place-starred
+launch "--es demo favlist";                      sleep 4;  shot 40-favourites
+launch "--es q 'x'";                             sleep 2
+# who is in a building
+launch "--es q '500 4 Avenue SW' --ez pick true"; sleep 8; shot 41-building-card
+launch "--es demo orgs";                         sleep 5;  shot 42-building-organisations
+launch "--es q 'x'";                             sleep 2
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+# a category shows the places of the district on the screen, then of a wider area
+launch "--es cam '51.0440,-114.0700,14.6,0' --es chip cafe";            sleep 8;  shot 43-category-district
+launch "--es q 'x'";                             sleep 1
+launch "--es cam '51.0440,-114.0700,11.5,0'";    sleep 8;  shot 44-category-wider
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+# roofs and trees in 3D by day (a wooded park), lit windows by night
+launch "--es cam '50.9925,-114.1440,16.7,60'";   sleep 12; shot 45-trees-3d
+launch "--es cam '51.0465,-114.0650,16.9,60'";   sleep 10; shot 46-roofs-3d
+launch "--es theme dark";                        sleep 12; shot 47-night-windows
+launch "--es cam '50.9925,-114.1440,16.7,60'";   sleep 12; shot 48-night-trees
+# a route through side streets: stop signs on it; then a trip, to see the line behind the car go
+launch "--es theme light --es route '51.0372,-114.1318;51.0262,-114.1085;auto'";       sleep 16; shot 49-route-stop-signs
+launch "--es demo trip";                         sleep 9;  shot 50-trip-tail-erased
+sleep 6;  shot 51-trip-tail-erased-later
+launch "--es demo endtrip";                      sleep 3
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+# the offline voice: download the model, load the engine, say a phrase
+launch "--es demo voice";                        sleep 100; shot 52-after-voice
 
 applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
 applog logcat.txt
@@ -141,7 +170,7 @@ grep -h -o "free drive: .*" work/report/logcat.txt | sort -u | head -8
 if grep -q -E "enforcement cameras in the data pack: [1-9]" work/report/logcat.txt; then
   grep -q "drive: camera ahead" work/report/logcat.txt || { echo "ERROR: no camera warning on a route that passes cameras"; exit 1; }
   grep -q "say: Через" work/report/logcat.txt || { echo "ERROR: the camera warning was not spoken"; exit 1; }
-  grep -q "say: Вы превышаете" work/report/logcat.txt || { echo "ERROR: speeding towards a speed camera was not announced"; exit 1; }
+  grep -q "say: Вы едете быстрее" work/report/logcat.txt || { echo "ERROR: speeding towards a speed camera was not announced"; exit 1; }
 else
   echo "WARNING: the published data pack has no enforcement cameras yet"
 fi
@@ -149,5 +178,20 @@ if [ "$HAS_ROUTING" = "1" ]; then
   grep -q -E "limits: [0-9.]+ of" work/report/logcat.txt || { echo "ERROR: the speed limits of the route were not read"; exit 1; }
   grep -q "drive: speeding" work/report/logcat.txt || { echo "ERROR: no speeding signal at 90 km/h in the city"; exit 1; }
   grep -q "free drive: the limit here is [1-9]" work/report/logcat.txt || echo "WARNING: no speed limit was found while driving without a route"
+fi
+grep -h -o "favourites: [0-9]*" work/report/logcat.txt | tail -1
+grep -h -o "building of .*" work/report/logcat.txt | tail -2
+grep -h -o "route signs: .*" work/report/logcat.txt | sort | uniq -c | tail -6
+grep -h -o "trees: .*" work/report/logcat.txt | tail -3
+grep -h -o "neural voice: .*" work/report/logcat.txt | tail -6
+grep -h -o "voice download: .*\|voice pack.*" work/report/logcat.txt | tail -3
+grep -q "favourites: 1" work/report/logcat.txt || { echo "ERROR: a place was not added to favourites"; exit 1; }
+grep -q -E "building of .*: [0-9]+ organisations" work/report/logcat.txt || { echo "ERROR: no organisations were found for a downtown address"; exit 1; }
+grep -q -E "trees: [1-9]" work/report/logcat.txt || { echo "ERROR: no trees were planted in a wooded park"; exit 1; }
+if grep -q "voice pack installed" work/report/logcat.txt; then
+  grep -q "neural voice: engine loaded" work/report/logcat.txt || { echo "ERROR: the offline voice engine did not load"; exit 1; }
+  grep -q -E "neural voice: [0-9.]+ s of speech" work/report/logcat.txt || { echo "ERROR: the offline voice did not speak"; exit 1; }
+else
+  echo "WARNING: the voice pack was not downloaded in time"
 fi
 echo "smoke test finished"

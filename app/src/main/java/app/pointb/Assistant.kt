@@ -31,6 +31,9 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
     private var waiting: String? = null
     private var onReady: (() -> Unit)? = null
 
+    /** The offline neural voice; it speaks instead of the phone's engine once its model is downloaded. */
+    var neural: NeuralVoice? = null
+
     /** The last phrase handed to the speech engine (also when the phone has no voice to say it). */
     var lastSaid = ""
         private set
@@ -130,6 +133,22 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
         lastSaid = text
         Log.i(TAG, "say: $text")
         if (!settings.voiceOn && !force) return
+        val nv = neural
+        if (nv != null && nv.ready) {
+            nv.speak(text, if (isRussian) "ru" else "en", settings.neuralVoice) { system(text) }
+            return
+        }
+        system(text)
+    }
+
+    /** Phrases that will be needed soon are synthesised ahead (the neural voice takes a moment). */
+    fun prepare(texts: List<String>) {
+        val nv = neural ?: return
+        if (settings.voiceOn && nv.ready && texts.isNotEmpty()) nv.prepare(texts, if (isRussian) "ru" else "en", settings.neuralVoice)
+    }
+
+    /** The phone's own speech engine. */
+    private fun system(text: String) {
         if (!ready) {
             if (!failed) {
                 waiting = text

@@ -33,6 +33,16 @@ class Settings(context: Context) {
         get() = p.getString("voice_name", "") ?: ""
         set(v) = p.edit().putString("voice_name", v).apply()
 
+    /** Which of the ten voices of the offline model speaks: 0..4 women, 5..9 men. */
+    var neuralVoice: Int
+        get() = p.getInt("neural_voice", 0)
+        set(v) = p.edit().putInt("neural_voice", v).apply()
+
+    /** The offer to download the offline voice is made once. */
+    var voiceOffered: Boolean
+        get() = p.getBoolean("voice_offered", false)
+        set(v) = p.edit().putBoolean("voice_offered", v).apply()
+
     var cameraWarn: Boolean
         get() = p.getBoolean("camera_warn", true)
         set(v) = p.edit().putBoolean("camera_warn", v).apply()

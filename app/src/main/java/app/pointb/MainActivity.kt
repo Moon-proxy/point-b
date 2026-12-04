@@ -72,12 +72,16 @@ import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
+import org.maplibre.geojson.MultiPolygon
 import org.maplibre.geojson.Point
+import org.maplibre.geojson.Polygon
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -142,6 +146,49 @@ class MainActivity : AppCompatActivity() {
     private lateinit var settings: Settings
     private lateinit var assistant: Assistant
     private lateinit var drive: Drive
+    private lateinit var placeFav: TextView
+    private lateinit var placeOrgs: TextView
+    private lateinit var listTitle: TextView
+    private lateinit var favorites: Favorites
+    private lateinit var voicePack: VoicePack
+    private lateinit var neural: NeuralVoice
+    private var voiceLoading = false
+    private var orgsHere: List<Place> = emptyList()
+    private var category: ChipDef? = null
+    private val artExec: ExecutorService = Executors.newSingleThreadExecutor()
+
+    // what a route carries besides its lights
+    private var decorated: Router.Route? = null
+    private var routeStops: List<DoubleArray> = emptyList()
+    private var routeCams: List<Enforcement.Ahead> = emptyList()
+
+    // a trip: the marker glides between fixes, and the line behind it is taken off the map
+    private var gliding = false
+    private var glideFrom = 0.0
+    private var glideEnd = 0.0
+    private var glideStart = 0L
+    private var glideMs = 1000L
+    private var lastFixAt = 0L
+    private var lastGlideFrame = 0L
+    private var shownAlong = 0.0
+    private var shownBearing = 0.0
+    private var restFrom = 0.0
+    private var redrawAt = 0.0
+    private var lastIdleWork = 0L
+    private val glideFrame = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!gliding || trip == null) {
+                gliding = false
+                return
+            }
+            glideStep()
+            Choreographer.getInstance().postFrameCallback(this)
+        }
+    }
+
+    // trees of the woods in 3D
+    private var treesKey = ""
+    private var treesShown = false
     private lateinit var pack: DataPack
     private var info: DataPack.Info? = null
     private var db: SearchDb? = null
@@ -343,6 +390,15 @@ class MainActivity : AppCompatActivity() {
         settings = Settings(this)
         assistant = Assistant(this, settings)
         drive = Drive(settings, assistant)
+        favorites = Favorites(this)
+        voicePack = VoicePack(this)
+        neural = NeuralVoice(this, voicePack)
+        assistant.neural = neural
+        placeFav = findViewById(R.id.placeFav)
+        placeOrgs = findViewById(R.id.placeOrgs)
+        listTitle = findViewById(R.id.listTitle)
+        placeFav.setOnClickListener { toggleFavorite() }
+        placeOrgs.setOnClickListener { showOrgs() }
         Palette.dark = wantDark()
         mapView.onCreate(savedInstanceState)
         Icons.load(this)
@@ -420,6 +476,7 @@ class MainActivity : AppCompatActivity() {
         PackInstaller.detach(installListener)
         ui.removeCallbacksAndMessages(null)
         assistant.shutdown()
+        neural.release()
         mapView.onDestroy()
         dbExec.shutdown()
         net.shutdown()
@@ -586,9 +643,17 @@ class MainActivity : AppCompatActivity() {
         })
         m.addOnCameraIdleListener(object : MapLibreMap.OnCameraIdleListener {
             override fun onCameraIdle() {
+                if (gliding) {
+                    // during a trip the camera moves every frame: look around once in a while
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastIdleWork < 900L) return
+                    lastIdleWork = now
+                }
                 applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
                 refreshPois()
                 refreshHouseNumbers()
+                refreshTrees()
+                if (category != null) refreshCategory(showList = false)
                 update3dLabel()
             }
         })
@@ -637,6 +702,10 @@ class MainActivity : AppCompatActivity() {
                 refreshHouseNumbers()
                 drawEnforcement()
                 drawFound()
+                drawFavorites()
+                treesKey = ""
+                treesShown = false
+                refreshTrees()
                 selected?.let { showPlace(it, moveCamera = false) }
                 if (routeOn) drawRoute()
                 drawTraffic()
@@ -647,6 +716,7 @@ class MainActivity : AppCompatActivity() {
                     pendingIntent = null
                     checkForUpdate()
                     ui.postDelayed({ logSymbolStats() }, 9000)
+                    ui.postDelayed({ offerVoice() }, 20_000)
                 }
                 if (styleDark != Palette.dark) applyTheme(force = true)
             }
@@ -671,6 +741,9 @@ class MainActivity : AppCompatActivity() {
             st.addImage("t-cam", Icons.marker(this, "camera", Color.parseColor("#495057"), 22f))
             st.addImage("t-enf-red", Icons.marker(this, "camera", Color.parseColor("#E03131"), 26f))
             st.addImage("t-enf", Icons.marker(this, "camera", Color.parseColor("#9C36B5"), 26f))
+            st.addImage("t-fav", Art.star(this))
+            st.addImage("t-stop", Art.stopSign(this))
+            for (i in 0..2) st.addImage("win-$i", Art.windows(this, i))
         } catch (e: Exception) {
             Log.w(TAG, "marker images: $e")
         }
@@ -702,7 +775,9 @@ class MainActivity : AppCompatActivity() {
         val st = style ?: return
         if (flatBuildings == flat) return
         flatBuildings = flat
-        st.getLayer("building-3d")?.setProperties(PropertyFactory.visibility(if (flat) Property.NONE else Property.VISIBLE))
+        for (id in arrayOf("building-3d", "building-3d-lit", "building-roof", "trees-3d")) {
+            st.getLayer(id)?.setProperties(PropertyFactory.visibility(if (flat) Property.NONE else Property.VISIBLE))
+        }
         st.getLayer("building-flat")?.setProperties(PropertyFactory.visibility(if (flat) Property.VISIBLE else Property.NONE))
     }
 
@@ -802,9 +877,14 @@ class MainActivity : AppCompatActivity() {
         val pt = m.projection.toScreenLocation(point)
         val r = dp(20).toFloat()
         val marks: List<Feature> = try {
-            m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "enf-icon", "found-dot")
+            m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "enf-icon", "found-dot", "fav-icon")
         } catch (e: Exception) {
             emptyList()
+        }
+        val star = marks.firstOrNull { it.hasProperty("f") }
+        if (star != null) {
+            favorites.all().getOrNull(star.getNumberProperty("f").toInt())?.let { showPlace(it, moveCamera = false) }
+            return
         }
         val enf = marks.firstOrNull { it.hasProperty("e") }
         if (enf != null) {
@@ -967,6 +1047,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun runSearch(pickFirst: Boolean) {
+        if (category != null) {
+            // a typed search takes over from a category
+            category = null
+            foundPlaces = emptyList()
+            drawFound()
+        }
         val d = db ?: return
         val q = searchInput.text.toString().trim()
         val gen = ++searchGen
@@ -1008,9 +1094,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** [everywhere]: how many places the whole data pack has for this name. */
-    private fun showRows(gen: Int, rows: List<ResultsAdapter.Row>, pickFirst: Boolean, everywhere: Int = 0) {
+    private fun showRows(gen: Int, rows: List<ResultsAdapter.Row>, pickFirst: Boolean, everywhere: Int = 0, title: String = "") {
         if (gen != searchGen || isDestroyed) return
         adapter.submit(rows)
+        listTitle.text = title
+        listTitle.visibility = if (title.isEmpty()) View.GONE else View.VISIBLE
         showAllRow.visibility = if (everywhere > 1) View.VISIBLE else View.GONE
         showAllRow.text = getString(R.string.show_all_on_map, min(everywhere, FOUND_MAX))
         emptyText.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
@@ -1044,6 +1132,20 @@ class MainActivity : AppCompatActivity() {
     private fun setupChips() {
         chipsRow.removeAllViews()
         val groups = db?.groups ?: emptyMap()
+        val starred = Chip(this)
+        starred.text = getString(R.string.fav_title)
+        starred.isCheckable = false
+        starred.chipBackgroundColor = ColorStateList.valueOf(Palette.card)
+        starred.chipStrokeWidth = 0f
+        starred.elevation = dp(3).toFloat()
+        starred.setTextColor(Palette.text)
+        starred.chipIcon = BitmapDrawable(resources, Art.star(this))
+        starred.chipIconSize = dp(22).toFloat()
+        starred.isChipIconVisible = true
+        starred.setOnClickListener { showFavorites() }
+        val first = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        first.marginEnd = dp(8)
+        chipsRow.addView(starred, first)
         for (def in chipDefs) {
             val chip = Chip(this)
             chip.text = getString(def.label)
@@ -1064,32 +1166,23 @@ class MainActivity : AppCompatActivity() {
 
     /** The nearest places of a category around the middle of the map. */
     private fun runCategory(def: ChipDef) {
-        val d = db ?: return
+        if (db == null) return
         hideKeyboard()
         ui.removeCallbacks(searchRunnable)
         suppressSearch = true
         searchInput.setText(getString(def.label))
         suppressSearch = false
-        val gen = ++searchGen
-        val center = map?.cameraPosition?.target
-        val lat = center?.latitude ?: START_LAT
-        val lon = center?.longitude ?: START_LON
-        // "how far" is from the user when we know where they are
-        val me = tracker.last
-        val fromLat = me?.latitude ?: lat
-        val fromLon = me?.longitude ?: lon
-        dbExec.execute {
-            val rows: List<ResultsAdapter.Row> = try {
-                d.byGroups(def.groups, lat, lon).map { toRow(it, d, fromLat, fromLon) }
-            } catch (e: Exception) {
-                Log.w(TAG, "category: $e")
-                emptyList()
-            }
-            ui.post {
-                Log.i(TAG, "category " + def.icon + ": " + rows.size + " places")
-                showRows(gen, rows, pickFirst = false)
-            }
+        category = def
+        // start with the neighbourhood: where the user is, or what the map shows, close enough to be one
+        val m = map
+        if (m != null && m.cameraPosition.zoom < 12.5) {
+            val me = tracker.last
+            val c = m.cameraPosition.target
+            val lat = me?.latitude ?: c?.latitude ?: START_LAT
+            val lon = me?.longitude ?: c?.longitude ?: START_LON
+            m.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), 13.6))
         }
+        refreshCategory(showList = true)
     }
 
     private fun hideResults() {
@@ -1106,7 +1199,12 @@ class MainActivity : AppCompatActivity() {
     // ----------------------------------------------------------- place card
 
     private fun showPlace(p: Place, moveCamera: Boolean) {
+        val again = selected === p
         selected = p
+        val starable = p.id != INCIDENT_ID && p.id != CAMERA_ID
+        placeFav.visibility = if (starable) View.VISIBLE else View.GONE
+        placeFav.text = if (starable && favorites.has(p)) "★" else "☆"
+        if (!again || orgsHere.isEmpty()) findOrgs(p)
         val g = db?.groups?.get(p.grp)
         placeTitle.text = p.name
         val subtitle = when {
@@ -1608,6 +1706,9 @@ class MainActivity : AppCompatActivity() {
         chosen = 0
         routeWaitsForFix = false
         setSource("route", EMPTY_FC)
+        setSource("routehead", EMPTY_FC)
+        decorate(null)
+        drawEnforcement()
         updateBottom()
     }
 
@@ -1737,7 +1838,8 @@ class MainActivity : AppCompatActivity() {
         routeLights = o.lights
         routeSummary.visibility = View.VISIBLE
         routeSummary.text = formatDuration(o.route.seconds) + " · " + Geo.formatDistance(o.route.meters)
-        routeDetail.text = routeStraight
+        decorate(o.route)
+        routeDetail.text = if (routeStops.isEmpty()) routeStraight else routeStraight + " · " + getString(R.string.route_stops, routeStops.size)
         val lights = o.lights
         if (lights != null) {
             routeLightsIcon.setImageBitmap(Icons.trafficLight(this))
@@ -1883,10 +1985,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val r = route
-        if (r != null && r.coords.size >= 4) features.put(lineFeature(r.coords, JSONObject().put("kind", "main")))
-        if (r != null) {
-            routeLights?.forEach { features.put(feature(it[0], it[1], JSONObject().put("kind", "sig"))) }
+        val t = trip
+        decorate(r)
+        if (r != null && r.coords.size >= 4) {
+            if (t == null) {
+                features.put(lineFeature(r.coords, JSONObject().put("kind", "main")))
+            } else if (restFrom < t.total - 1.0) {
+                // during a trip this is the far part of the line; the near one is "routehead"
+                features.put(lineFeature(t.slice(restFrom, t.total), JSONObject().put("kind", "main")))
+            }
         }
+        val passed = if (t == null) -1.0 else shownAlong - 8.0
+        if (r != null) {
+            routeLights?.forEach { if (it.size < 3 || it[2] > passed) features.put(feature(it[0], it[1], JSONObject().put("kind", "sig"))) }
+            routeStops.forEach { if (it[2] > passed) features.put(feature(it[0], it[1], JSONObject().put("kind", "stop"))) }
+        }
+        if (t != null) redrawAt = nextRedraw()
+        drawEnforcement()
         val oldImages = ArrayList(labelImages)
         labelImages.clear()
         if (planning && options.size > 1 && st != null) {
@@ -1963,7 +2078,13 @@ class MainActivity : AppCompatActivity() {
         tripPending = false
         options = options.filter { it.route === r }
         chosen = 0
-        trip = Trip(r, routeLights)
+        val made = Trip(r, routeLights)
+        trip = made
+        stopGlide()
+        shownAlong = 0.0
+        shownBearing = made.pointAt(0.0)[2]
+        restFrom = HEAD_M
+        setSource("routehead", collection(JSONArray().put(lineFeature(made.slice(0.0, min(HEAD_M, made.total)), JSONObject()))))
         tripFollow = true
         trail.clear()
         if (routeMode == "auto") {
@@ -1992,6 +2113,9 @@ class MainActivity : AppCompatActivity() {
         trip = null
         tripPending = false
         replaying = false
+        stopGlide()
+        restFrom = 0.0
+        setSource("routehead", EMPTY_FC)
         drive.setRoute(null)
         showDrive(null)
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -2025,12 +2149,17 @@ class MainActivity : AppCompatActivity() {
         tripEta.text = getString(R.string.trip_eta, eta) +
             (st.lightsLeft?.let { " · " + getString(R.string.trip_lights_left, it) } ?: "")
 
-        // on the route the marker rides the line; off it, it shows where the phone really is
+        // on the route the marker rides the line, gliding from fix to fix; off it, it shows where the phone really is
         val heading = if (l.hasBearing() && l.speed > 1.5f) l.bearing.toDouble() else st.bearing
         val lat = if (st.lost) l.latitude else st.lat
         val lon = if (st.lost) l.longitude else st.lon
-        setSource("me", collection(JSONArray().put(feature(lon, lat, JSONObject().put("kind", "nav").put("brg", heading)))))
-        if (tripFollow) {
+        if (!st.lost) {
+            glideTo(t.along, if (l.hasSpeed()) l.speed else 0f)
+        } else {
+            stopGlide()
+            setSource("me", collection(JSONArray().put(feature(lon, lat, JSONObject().put("kind", "nav").put("brg", heading)))))
+        }
+        if (tripFollow && st.lost) {
             val m = map
             if (m != null) {
                 // look a little ahead so that the marker sits in the lower part of the screen
@@ -2389,6 +2518,13 @@ class MainActivity : AppCompatActivity() {
         if (intent.hasExtra("speed")) replaySpeed = intent.getFloatExtra("speed", 15f)
         when (intent.getStringExtra("demo")) {
             "settings" -> showSettings()
+            "fav" -> toggleFavorite()
+            "favlist" -> showFavorites()
+            "orgs" -> showOrgs()
+            "voice" -> voiceHost.downloadVoice({ _, _ -> }, { error ->
+                Log.i(TAG, "voice download: " + (error ?: "ok"))
+                if (error == null) assistant.say("Через четыреста метров камера на вашем направлении. Она следит за скоростью.", force = true)
+            })
             "showall" -> showAllFound()
             "drive" -> startFreeReplay()
             "alternative" -> if (options.size > 1) choose((chosen + 1) % options.size) else Log.i(TAG, "no alternative routes")
@@ -2474,6 +2610,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun clearFound() {
+        category = null
         if (foundPlaces.isEmpty()) return
         foundPlaces = emptyList()
         drawFound()
@@ -2530,10 +2667,16 @@ class MainActivity : AppCompatActivity() {
 
     // -------------------------------------------------- enforcement cameras
 
+    /** Enforcement cameras are shown only on the way: the ones the chosen route passes and is watched by. */
     private fun drawEnforcement() {
         val features = JSONArray()
-        for ((i, c) in enforcement.withIndex()) {
-            features.put(feature(c.lon, c.lat, JSONObject().put("e", i).put("kind", if (c.kind == "red") "red" else "speed")))
+        if (routeOn && route != null) {
+            val passed = if (trip == null) -1.0 else shownAlong - 8.0
+            for (a in routeCams) {
+                if (a.along <= passed) continue
+                val c = a.camera
+                features.put(feature(c.lon, c.lat, JSONObject().put("e", enforcement.indexOf(c)).put("kind", if (c.kind == "red") "red" else "speed")))
+            }
         }
         setSource("enf", collection(features))
     }
@@ -2656,8 +2799,333 @@ class MainActivity : AppCompatActivity() {
         ui.post(step)
     }
 
-    // ---------------------------------------------------------------- theme
+    // ------------------------------------------------------------ favourites
 
+    private fun toggleFavorite() {
+        val p = selected ?: return
+        val on = favorites.toggle(p)
+        placeFav.text = if (on) "★" else "☆"
+        drawFavorites()
+        toast(getString(if (on) R.string.fav_added else R.string.fav_removed))
+        Log.i(TAG, "favourites: " + favorites.all().size)
+    }
+
+    private fun drawFavorites() {
+        val features = JSONArray()
+        for ((i, p) in favorites.all().withIndex()) features.put(feature(p.lon, p.lat, JSONObject().put("f", i)))
+        setSource("fav", collection(features))
+    }
+
+    private fun showFavorites() {
+        val d = db ?: return
+        val list = favorites.all()
+        if (list.isEmpty()) {
+            toast(getString(R.string.fav_empty))
+            return
+        }
+        hideKeyboard()
+        val gen = ++searchGen
+        val me = tracker.last
+        val c = map?.cameraPosition?.target
+        val fromLat = me?.latitude ?: c?.latitude ?: START_LAT
+        val fromLon = me?.longitude ?: c?.longitude ?: START_LON
+        dbExec.execute {
+            val rows = list.sortedBy { Geo.distanceM(fromLat, fromLon, it.lat, it.lon) }.map { toRow(it, d, fromLat, fromLon) }
+            ui.post { showRows(gen, rows, pickFirst = false, title = getString(R.string.fav_title)) }
+        }
+    }
+
+    // ------------------------------------------- organisations of a building
+
+    /** Looks up who else is in the building of the shown place and offers the list in its card. */
+    private fun findOrgs(p: Place) {
+        orgsHere = emptyList()
+        placeOrgs.visibility = View.GONE
+        val d = db ?: return
+        if (p.id == INCIDENT_ID || p.id == CAMERA_ID) return
+        dbExec.execute {
+            val list = try {
+                d.inBuilding(p)
+            } catch (e: Exception) {
+                Log.w(TAG, "building: $e")
+                emptyList()
+            }
+            ui.post {
+                if (selected === p && list.isNotEmpty()) {
+                    orgsHere = list
+                    placeOrgs.text = getString(R.string.orgs_in_building, list.size)
+                    placeOrgs.visibility = View.VISIBLE
+                    Log.i(TAG, "building of '" + p.name + "': " + list.size + " organisations")
+                }
+            }
+        }
+    }
+
+    private fun showOrgs() {
+        val d = db ?: return
+        val list = orgsHere
+        val at = selected ?: return
+        if (list.isEmpty()) return
+        val gen = ++searchGen
+        dbExec.execute {
+            val rows = list.map { toRow(it, d, at.lat, at.lon) }
+            ui.post { showRows(gen, rows, pickFirst = false, title = getString(R.string.orgs_title, list.size)) }
+        }
+    }
+
+    // ------------------------------------------------- a category on the map
+
+    /** Places of the chosen category in the part of the map on the screen; follows the map. */
+    private fun refreshCategory(showList: Boolean) {
+        val def = category ?: return
+        val d = db ?: return
+        val m = map ?: return
+        val c = m.cameraPosition.target ?: return
+        val box = try {
+            m.projection.visibleRegion.latLngBounds
+        } catch (e: Exception) {
+            return
+        }
+        // a tilted camera looks to the horizon: keep to what is reasonably near
+        val south = max(box.latitudeSouth, c.latitude - 0.35)
+        val north = min(box.latitudeNorth, c.latitude + 0.35)
+        val west = max(box.longitudeWest, c.longitude - 0.55)
+        val east = min(box.longitudeEast, c.longitude + 0.55)
+        val gen = if (showList) ++searchGen else searchGen
+        val me = tracker.last
+        val fromLat = me?.latitude ?: c.latitude
+        val fromLon = me?.longitude ?: c.longitude
+        dbExec.execute {
+            val list = try {
+                d.byGroupsIn(def.groups, south, west, north, east, 400)
+            } catch (e: Exception) {
+                Log.w(TAG, "category: $e")
+                emptyList()
+            }
+            val rows = if (showList) list.take(40).map { toRow(it, d, fromLat, fromLon) } else null
+            ui.post {
+                if (category !== def) return@post
+                foundPlaces = list
+                drawFound()
+                Log.i(TAG, "category " + def.icon + ": " + list.size + " places")
+                val label = getString(def.label)
+                if (rows != null) {
+                    showRows(gen, rows, pickFirst = false,
+                        title = getString(if (list.isEmpty()) R.string.category_zoom_out else R.string.category_here, label, list.size))
+                }
+            }
+        }
+    }
+
+    // ----------------------------------------------- the route's own signs
+
+    /** Cameras and stop signs of a route are worked out once, when the route is first drawn. */
+    private fun decorate(r: Router.Route?) {
+        if (r === decorated) return
+        decorated = r
+        routeCams = emptyList()
+        routeStops = emptyList()
+        if (r == null || routeMode != "auto" || r.coords.size < 4) return
+        routeCams = Enforcement.along(r.coords, enforcement)
+        val d = db ?: return
+        try {
+            var south = 90.0
+            var north = -90.0
+            var west = 180.0
+            var east = -180.0
+            var i = 0
+            while (i + 1 < r.coords.size) {
+                west = min(west, r.coords[i])
+                east = max(east, r.coords[i])
+                south = min(south, r.coords[i + 1])
+                north = max(north, r.coords[i + 1])
+                i += 2
+            }
+            routeStops = Stops.along(r.coords, d.stopsIn(south - 0.001, west - 0.001, north + 0.001, east + 0.001))
+        } catch (e: Exception) {
+            Log.w(TAG, "stop signs: $e")
+        }
+        Log.i(TAG, "route signs: " + routeStops.size + " stop signs, " + routeCams.size + " cameras")
+    }
+
+    // ------------------------------------------------- smooth trip movement
+
+    /** A fix on the route: the marker glides to where the car will be when the next fix comes. */
+    private fun glideTo(along: Double, speedMs: Float) {
+        val t = trip ?: return
+        val now = SystemClock.elapsedRealtime()
+        val interval = if (lastFixAt == 0L) 1000L else (now - lastFixAt).coerceIn(300L, 2000L)
+        lastFixAt = now
+        val target = (along + speedMs * interval / 1000.0).coerceIn(0.0, t.total)
+        if (!gliding || abs(target - shownAlong) > 450.0 || target < shownAlong - 30.0) {
+            // the first fix, or a jump: be there at once instead of flying over the map
+            shownAlong = along
+            shownBearing = t.pointAt(along)[2]
+        }
+        glideFrom = shownAlong
+        glideEnd = max(target, shownAlong)
+        glideStart = now
+        glideMs = interval
+        if (!gliding) {
+            gliding = true
+            Choreographer.getInstance().postFrameCallback(glideFrame)
+        }
+    }
+
+    private fun stopGlide() {
+        gliding = false
+        lastFixAt = 0L
+        Choreographer.getInstance().removeFrameCallback(glideFrame)
+    }
+
+    /** One frame of a trip: the marker, the line in front of it and the camera move a little. */
+    private fun glideStep() {
+        val t = trip ?: return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastGlideFrame < 30L) return
+        lastGlideFrame = now
+        val k = ((now - glideStart).toDouble() / glideMs).coerceIn(0.0, 1.0)
+        shownAlong = glideFrom + (glideEnd - glideFrom) * k
+        val p = t.pointAt(shownAlong)
+        // the map turns with the road, but not in a jerk at a corner
+        val turn = ((p[2] - shownBearing + 540.0) % 360.0) - 180.0
+        shownBearing = (shownBearing + turn * 0.14 + 360.0) % 360.0
+        setSource("me", collection(JSONArray().put(feature(p[1], p[0], JSONObject().put("kind", "nav").put("brg", p[2])))))
+        if (shownAlong >= redrawAt) {
+            // a stretch is driven, or a sign is passed: what lies behind goes off the map
+            if (shownAlong >= restFrom - 3.0) restFrom = (floor(shownAlong / HEAD_M) + 1.0) * HEAD_M
+            drawRoute()
+        }
+        val head = t.slice(shownAlong, min(restFrom, t.total))
+        setSource("routehead", if (head.size >= 4) collection(JSONArray().put(lineFeature(head, JSONObject()))) else EMPTY_FC)
+        if (tripFollow) {
+            val ahead = Geo.offset(p[0], p[1], shownBearing, 130.0)
+            map?.moveCamera(
+                CameraUpdateFactory.newCameraPosition(
+                    CameraPosition.Builder().target(LatLng(ahead[0], ahead[1])).zoom(16.6).tilt(TILT_3D).bearing(shownBearing).build(),
+                ),
+            )
+        }
+    }
+
+    /** The next spot along the route where the far part of the line has to be drawn again. */
+    private fun nextRedraw(): Double {
+        var next = restFrom - 3.0
+        val from = shownAlong - 8.0
+        routeLights?.forEach { if (it.size > 2 && it[2] > from && it[2] + 10.0 < next) next = it[2] + 10.0 }
+        routeStops.forEach { if (it[2] > from && it[2] + 10.0 < next) next = it[2] + 10.0 }
+        routeCams.forEach { if (it.along > from && it.along + 10.0 < next) next = it.along + 10.0 }
+        return next
+    }
+
+    // ------------------------------------------------------------- 3D trees
+
+    /** Plants trees in the woods around the middle of the screen when the map is tilted and close. */
+    private fun refreshTrees() {
+        val m = map ?: return
+        if (style == null) return
+        val pos = m.cameraPosition
+        val c = pos.target
+        if (c == null || flatBuildings != false || pos.zoom < 15.5) {
+            if (treesShown) setSource("trees", EMPTY_FC)
+            treesShown = false
+            treesKey = ""
+            return
+        }
+        // trees are planted again only after the map has moved a good way
+        val key = floor(c.latitude * 600).toString() + "," + floor(c.longitude * 380)
+        if (key == treesKey) return
+        treesKey = key
+        val shapes: List<Feature> = try {
+            m.queryRenderedFeatures(RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), "landcover-wood")
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val woods = ArrayList<Trees.Wood>()
+        for (f in shapes) {
+            when (val g = f.geometry()) {
+                is Polygon -> woods.add(Trees.Wood(g.coordinates().map { ring -> flat(ring) }))
+                is MultiPolygon -> for (poly in g.coordinates()) woods.add(Trees.Wood(poly.map { ring -> flat(ring) }))
+                else -> {}
+            }
+        }
+        if (woods.isEmpty()) {
+            if (treesShown) setSource("trees", EMPTY_FC)
+            treesShown = false
+            return
+        }
+        artExec.execute {
+            val json = try {
+                Trees.build(woods, c.latitude, c.longitude, 560.0, 1500)
+            } catch (e: Exception) {
+                Log.w(TAG, "trees: $e")
+                EMPTY_FC
+            }
+            ui.post {
+                if (treesKey == key) {
+                    setSource("trees", json)
+                    treesShown = true
+                    Log.i(TAG, "trees: " + woods.size + " woods on the screen, " + json.length / 1024 + " KB of trees")
+                }
+            }
+        }
+    }
+
+    private fun flat(ring: List<Point>): DoubleArray {
+        val out = DoubleArray(ring.size * 2)
+        for ((i, pt) in ring.withIndex()) {
+            out[i * 2] = pt.longitude()
+            out[i * 2 + 1] = pt.latitude()
+        }
+        return out
+    }
+
+    // ---------------------------------------------------- the offline voice
+
+    private val voiceHost = object : SettingsDialog.VoiceHost {
+        override val neuralReady: Boolean get() = neural.ready
+
+        override fun downloadVoice(progress: (Int, Int) -> Unit, done: (String?) -> Unit) {
+            if (voiceLoading) return
+            voiceLoading = true
+            Thread {
+                var error: String? = null
+                try {
+                    var shown = -1
+                    voicePack.install { got, total ->
+                        val mb = (got / 1_048_576L).toInt()
+                        if (mb != shown) {
+                            shown = mb
+                            ui.post { progress(mb, (total / 1_048_576L).toInt()) }
+                        }
+                    }
+                    Log.i(TAG, "voice pack installed")
+                } catch (e: Exception) {
+                    error = e.message ?: e.toString()
+                    Log.w(TAG, "voice pack: $e")
+                }
+                ui.post {
+                    voiceLoading = false
+                    if (error == null) toast(getString(R.string.voice_ready))
+                    done(error)
+                }
+            }.start()
+        }
+    }
+
+    /** Once, after an update: offers to download the offline voice. */
+    private fun offerVoice() {
+        if (settings.voiceOffered || neural.ready) return
+        settings.voiceOffered = true
+        Snackbar.make(findViewById<View>(R.id.root), getString(R.string.voice_offer, VoicePack.SIZE_MB), 15_000)
+            .setAction(R.string.voice_get) {
+                toast(getString(R.string.voice_downloading, 0, VoicePack.SIZE_MB))
+                voiceHost.downloadVoice({ _, _ -> }, { error -> if (error != null) toast(getString(R.string.voice_failed, error)) })
+            }
+            .show()
+    }
+
+    // ---------------------------------------------------------------- theme
     private fun darkByLight(lux: Float): Boolean = if (lightDark) lux < LIGHT_ABOVE_LX else lux < DARK_BELOW_LX
 
     private fun wantDark(): Boolean = when (settings.theme) {
@@ -2737,7 +3205,7 @@ class MainActivity : AppCompatActivity() {
         ContextThemeWrapper(this, if (Palette.dark) R.style.Theme_PointB_Dark else R.style.Theme_PointB)
 
     private fun showSettings() {
-        SettingsDialog(this, settings, assistant, onTheme = { watchTheme() }, onAbout = { showAbout() }).show()
+        SettingsDialog(this, settings, assistant, onTheme = { watchTheme() }, onAbout = { showAbout() }, voiceHost = voiceHost).show()
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
@@ -2755,6 +3223,7 @@ class MainActivity : AppCompatActivity() {
         private const val INCIDENT_ID = -3L
         private const val CAMERA_ID = -4L
         private const val FOUND_MAX = 3000
+        private const val HEAD_M = 1200.0         // the stretch of a trip's line that is redrawn as the car moves
         private const val DARK_BELOW_LX = 15f     // dusk; a lit street at night is about this bright
         private const val LIGHT_ABOVE_LX = 60f
         private const val TRAFFIC_REFRESH_MS = 5 * 60_000L

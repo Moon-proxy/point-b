@@ -270,13 +270,39 @@ add(id="building-flat", type="fill", source_layer="building", minzoom=15,
     layout={"visibility": "none"},
     paint={"fill-color": BUILDING, "fill-outline-color": BUILDING_LINE,
            "fill-opacity": zlin(15.0, 0.0, 15.3, 1)})
+HEIGHT = ["coalesce", ["get", "render_height"], 5]
 add(id="building-3d", type="fill-extrusion", source_layer="building", minzoom=15,
     filter=["!=", ["get", "hide_3d"], True],
-    paint={"fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 5],
+    paint={"fill-extrusion-color": ["interpolate", ["linear"], HEIGHT,
                                     0, BUILDING_3D, 40, "#ece7de", 150, "#e6e0d6"],
-           "fill-extrusion-height": zlin(15, 0, 15.6, ["coalesce", ["get", "render_height"], 5]),
+           "fill-extrusion-height": zlin(15, 0, 15.6, HEIGHT),
            "fill-extrusion-base": zlin(15, 0, 15.6, ["coalesce", ["get", "render_min_height"], 0]),
            "fill-extrusion-opacity": 0.88})
+# At night the tall buildings get windows, some of them lit: the walls are drawn with a
+# pattern the app paints ("win-0" .. "win-2", picked by the height so that neighbours differ).
+# The layer exists in the dark style only (see dark_style below).
+LIT_FROM = 13
+add(id="building-3d-lit", type="fill-extrusion", source_layer="building", minzoom=15,
+    filter=["all", ["!=", ["get", "hide_3d"], True], [">=", HEIGHT, LIT_FROM]],
+    paint={"fill-extrusion-pattern": ["match", ["%", ["round", HEIGHT], 3], 0, "win-0", 1, "win-1", "win-2"],
+           "fill-extrusion-height": zlin(15, 0, 15.6, HEIGHT),
+           "fill-extrusion-base": zlin(15, 0, 15.6, ["coalesce", ["get", "render_min_height"], 0]),
+           "fill-extrusion-opacity": 1})
+# A roof: a thin slab of its own colour on top of every building, so that a block reads as
+# houses with roofs and not as boxes. Costs one more extrusion per building, nothing else.
+add(id="building-roof", type="fill-extrusion", source_layer="building", minzoom=15.6,
+    filter=["!=", ["get", "hide_3d"], True],
+    paint={"fill-extrusion-color": ["step", HEIGHT, "#c9b9a6", 9, "#d9d3c8", 30, "#cfd3d6"],
+           "fill-extrusion-height": ["+", HEIGHT, ["step", HEIGHT, 0.9, 9, 0.7, 30, 1.2]],
+           "fill-extrusion-base": HEIGHT,
+           "fill-extrusion-vertical-gradient": False,
+           "fill-extrusion-opacity": 1})
+# Trees of the woods, raised by the app around the middle of the screen when the map is tilted.
+add(id="trees-3d", type="fill-extrusion", source="trees", minzoom=15.4,
+    paint={"fill-extrusion-color": ["match", ["get", "c"], 0, "#7a5a3c", 1, "#5f9a4e", 2, "#6fae5a", 3, "#4f8a47",
+                                    "#87bd6e"],
+           "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
+           "fill-extrusion-vertical-gradient": True, "fill-extrusion-opacity": 1})
 
 # bridges are drawn above buildings so elevated roads stay readable
 road_layers("bridge")
@@ -308,6 +334,14 @@ add(id="route-casing", type="line", source="route", filter=IS_ROUTE_LINE,
     layout={"line-cap": "round", "line-join": "round"},
     paint={"line-color": "#1b43b8", "line-width": zexp(1.4, 9, 5, 14, 9, 18, 16)})
 add(id="route-line", type="line", source="route", filter=IS_ROUTE_LINE,
+    layout={"line-cap": "round", "line-join": "round"},
+    paint={"line-color": "#4b7bff", "line-width": zexp(1.4, 9, 3, 14, 6, 18, 12)})
+# During a trip the line is in two pieces: "route" holds what is far ahead, and "routehead" the
+# stretch from the car to it, redrawn as the car moves, so the line behind the car disappears.
+add(id="routehead-casing", type="line", source="routehead",
+    layout={"line-cap": "round", "line-join": "round"},
+    paint={"line-color": "#1b43b8", "line-width": zexp(1.4, 9, 5, 14, 9, 18, 16)})
+add(id="routehead-line", type="line", source="routehead",
     layout={"line-cap": "round", "line-join": "round"},
     paint={"line-color": "#4b7bff", "line-width": zexp(1.4, 9, 3, 14, 6, 18, 12)})
 
@@ -422,6 +456,11 @@ add(id="found-label", type="symbol", source="found", minzoom=12.5,
             "text-anchor": "top", "text-offset": [0, 0.8], "text-max-width": 8, "text-padding": 3},
     paint={"text-color": "#c92a2a", "text-halo-color": HALO, "text-halo-width": 1.6})
 
+# Starred places.
+add(id="fav-icon", type="symbol", source="fav", minzoom=8,
+    layout={"icon-image": "t-fav", "icon-size": zlin(8, 0.6, 13, 0.9, 17, 1.1),
+            "icon-allow-overlap": True, "icon-ignore-placement": True})
+
 # Enforcement cameras (red light, speed).
 add(id="enf-icon", type="symbol", source="enf", minzoom=11,
     layout={"icon-image": ["match", ["get", "kind"], "red", "t-enf-red", "t-enf"],
@@ -441,6 +480,10 @@ IS_ROUTE_END = ["match", ["get", "kind"], ["a", "b"], True, False]
 add(id="route-signal", type="symbol", source="route", filter=["==", ["get", "kind"], "sig"],
     layout={"icon-image": "t-sig", "icon-size": zlin(10, 0.55, 14, 0.8, 17, 1.0), "icon-padding": 0,
             "icon-ignore-placement": True})
+
+add(id="route-stop", type="symbol", source="route", filter=["==", ["get", "kind"], "stop"], minzoom=12,
+    layout={"icon-image": "t-stop", "icon-size": zlin(12, 0.5, 15, 0.8, 17, 1.0), "icon-padding": 0,
+            "icon-allow-overlap": True, "icon-ignore-placement": True})
 
 # Ends of the route: A and B.
 add(id="route-end", type="circle", source="route", filter=IS_ROUTE_END,
@@ -507,6 +550,9 @@ style = {
         "hnum": {"type": "geojson", "data": EMPTY},
         "found": {"type": "geojson", "data": EMPTY},
         "enf": {"type": "geojson", "data": EMPTY},
+        "fav": {"type": "geojson", "data": EMPTY},
+        "routehead": {"type": "geojson", "data": EMPTY},
+        "trees": {"type": "geojson", "data": EMPTY},
     },
     "layers": layers,
 }
@@ -532,6 +578,9 @@ DARK = {
     # labels
     "#5d574d": "#b9b3a8", "#3c3a36": "#e3e0da", "#7a7468": "#a39d92", "#3f7cab": "#6ea8d6",
     "#4d7f3c": "#78b064", "#8d8578": "#9a9488", "#7a5a1e": "#f1d38a", "#5a5f8a": "#9aa0d0",
+    # roofs and trees
+    "#c9b9a6": "#3b3833", "#d9d3c8": "#353940", "#cfd3d6": "#2c3138",
+    "#7a5a3c": "#3a2f25", "#5f9a4e": "#234a2b", "#6fae5a": "#2a5631", "#4f8a47": "#1d4026", "#87bd6e": "#2f5f37",
 }
 DARK_HALO = {"#ffffff": "#15181c", "#f7f4ee": "#1a1d21", "#fff6dc": "#3a3220"}
 
@@ -549,7 +598,11 @@ def dark_style():
     out = copy.deepcopy(style)
     out["name"] = "Point B (dark)"
     for layer in out["layers"]:
-        base = layer.get("source", "omt") in ("omt", "hnum") or layer["type"] == "background"
+        if layer["id"] == "building-3d":
+            # the tall ones are drawn by the lit layer
+            layer["filter"] = ["all", ["!=", ["get", "hide_3d"], True], ["<", HEIGHT, LIT_FROM]]
+    for layer in out["layers"]:
+        base = layer.get("source", "omt") in ("omt", "hnum", "trees") or layer["type"] == "background"
         paint = layer.get("paint", {})
         for key in list(paint):
             if key == "text-halo-color":
@@ -571,9 +624,12 @@ def main():
     dup = {i for i in ids if ids.count(i) > 1}
     if dup:
         sys.exit(f"duplicate layer ids: {dup}")
+    night_style = dark_style()
+    # windows are lit at night only
+    style["layers"] = [l for l in style["layers"] if l["id"] != "building-3d-lit"]
     write(out, style)
     night = out[:-5] + "-dark.json" if out.endswith(".json") else out + "-dark"
-    write(night, dark_style())
+    write(night, night_style)
     print(f"{out}: {len(layers)} layers, {os.path.getsize(out)} bytes; {night}")
 
 

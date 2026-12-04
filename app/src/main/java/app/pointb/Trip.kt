@@ -126,6 +126,28 @@ class Trip(val route: Router.Route, private val lights: List<DoubleArray>?) {
         return doubleArrayOf(lat, lon, bearing)
     }
 
+    /** The part of the route between two distances from its start, as lon, lat, lon, lat, ... */
+    fun slice(from: Double, to: Double): DoubleArray {
+        if (n < 2) return DoubleArray(0)
+        val a = from.coerceIn(0.0, total)
+        val b = to.coerceIn(a, total)
+        val out = ArrayList<Double>()
+        val start = pointAt(a)
+        out.add(start[1])
+        out.add(start[0])
+        var i = 1
+        while (i < n && cum[i] <= a) i++
+        while (i < n && cum[i] < b) {
+            out.add(route.coords[i * 2])
+            out.add(route.coords[i * 2 + 1])
+            i++
+        }
+        val end = pointAt(b)
+        out.add(end[1])
+        out.add(end[0])
+        return out.toDoubleArray()
+    }
+
     private companion object {
         const val M = 111_320.0
     }

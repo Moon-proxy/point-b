@@ -30,7 +30,19 @@ class SettingsDialog(
     private val assistant: Assistant,
     private val onTheme: () -> Unit,
     private val onAbout: () -> Unit,
+    private val voiceHost: VoiceHost,
 ) {
+    /** The offline voice model: whether it is on the phone, and how to get it. */
+    interface VoiceHost {
+        val neuralReady: Boolean
+
+        /** [progress] gets megabytes done and in all; [done] gets null or the reason of a failure. */
+        fun downloadVoice(progress: (Int, Int) -> Unit, done: (String?) -> Unit)
+    }
+
+    private lateinit var downloadRow: TextView
+    private var downloading = false
+
     private val ctx = ContextThemeWrapper(host, if (Palette.dark) R.style.Theme_PointB_Dark else R.style.Theme_PointB)
     private val density = host.resources.displayMetrics.density
     private lateinit var voiceSpinner: Spinner
@@ -105,6 +117,24 @@ class SettingsDialog(
         }))
         voiceSpinner = Spinner(ctx)
         box.addView(row(R.string.assistant_voice, voiceSpinner))
+        downloadRow = TextView(ctx)
+        downloadRow.textSize = 15f
+        downloadRow.setTextColor(Palette.accent)
+        downloadRow.setPadding(0, dp(8), 0, dp(8))
+        downloadRow.setOnClickListener {
+            if (downloading || voiceHost.neuralReady) return@setOnClickListener
+            downloading = true
+            downloadRow.text = host.getString(R.string.voice_downloading, 0, VoicePack.SIZE_MB)
+            voiceHost.downloadVoice(
+                { done, total -> downloadRow.text = host.getString(R.string.voice_downloading, done, total) },
+                { error ->
+                    downloading = false
+                    if (error != null) Toast.makeText(host, host.getString(R.string.voice_failed, error), Toast.LENGTH_LONG).show()
+                    fillVoices()
+                },
+            )
+        }
+        box.addView(downloadRow)
         voiceHint = TextView(ctx)
         voiceHint.textSize = 14f
         voiceHint.setText(R.string.assistant_no_voice)
@@ -118,7 +148,14 @@ class SettingsDialog(
         test.setOnClickListener {
             assistant.applyVoice()
             assistant.chime()
-            assistant.say(if (assistant.isRussian) "Через 400 метров камера. Контроль скорости." else "Camera in 400 meters. Speed enforcement.", force = true)
+            assistant.say(
+                if (assistant.isRussian) {
+                    "Через четыреста метров камера на вашем направлении. Она следит за скоростью."
+                } else {
+                    "Camera in four hundred metres, facing your direction. It enforces speed."
+                },
+                force = true,
+            )
             showVoiceHint()
         }
         buttons.addView(test)
@@ -158,29 +195,44 @@ class SettingsDialog(
     }
 
     private fun fillVoices() {
-        val options = assistant.voices()
+        val neural = voiceHost.neuralReady
+        downloadRow.visibility = if (neural) View.GONE else View.VISIBLE
+        if (!downloading) downloadRow.text = host.getString(R.string.voice_download, VoicePack.SIZE_MB)
         val labels = ArrayList<String>()
         val names = ArrayList<String>()
-        labels.add(host.getString(R.string.voice_default))
-        names.add("")
-        for (o in options) {
-            labels.add(host.getString(when (o.gender) {
-                'f' -> R.string.voice_female
-                'm' -> R.string.voice_male
-                else -> R.string.voice_other
-            }, o.number))
-            names.add(o.name)
+        if (neural) {
+            // the offline model: voices 0..4 are women, 5..9 men
+            for (i in 0 until 10) {
+                labels.add(host.getString(if (i < 5) R.string.voice_female else R.string.voice_male, i % 5 + 1))
+                names.add("n$i")
+            }
+        } else {
+            labels.add(host.getString(R.string.voice_default))
+            names.add("")
+            for (o in assistant.voices()) {
+                labels.add(host.getString(when (o.gender) {
+                    'f' -> R.string.voice_female
+                    'm' -> R.string.voice_male
+                    else -> R.string.voice_other
+                }, o.number))
+                names.add(o.name)
+            }
         }
         voiceNames = names
         val adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_item, labels)
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         voiceSpinner.onItemSelectedListener = null
         voiceSpinner.adapter = adapter
-        voiceSpinner.setSelection(names.indexOf(settings.voiceName).coerceAtLeast(0), false)
+        val chosen = if (neural) settings.neuralVoice.coerceIn(0, 9) else names.indexOf(settings.voiceName).coerceAtLeast(0)
+        voiceSpinner.setSelection(chosen, false)
         voiceSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val name = voiceNames.getOrNull(position) ?: return
+                if (name.startsWith("n") && name.length == 2) {
+                    settings.neuralVoice = position
+                    return
+                }
                 if (name == settings.voiceName) return
                 settings.voiceName = name
                 assistant.applyVoice()
@@ -190,7 +242,7 @@ class SettingsDialog(
     }
 
     private fun showVoiceHint() {
-        voiceHint.visibility = if (assistant.languageAvailable) View.GONE else View.VISIBLE
+        voiceHint.visibility = if (assistant.languageAvailable || voiceHost.neuralReady) View.GONE else View.VISIBLE
     }
 
     private fun header(text: Int): TextView {

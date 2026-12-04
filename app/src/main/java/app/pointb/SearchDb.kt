@@ -256,6 +256,77 @@ class SearchDb(file: File) : Closeable {
         return out
     }
 
+    /** Places of the given groups inside a part of the map, the ones nearest to its middle first. */
+    fun byGroupsIn(groupIds: List<String>, south: Double, west: Double, north: Double, east: Double, limit: Int): List<Place> {
+        val ids = groupIds.filter { it.all { ch -> ch.isLetterOrDigit() || ch == '_' } }
+        if (ids.isEmpty()) return emptyList()
+        val inList = ids.joinToString(",") { "'$it'" }
+        val lat = (south + north) / 2
+        val lon = (west + east) / 2
+        val sql = "SELECT $poiCols FROM poi p WHERE p.lat BETWEEN ? AND ? AND p.lon BETWEEN ? AND ? " +
+            "AND p.grp IN ($inList) ORDER BY $NEAR LIMIT $limit"
+        val args = arrayOf(south.toString(), north.toString(), west.toString(), east.toString(),
+            lat.toString(), lat.toString(), lon.toString(), lon.toString())
+        val out = ArrayList<Place>()
+        db.rawQuery(sql, args).use { c -> while (c.moveToNext()) out.add(readPoi(c)) }
+        return out
+    }
+
+    /**
+     * The organisations that share a building with [p]: the ones with the same street address
+     * (a place's address is "number street #unit, town"), and the ones the map puts inside the
+     * same building outline.
+     */
+    fun inBuilding(p: Place, limit: Int = 400): List<Place> {
+        val found = LinkedHashMap<Long, Place>()
+        val key = addressKey(p)
+        if (key != null) {
+            val sql = "SELECT $poiCols FROM poi p WHERE p.lat BETWEEN ? AND ? AND p.lon BETWEEN ? AND ? " +
+                "AND p.addr LIKE ? LIMIT $limit"
+            val args = arrayOf((p.lat - 0.003).toString(), (p.lat + 0.003).toString(),
+                (p.lon - 0.005).toString(), (p.lon + 0.005).toString(), key.replace("%", "").replace("_", " ") + "%")
+            db.rawQuery(sql, args).use { c ->
+                while (c.moveToNext()) {
+                    val q = readPoi(c)
+                    // "620 Main Street" must not take in "620 Main Street North" or number 6200
+                    val rest = q.addr.drop(key.length)
+                    if (rest.isEmpty() || rest.startsWith(",") || rest.startsWith(" #") || rest.startsWith(" ·")) found[q.id] = q
+                }
+            }
+        }
+        if (hasBuildings && p.bld > 0) {
+            db.rawQuery("SELECT $poiCols FROM poi p WHERE p.bld = ? LIMIT $limit", arrayOf(p.bld.toString())).use { c ->
+                while (c.moveToNext()) {
+                    val q = readPoi(c)
+                    found[q.id] = q
+                }
+            }
+        }
+        if (!p.isAddress) found.remove(p.id)
+        return found.values.sortedBy { it.name.lowercase(Locale.ROOT) }
+    }
+
+    /** "620 McKenzie Towne Drive SE" of a place or of an address; null when there is no house number. */
+    private fun addressKey(p: Place): String? {
+        val line = if (p.isAddress) p.name else p.addr.substringBefore(",").substringBefore(" #").substringBefore(" ·")
+        val t = line.trim()
+        return if (t.length >= 5 && t[0].isDigit() && t.contains(' ')) t else null
+    }
+
+    /** False for a data pack built before stop signs were collected. */
+    val hasStops: Boolean = columns("stop").contains("brg")
+
+    /** Stop signs in a part of the map: lat, lon and the direction of travel that has to stop. */
+    fun stopsIn(south: Double, west: Double, north: Double, east: Double): List<DoubleArray> {
+        if (!hasStops) return emptyList()
+        val out = ArrayList<DoubleArray>()
+        val args = arrayOf(south.toString(), north.toString(), west.toString(), east.toString())
+        db.rawQuery("SELECT lat, lon, brg FROM stop WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?", args).use { c ->
+            while (c.moveToNext()) out.add(doubleArrayOf(c.getDouble(0), c.getDouble(1), c.getDouble(2)))
+        }
+        return out
+    }
+
     /** Doors of a building, as mapped in OpenStreetMap. */
     fun entrances(bld: Long): List<Entrance> {
         if (!hasBuildings || bld <= 0) return emptyList()

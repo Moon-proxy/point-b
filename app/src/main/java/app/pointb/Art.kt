@@ -1,0 +1,103 @@
+package app.pointb
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Small pictures the app paints for the map: a star, a stop sign, walls with windows. */
+object Art {
+
+    /** A starred place: a yellow disc with a white star. */
+    fun star(context: Context): Bitmap {
+        val d = context.resources.displayMetrics.density
+        val size = (26 * d).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = size / 2f
+        p.color = Color.WHITE
+        c.drawCircle(r, r, r, p)
+        p.color = Color.parseColor("#F59F00")
+        c.drawCircle(r, r, r - 1.6f * d, p)
+        p.color = Color.WHITE
+        val path = Path()
+        for (i in 0 until 10) {
+            val rad = if (i % 2 == 0) r * 0.62f else r * 0.27f
+            val a = -PI / 2 + i * PI / 5
+            val x = r + (rad * cos(a)).toFloat()
+            val y = r + (rad * sin(a)).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        c.drawPath(path, p)
+        return bmp
+    }
+
+    /** A stop sign: the red octagon. */
+    fun stopSign(context: Context): Bitmap {
+        val d = context.resources.displayMetrics.density
+        val size = (24 * d).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = size / 2f
+        fun octagon(radius: Float): Path {
+            val path = Path()
+            for (i in 0 until 8) {
+                val a = PI / 8 + i * PI / 4
+                val x = r + (radius * cos(a)).toFloat()
+                val y = r + (radius * sin(a)).toFloat()
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+            return path
+        }
+        p.color = Color.WHITE
+        c.drawPath(octagon(r), p)
+        p.color = Color.parseColor("#D62828")
+        c.drawPath(octagon(r - 1.5f * d), p)
+        p.color = Color.WHITE
+        p.typeface = Typeface.DEFAULT_BOLD
+        p.textAlign = Paint.Align.CENTER
+        p.textSize = 6.6f * d
+        c.drawText("STOP", r, r + 2.4f * d, p)
+        return bmp
+    }
+
+    /**
+     * A piece of a wall at night for the pattern of tall buildings: rows of windows, a part of
+     * them lit. [variant] 0..2 gives walls with fewer or more lights on.
+     */
+    fun windows(context: Context, variant: Int): Bitmap {
+        val d = context.resources.displayMetrics.density
+        val cols = 8
+        val rows = 8
+        val cw = 8f * d          // a window every 8 dp along the wall
+        val ch = 7f * d          // and a floor every 7 dp up it
+        val bmp = Bitmap.createBitmap((cols * cw).toInt(), (rows * ch).toInt(), Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(Color.parseColor(arrayOf("#2b3038", "#2e3239", "#292d35")[variant % 3]))
+        val p = Paint()
+        val lit = intArrayOf(Color.parseColor("#FFD27A"), Color.parseColor("#FFE6A8"), Color.parseColor("#F4B860"), Color.parseColor("#CFE3FF"))
+        val share = intArrayOf(26, 40, 16)[variant % 3]
+        var seed = 7919L * (variant + 3)
+        for (row in 0 until rows) {
+            for (col in 0 until cols) {
+                seed = (seed * 6364136223846793005L + 1442695040888963407L)
+                val roll = ((seed ushr 33) % 100).toInt()
+                p.color = if (roll < share) lit[((seed ushr 20) % lit.size).toInt()] else Color.parseColor("#1c2026")
+                val x = col * cw + cw * 0.22f
+                val y = row * ch + ch * 0.2f
+                c.drawRect(x, y, x + cw * 0.56f, y + ch * 0.6f, p)
+            }
+        }
+        return bmp
+    }
+}
