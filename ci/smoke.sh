@@ -120,14 +120,15 @@ launch "--es q 'x'";                             sleep 2
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 # a category shows the places of the district on the screen, then of a wider area
 launch "--es cam '51.0440,-114.0700,14.6,0' --es chip cafe";            sleep 8;  shot 43-category-district
-launch "--es q 'x'";                             sleep 1
-launch "--es cam '51.0440,-114.0700,11.5,0'";    sleep 8;  shot 44-category-wider
-adb shell input keyevent KEYCODE_BACK;           sleep 2
+adb shell input keyevent KEYCODE_BACK;           sleep 2   # closes the list, the category stays on the map
+launch "--es cam '51.0440,-114.0700,11.5,0'";    sleep 9;  shot 44-category-wider
+launch "--es q 'x'";                             sleep 2
 # roofs and trees in 3D by day (a wooded park), lit windows by night
-launch "--es cam '50.9925,-114.1440,16.7,60'";   sleep 12; shot 45-trees-3d
-launch "--es cam '51.0465,-114.0650,16.9,60'";   sleep 10; shot 46-roofs-3d
-launch "--es theme dark";                        sleep 12; shot 47-night-windows
-launch "--es cam '50.9925,-114.1440,16.7,60'";   sleep 12; shot 48-night-trees
+launch "--es cam '51.0105,-114.2075,16.8,60'";   sleep 13; shot 45-trees-3d
+launch "--es cam '50.9080,-114.0150,16.8,60'";   sleep 13; shot 45a-trees-3d-fish-creek
+launch "--es cam '51.0375,-114.1310,17.3,60'";   sleep 10; shot 46-roofs-3d
+launch "--es theme dark --es cam '51.0465,-114.0650,16.9,60'";          sleep 13; shot 47-night-windows
+launch "--es cam '51.0105,-114.2075,16.8,60'";   sleep 13; shot 48-night-trees
 # a route through side streets: stop signs on it; then a trip, to see the line behind the car go
 launch "--es theme light --es route '51.0372,-114.1318;51.0262,-114.1085;auto'";       sleep 16; shot 49-route-stop-signs
 launch "--es demo trip";                         sleep 9;  shot 50-trip-tail-erased

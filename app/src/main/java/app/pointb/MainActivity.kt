@@ -2734,6 +2734,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val hideBadge = Runnable { if (trip == null) showDrive(null) }
+
     /** Driving without a route: cameras ahead, and the limit of the road the car is on. */
     private fun freeDrive(l: Location) {
         val now = SystemClock.elapsedRealtime()
@@ -2744,6 +2746,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
         movedAt = now
+        ui.removeCallbacks(hideBadge)
+        ui.postDelayed(hideBadge, 95_000L)
         val last = trail.lastOrNull()
         if (last == null || Geo.distanceM(last[0], last[1], l.latitude, l.longitude) > 12.0) {
             trail.add(doubleArrayOf(l.latitude, l.longitude))
@@ -3021,7 +3025,7 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------- 3D trees
 
     /** Plants trees in the woods around the middle of the screen when the map is tilted and close. */
-    private fun refreshTrees() {
+    private fun refreshTrees(again: Boolean = false) {
         val m = map ?: return
         if (style == null) return
         val pos = m.cameraPosition
@@ -3034,7 +3038,11 @@ class MainActivity : AppCompatActivity() {
         }
         // trees are planted again only after the map has moved a good way
         val key = floor(c.latitude * 600).toString() + "," + floor(c.longitude * 380)
-        if (key == treesKey) return
+        if (key == treesKey && !again) return
+        if (key != treesKey) {
+            // the woods of a new place may not be loaded yet: look once more in a moment
+            ui.postDelayed({ if (treesKey == key) refreshTrees(again = true) }, 1800L)
+        }
         treesKey = key
         val shapes: List<Feature> = try {
             m.queryRenderedFeatures(RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), "landcover-wood")
