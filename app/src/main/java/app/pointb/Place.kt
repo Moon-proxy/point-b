@@ -24,6 +24,7 @@ data class Place(
     val bld: Long = 0,
     /** Address of a live picture to show in the card (a traffic camera). */
     val image: String = "",
+    val email: String = "",
 )
 
 /** Category group as stored in the data pack (label and colour come from there). */

@@ -27,7 +27,9 @@ class SearchDb(file: File) : Closeable {
     private val hasTail: Boolean = columns("addr").contains("tail")
     /** False for a data pack built before traffic lights were collected. */
     val hasSignals: Boolean = columns("sig").contains("brg")
-    private val poiCols: String = if (hasBuildings) "$POI_COLS, p.bld" else POI_COLS
+    /** False for a data pack built before e-mail addresses were collected. */
+    private val hasEmail: Boolean = columns("poi").contains("email")
+    private val poiCols: String = (if (hasBuildings) "$POI_COLS, p.bld" else POI_COLS) + (if (hasEmail) ", p.email" else "")
     private val addrCols: String = "a.id, a.label, a.lat, a.lon" + if (hasTail) ", a.tail" else ""
 
     private fun columns(table: String): Set<String> {
@@ -67,8 +69,10 @@ class SearchDb(file: File) : Closeable {
         }
 
     /** Places to draw as dots for the visible part of the map. */
-    fun inBounds(south: Double, west: Double, north: Double, east: Double, minRank: Int, limit: Int): List<Place> {
-        val notIn = if (hiddenGroups.isEmpty()) "" else "AND p.grp NOT IN ($hiddenGroups)"
+    fun inBounds(south: Double, west: Double, north: Double, east: Double, minRank: Int, limit: Int, only: Set<String>): List<Place> {
+        val chosen = only.filter { it.all { ch -> ch.isLetterOrDigit() || ch == '_' } }
+        if (chosen.isEmpty()) return emptyList()
+        val notIn = "AND p.grp IN (" + chosen.joinToString(",") { "'$it'" } + ")"
         val sql = "SELECT $poiCols FROM poi p WHERE p.lat BETWEEN ? AND ? AND p.lon BETWEEN ? AND ? " +
             "AND p.rank >= $minRank $notIn ORDER BY p.rank DESC LIMIT $limit"
         val args = arrayOf(south.toString(), north.toString(), west.toString(), east.toString())
@@ -224,6 +228,7 @@ class SearchDb(file: File) : Closeable {
         web = c.getString(6) ?: "", hours = c.getString(7) ?: "",
         lat = c.getDouble(8), lon = c.getDouble(9), rank = c.getInt(10),
         bld = if (hasBuildings) c.getLong(11) else 0L,
+        email = if (hasEmail) c.getString(if (hasBuildings) 12 else 11) ?: "" else "",
     )
 
     private fun readAddress(c: Cursor): Place = Place(
@@ -311,6 +316,21 @@ class SearchDb(file: File) : Closeable {
         val line = if (p.isAddress) p.name else p.addr.substringBefore(",").substringBefore(" #").substringBefore(" ·")
         val t = line.trim()
         return if (t.length >= 5 && t[0].isDigit() && t.contains(' ')) t else null
+    }
+
+    /** False for a data pack built before the city's trees were collected. */
+    val hasTrees: Boolean = columns("tree").contains("k")
+
+    /** The city's trees in a part of the map: lon, lat and the kind (0..2 leafy, 3..5 conifer, by size). */
+    fun treesIn(south: Double, west: Double, north: Double, east: Double, limit: Int): List<DoubleArray> {
+        if (!hasTrees) return emptyList()
+        val out = ArrayList<DoubleArray>()
+        val args = arrayOf(Math.round(south * 1e6).toString(), Math.round(north * 1e6).toString(),
+            Math.round(west * 1e6).toString(), Math.round(east * 1e6).toString())
+        db.rawQuery("SELECT lat, lon, k FROM tree WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? LIMIT $limit", args).use { c ->
+            while (c.moveToNext()) out.add(doubleArrayOf(c.getLong(1) / 1e6, c.getLong(0) / 1e6, c.getInt(2).toDouble()))
+        }
+        return out
     }
 
     /** False for a data pack built before stop signs were collected. */

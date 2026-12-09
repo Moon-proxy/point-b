@@ -48,6 +48,10 @@ phone. On first start the app downloads the data pack (map + search).
   (model weights under OpenRAIL-M), run by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
   (Apache 2.0). The model is not in the APK: `ci/voice.sh` mirrors it into the `voice` release
   and the app downloads it once.
+- Satellite view (online only, nothing of it is in the data pack): the City of Calgary's own
+  orthophoto tile service inside the city, [Sentinel-2 cloudless](https://s2maps.eu) by EOX IT
+  Services GmbH (contains modified Copernicus Sentinel data 2016) around it.
+- Trees: the City of Calgary's "Public Trees" inventory (Open Government Licence – City of Calgary).
 - Routing engine: Valhalla (MIT). Icons: [Maki](https://github.com/mapbox/maki) (CC0).
 - Fonts: Noto Sans (SIL Open Font License), glyphs from
   [protomaps/basemaps-assets](https://github.com/protomaps/basemaps-assets).

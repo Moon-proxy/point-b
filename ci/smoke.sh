@@ -135,6 +135,22 @@ launch "--es demo trip";                         sleep 9;  shot 50-trip-tail-era
 sleep 6;  shot 51-trip-tail-erased-later
 launch "--es demo endtrip";                      sleep 3
 adb shell input keyevent KEYCODE_BACK;           sleep 2
+# a clean map by default; chosen groups of places on demand
+launch "--es cam '51.0440,-114.0700,15.6,0'";    sleep 9;  shot 53-clean-map
+launch "--es layers 'food,cafe'";                sleep 7;  shot 54-map-with-chosen-groups
+launch "--es layers ''";                         sleep 3
+# a tapped building: its outline on the flat map, a glowing block in 3D
+launch "--es cam '51.0466,-114.0649,17.4,0' --es demo tapcentre";       sleep 9;  shot 55-building-outline
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+launch "--es cam '51.0466,-114.0649,17.2,55' --es demo tapcentre";      sleep 10; shot 56-building-outline-3d
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+# a residential street: pitched roofs and the city's trees in 3D, the same trees as dots on the flat map
+launch "--es cam '51.0375,-114.1310,17.6,60'";   sleep 13; shot 57-roofs-and-trees-3d
+launch "--es cam '51.0375,-114.1310,17.4,0'";    sleep 9;  shot 58-trees-flat-map
+# aerial imagery with the roads and labels over it
+launch "--es sat on --es cam '51.0466,-114.0649,16.6,0'";               sleep 18; shot 59-satellite-streets
+launch "--es cam '51.0440,-114.0900,12.0,0'";    sleep 14; shot 60-satellite-city
+launch "--es sat off";                           sleep 8
 # the offline voice: download the model, load the engine, say a phrase
 launch "--es demo voice";                        sleep 100; shot 52-after-voice
 
@@ -170,7 +186,7 @@ grep -h -o "say: .*" work/report/logcat.txt | sort -u | head -8
 grep -h -o "free drive: .*" work/report/logcat.txt | sort -u | head -8
 if grep -q -E "enforcement cameras in the data pack: [1-9]" work/report/logcat.txt; then
   grep -q "drive: camera ahead" work/report/logcat.txt || { echo "ERROR: no camera warning on a route that passes cameras"; exit 1; }
-  grep -q "say: Через" work/report/logcat.txt || { echo "ERROR: the camera warning was not spoken"; exit 1; }
+  grep -q "say: Камера на" work/report/logcat.txt || { echo "ERROR: the camera warning was not spoken"; exit 1; }
   grep -q "say: Вы едете быстрее" work/report/logcat.txt || { echo "ERROR: speeding towards a speed camera was not announced"; exit 1; }
 else
   echo "WARNING: the published data pack has no enforcement cameras yet"
@@ -188,7 +204,13 @@ grep -h -o "neural voice: .*" work/report/logcat.txt | tail -6
 grep -h -o "voice download: .*\|voice pack.*" work/report/logcat.txt | tail -3
 grep -q "favourites: 1" work/report/logcat.txt || { echo "ERROR: a place was not added to favourites"; exit 1; }
 grep -q -E "building of .*: [0-9]+ organisations" work/report/logcat.txt || { echo "ERROR: no organisations were found for a downtown address"; exit 1; }
-grep -q -E "trees: [1-9]" work/report/logcat.txt || { echo "ERROR: no trees were planted in a wooded park"; exit 1; }
+grep -q -E "trees: .* [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no trees were planted"; exit 1; }
+grep -q -E "trees: [1-9][0-9]* of the city" work/report/logcat.txt || echo "WARNING: the data pack has no city trees yet"
+grep -h -o "roofs: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -4
+grep -h -o "building outline: .*" work/report/logcat.txt | tail -3
+grep -q -E "roofs: [0-9]+ low buildings on the screen, [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no pitched roofs were built over a residential street"; exit 1; }
+grep -q "building outline:" work/report/logcat.txt || { echo "ERROR: a tapped building was not outlined"; exit 1; }
+grep -q "satellite: true" work/report/logcat.txt || { echo "ERROR: the satellite view was not switched on"; exit 1; }
 if grep -q "voice pack installed" work/report/logcat.txt; then
   grep -q "neural voice: engine loaded" work/report/logcat.txt || { echo "ERROR: the offline voice engine did not load"; exit 1; }
   grep -q -E "neural voice: [0-9.]+ s of speech" work/report/logcat.txt || { echo "ERROR: the offline voice did not speak"; exit 1; }

@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -31,6 +32,9 @@ class SettingsDialog(
     private val onTheme: () -> Unit,
     private val onAbout: () -> Unit,
     private val voiceHost: VoiceHost,
+    /** The groups of places that can be drawn on the map: id and name. */
+    private val groups: List<Pair<String, String>>,
+    private val onLayers: () -> Unit,
 ) {
     /** The offline voice model: whether it is on the phone, and how to get it. */
     interface VoiceHost {
@@ -175,13 +179,49 @@ class SettingsDialog(
 
         // ---- cameras and speed
         box.addView(switch(R.string.settings_cameras, settings.cameraWarn) { settings.cameraWarn = it })
-        val distances = listOf(200, 300, 400, 500, 700, 1000)
-        box.addView(row(R.string.camera_distance, spinner(distances.map { host.getString(R.string.meters_value, it) },
-            distances.indexOf(settings.cameraDistance)) { settings.cameraDistance = distances[it] }))
+        box.addView(slider(R.string.camera_distance, 100, 1000, 50, settings.cameraDistance,
+            { host.getString(R.string.meters_value, it) }) { settings.cameraDistance = it })
         box.addView(switch(R.string.settings_speed, settings.speedAlert) { settings.speedAlert = it })
-        val margins = listOf(0, 3, 5, 10, 15, 20)
-        box.addView(row(R.string.speed_tolerance, spinner(margins.map { host.getString(R.string.kmh_over, it) },
-            margins.indexOf(settings.speedTolerance)) { settings.speedTolerance = margins[it] }))
+        box.addView(switch(R.string.speed_only_cameras, settings.speedOnlyNearCameras) { settings.speedOnlyNearCameras = it })
+        box.addView(slider(R.string.speed_tolerance, 0, 30, 1, settings.speedTolerance,
+            { host.getString(R.string.kmh_over, it) }) { settings.speedTolerance = it })
+
+        // ---- what the map shows
+        box.addView(header(R.string.settings_map))
+        val layers = TextView(ctx)
+        layers.textSize = 16f
+        layers.setTextColor(Palette.accent)
+        layers.setPadding(0, dp(8), 0, dp(8))
+        fun showLayers() {
+            val n = settings.poiGroups.size
+            layers.text = if (n == 0) host.getString(R.string.map_places_none) else host.getString(R.string.map_places_some, n)
+        }
+        showLayers()
+        layers.setOnClickListener {
+            val chosen = HashSet(settings.poiGroups)
+            val checked = BooleanArray(groups.size) { groups[it].first in chosen }
+            AlertDialog.Builder(ctx)
+                .setTitle(R.string.map_places_title)
+                .setMultiChoiceItems(groups.map { it.second }.toTypedArray(), checked) { _, which, on ->
+                    if (on) chosen.add(groups[which].first) else chosen.remove(groups[which].first)
+                }
+                .setPositiveButton(R.string.done) { _, _ ->
+                    settings.poiGroups = chosen
+                    showLayers()
+                    onLayers()
+                }
+                .setNeutralButton(R.string.map_places_clear) { _, _ ->
+                    settings.poiGroups = emptySet()
+                    showLayers()
+                    onLayers()
+                }
+                .show()
+        }
+        box.addView(layers)
+        box.addView(switch(R.string.map_traffic_cams, settings.trafficCams) {
+            settings.trafficCams = it
+            onLayers()
+        })
 
         val scroll = ScrollView(ctx)
         scroll.addView(box)
@@ -263,6 +303,32 @@ class SettingsDialog(
         v.setPadding(0, dp(8), 0, dp(8))
         v.setOnCheckedChangeListener { _, value -> changed(value) }
         return v
+    }
+
+    /** A slider with its value written above it. */
+    private fun slider(label: Int, min: Int, max: Int, step: Int, value: Int, format: (Int) -> String, changed: (Int) -> Unit): View {
+        val box = LinearLayout(ctx)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(0, dp(6), 0, dp(6))
+        val title = TextView(ctx)
+        title.textSize = 16f
+        val start = value.coerceIn(min, max)
+        title.text = host.getString(label) + " " + format(start)
+        val bar = SeekBar(ctx)
+        bar.max = (max - min) / step
+        bar.progress = (start - min) / step
+        bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val v = min + progress * step
+                title.text = host.getString(label) + " " + format(v)
+                if (fromUser) changed(v)
+            }
+        })
+        box.addView(title)
+        box.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        return box
     }
 
     private fun row(label: Int, control: View): View {

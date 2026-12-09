@@ -149,6 +149,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var placeFav: TextView
     private lateinit var placeOrgs: TextView
     private lateinit var listTitle: TextView
+    private lateinit var placePhone: TextView
+    private lateinit var placeEmail: TextView
+    private var tallList = false
+    private var roofsKey = ""
+    private var roofsShown = false
+    private var buildingShown = false
     private lateinit var favorites: Favorites
     private lateinit var voicePack: VoicePack
     private lateinit var neural: NeuralVoice
@@ -398,6 +404,15 @@ class MainActivity : AppCompatActivity() {
         placeOrgs = findViewById(R.id.placeOrgs)
         listTitle = findViewById(R.id.listTitle)
         placeFav.setOnClickListener { toggleFavorite() }
+        placePhone = findViewById(R.id.placePhone)
+        placeEmail = findViewById(R.id.placeEmail)
+        placePhone.setOnClickListener {
+            selected?.let { open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + it.phone.replace(" ", ""))), R.string.no_dialer) }
+        }
+        placeEmail.setOnClickListener {
+            selected?.let { open(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + it.email)), R.string.no_mail_app) }
+        }
+        findViewById<View>(R.id.btnSat).setOnClickListener { toggleSatellite() }
         placeOrgs.setOnClickListener { showOrgs() }
         Palette.dark = wantDark()
         mapView.onCreate(savedInstanceState)
@@ -653,6 +668,7 @@ class MainActivity : AppCompatActivity() {
                 refreshPois()
                 refreshHouseNumbers()
                 refreshTrees()
+                refreshRoofs()
                 if (category != null) refreshCategory(showList = false)
                 update3dLabel()
             }
@@ -689,7 +705,8 @@ class MainActivity : AppCompatActivity() {
         style = null
         val dark = Palette.dark
         styleDark = dark
-        val json = StyleLoader.load(this, pk.tiles, dark)
+        val json = StyleLoader.load(this, pk.tiles, dark, settings.satellite)
+        showMapKind()
         m.setStyle(Style.Builder().fromJson(json), object : Style.OnStyleLoaded {
             override fun onStyleLoaded(loaded: Style) {
                 style = loaded
@@ -706,6 +723,10 @@ class MainActivity : AppCompatActivity() {
                 treesKey = ""
                 treesShown = false
                 refreshTrees()
+                roofsKey = ""
+                roofsShown = false
+                refreshRoofs()
+                buildingShown = false
                 selected?.let { showPlace(it, moveCamera = false) }
                 if (routeOn) drawRoute()
                 drawTraffic()
@@ -775,10 +796,17 @@ class MainActivity : AppCompatActivity() {
         val st = style ?: return
         if (flatBuildings == flat) return
         flatBuildings = flat
-        for (id in arrayOf("building-3d", "building-3d-lit", "building-roof", "trees-3d")) {
+        for (id in arrayOf("building-3d", "building-3d-lit", "building-roof", "trees-3d", "roofs-3d", "bsel-3d")) {
             st.getLayer(id)?.setProperties(PropertyFactory.visibility(if (flat) Property.NONE else Property.VISIBLE))
         }
-        st.getLayer("building-flat")?.setProperties(PropertyFactory.visibility(if (flat) Property.VISIBLE else Property.NONE))
+        // over a photograph there are no drawn buildings: a tapped one is always shown by its outline
+        val plan = flat || settings.satellite
+        for (id in arrayOf("building-flat", "trees-2d")) {
+            st.getLayer(id)?.setProperties(PropertyFactory.visibility(if (flat) Property.VISIBLE else Property.NONE))
+        }
+        for (id in arrayOf("bsel-fill", "bsel-line")) {
+            st.getLayer(id)?.setProperties(PropertyFactory.visibility(if (plan) Property.VISIBLE else Property.NONE))
+        }
     }
 
     private fun setSource(id: String, geojson: String) {
@@ -801,7 +829,9 @@ class MainActivity : AppCompatActivity() {
             else -> -1
         }
         val gen = ++poiGen
-        if (minRank < 0) {
+        // organisations are drawn all the time only for the groups chosen in the settings
+        val only = settings.poiGroups
+        if (minRank < 0 || only.isEmpty()) {
             setSource("pois", EMPTY_FC)
             return
         }
@@ -835,7 +865,7 @@ class MainActivity : AppCompatActivity() {
         val eLon = east + padLon
         dbExec.execute {
             try {
-                val list = d.inBounds(s, wLon, n, eLon, minRank, 350)
+                val list = d.inBounds(s, wLon, n, eLon, minRank, 350, only)
                 val json = placesToGeoJson(list, d)
                 ui.post { if (gen == poiGen) setSource("pois", json) }
             } catch (e: Exception) {
@@ -881,6 +911,7 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             emptyList()
         }
+        highlightBuilding(pt)
         val star = marks.firstOrNull { it.hasProperty("f") }
         if (star != null) {
             favorites.all().getOrNull(star.getNumberProperty("f").toInt())?.let { showPlace(it, moveCamera = false) }
@@ -1094,7 +1125,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** [everywhere]: how many places the whole data pack has for this name. */
-    private fun showRows(gen: Int, rows: List<ResultsAdapter.Row>, pickFirst: Boolean, everywhere: Int = 0, title: String = "") {
+    /** [tall]: the list takes the screen down to its lower edge (the card of the place steps aside). */
+    private fun showRows(gen: Int, rows: List<ResultsAdapter.Row>, pickFirst: Boolean, everywhere: Int = 0, title: String = "",
+                         tall: Boolean = false) {
         if (gen != searchGen || isDestroyed) return
         adapter.submit(rows)
         listTitle.text = title
@@ -1104,7 +1137,16 @@ class MainActivity : AppCompatActivity() {
         emptyText.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         resultsList.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
         val lp = resultsList.layoutParams
-        lp.height = min(rows.size * dp(58) + dp(8), (resources.displayMetrics.heightPixels * 0.42f).toInt())
+        val room = if (tall) {
+            max(dp(220), mapView.height - topPanel.top - dp(52 + 8 + 44 + 28))
+        } else {
+            (resources.displayMetrics.heightPixels * 0.42f).toInt()
+        }
+        lp.height = min(rows.size * dp(58) + dp(8), room)
+        if (tall != tallList) {
+            tallList = tall
+            updateBottom()
+        }
         resultsList.layoutParams = lp
         resultsList.scrollToPosition(0)
         resultsCard.visibility = View.VISIBLE
@@ -1186,6 +1228,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun hideResults() {
+        if (tallList) {
+            tallList = false
+            updateBottom()
+        }
         resultsCard.visibility = View.GONE
         chipsScroll.visibility = View.VISIBLE
         searchInput.clearFocus()
@@ -1222,6 +1268,10 @@ class MainActivity : AppCompatActivity() {
         setTextOrGone(placeHours, if (p.hours.isEmpty()) "" else getString(R.string.hours_prefix, p.hours))
         btnCall.visibility = if (p.phone.isEmpty()) View.GONE else View.VISIBLE
         btnSite.visibility = if (p.web.isEmpty()) View.GONE else View.VISIBLE
+        placePhone.text = getString(R.string.place_phone, p.phone)
+        placePhone.visibility = if (p.phone.isEmpty()) View.GONE else View.VISIBLE
+        placeEmail.text = getString(R.string.place_email, p.email)
+        placeEmail.visibility = if (p.email.isEmpty()) View.GONE else View.VISIBLE
         placeImage.setImageDrawable(null)
         placeImage.visibility = if (p.image.isEmpty()) View.GONE else View.VISIBLE
         if (p.image.isNotEmpty()) loadPicture(p)
@@ -1296,6 +1346,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun hidePlace() {
         selected = null
+        if (buildingShown) setSource("bsel", EMPTY_FC)
+        buildingShown = false
         clearEntrances()
         setSource("sel", EMPTY_FC)
         updateBottom()
@@ -1305,7 +1357,7 @@ class MainActivity : AppCompatActivity() {
     /** One card at the bottom at a time: the selected place, otherwise the route. */
     private fun updateBottom() {
         val driving = trip != null
-        placeCard.visibility = if (selected != null) View.VISIBLE else View.GONE
+        placeCard.visibility = if (selected != null && !tallList) View.VISIBLE else View.GONE
         routeCard.visibility = if (selected == null && routeOn && !driving) View.VISIBLE else View.GONE
         tripBottom.visibility = if (selected == null && driving) View.VISIBLE else View.GONE
         tripTop.visibility = if (driving) View.VISIBLE else View.GONE
@@ -1415,7 +1467,9 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val features = JSONArray()
-        for ((i, c) in cameras.withIndex()) features.put(feature(c.lon, c.lat, JSONObject().put("kind", "cam").put("i", i)))
+        if (settings.trafficCams) {
+            for ((i, c) in cameras.withIndex()) features.put(feature(c.lon, c.lat, JSONObject().put("kind", "cam").put("i", i)))
+        }
         val marks = ArrayList<Place>()
         for (x in incidents) {
             features.put(feature(x.lon, x.lat, JSONObject().put("kind", "inc").put("icon", "t-inc").put("i", marks.size)))
@@ -2516,8 +2570,14 @@ class MainActivity : AppCompatActivity() {
             watchTheme()
         }
         if (intent.hasExtra("speed")) replaySpeed = intent.getFloatExtra("speed", 15f)
+        intent.getStringExtra("layers")?.let {
+            settings.poiGroups = it.split(",").map { g -> g.trim() }.filter { g -> g.isNotEmpty() }.toSet()
+            refreshPois()
+        }
+        intent.getStringExtra("sat")?.let { if ((it == "on") != settings.satellite) toggleSatellite() }
         when (intent.getStringExtra("demo")) {
             "settings" -> showSettings()
+            "tapcentre" -> map?.let { onMapTap(it.cameraPosition.target ?: LatLng(START_LAT, START_LON)) }
             "fav" -> toggleFavorite()
             "favlist" -> showFavorites()
             "orgs" -> showOrgs()
@@ -2873,7 +2933,7 @@ class MainActivity : AppCompatActivity() {
         val gen = ++searchGen
         dbExec.execute {
             val rows = list.map { toRow(it, d, at.lat, at.lon) }
-            ui.post { showRows(gen, rows, pickFirst = false, title = getString(R.string.orgs_title, list.size)) }
+            ui.post { showRows(gen, rows, pickFirst = false, title = getString(R.string.orgs_title, list.size), tall = true) }
         }
     }
 
@@ -3024,59 +3084,175 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------- 3D trees
 
-    /** Plants trees in the woods around the middle of the screen when the map is tilted and close. */
+    /**
+     * Trees around the middle of the screen: the city's own inventory, and trees planted into
+     * the woods of the map. Tilted, they stand as small 3D trees; on the flat map the city's
+     * trees are green dots.
+     */
     private fun refreshTrees(again: Boolean = false) {
         val m = map ?: return
+        val d = db
         if (style == null) return
         val pos = m.cameraPosition
         val c = pos.target
-        if (c == null || flatBuildings != false || pos.zoom < 15.5) {
-            if (treesShown) setSource("trees", EMPTY_FC)
+        if (c == null || d == null || settings.satellite || pos.zoom < 15.5) {
+            if (treesShown) {
+                setSource("trees", EMPTY_FC)
+                setSource("treepts", EMPTY_FC)
+            }
             treesShown = false
             treesKey = ""
             return
         }
+        val tilted = flatBuildings == false
         // trees are planted again only after the map has moved a good way
-        val key = floor(c.latitude * 600).toString() + "," + floor(c.longitude * 380)
+        val key = floor(c.latitude * 600).toString() + "," + floor(c.longitude * 380) + (if (tilted) "t" else "f")
         if (key == treesKey && !again) return
         if (key != treesKey) {
             // the woods of a new place may not be loaded yet: look once more in a moment
             ui.postDelayed({ if (treesKey == key) refreshTrees(again = true) }, 1800L)
         }
         treesKey = key
-        val shapes: List<Feature> = try {
-            m.queryRenderedFeatures(RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), "landcover-wood")
-        } catch (e: Exception) {
-            emptyList()
-        }
         val woods = ArrayList<Trees.Wood>()
-        for (f in shapes) {
-            when (val g = f.geometry()) {
-                is Polygon -> woods.add(Trees.Wood(g.coordinates().map { ring -> flat(ring) }))
-                is MultiPolygon -> for (poly in g.coordinates()) woods.add(Trees.Wood(poly.map { ring -> flat(ring) }))
-                else -> {}
-            }
-        }
-        if (woods.isEmpty()) {
-            if (treesShown) setSource("trees", EMPTY_FC)
-            treesShown = false
-            return
-        }
-        artExec.execute {
-            val json = try {
-                Trees.build(woods, c.latitude, c.longitude, 560.0, 1500)
+        if (tilted) {
+            val shapes: List<Feature> = try {
+                m.queryRenderedFeatures(RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), "landcover-wood")
             } catch (e: Exception) {
-                Log.w(TAG, "trees: $e")
-                EMPTY_FC
+                emptyList()
             }
-            ui.post {
-                if (treesKey == key) {
-                    setSource("trees", json)
-                    treesShown = true
-                    Log.i(TAG, "trees: " + woods.size + " woods on the screen, " + json.length / 1024 + " KB of trees")
+            for (f in shapes) {
+                when (val g = f.geometry()) {
+                    is Polygon -> woods.add(Trees.Wood(g.coordinates().map { ring -> flat(ring) }))
+                    is MultiPolygon -> for (poly in g.coordinates()) woods.add(Trees.Wood(poly.map { ring -> flat(ring) }))
+                    else -> {}
                 }
             }
         }
+        artExec.execute {
+            try {
+                val planted = d.treesIn(c.latitude - 0.0075, c.longitude - 0.012, c.latitude + 0.0075, c.longitude + 0.012, 7000)
+                val solid = if (tilted) Trees.build(woods, planted, c.latitude, c.longitude, 620.0, 2400) else EMPTY_FC
+                val dots = if (tilted) EMPTY_FC else Trees.points(planted)
+                ui.post {
+                    if (treesKey == key) {
+                        setSource("trees", solid)
+                        setSource("treepts", dots)
+                        treesShown = true
+                        Log.i(TAG, "trees: " + planted.size + " of the city, " + woods.size + " woods, " +
+                            (solid.length + dots.length) / 1024 + " KB")
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "trees: $e")
+            }
+        }
+    }
+
+    // ---------------------------------------------------------- house roofs
+
+    /** Builds pitched roofs over the houses around the middle of the screen when the map is tilted and close. */
+    private fun refreshRoofs(again: Boolean = false) {
+        val m = map ?: return
+        if (style == null) return
+        val pos = m.cameraPosition
+        val c = pos.target
+        if (c == null || flatBuildings != false || settings.satellite || pos.zoom < 16.0) {
+            if (roofsShown) setSource("roofs", EMPTY_FC)
+            roofsShown = false
+            roofsKey = ""
+            return
+        }
+        val key = floor(c.latitude * 900).toString() + "," + floor(c.longitude * 570)
+        if (key == roofsKey && !again) return
+        if (key != roofsKey) ui.postDelayed({ if (roofsKey == key) refreshRoofs(again = true) }, 1500L)
+        roofsKey = key
+        val shapes: List<Feature> = try {
+            m.queryRenderedFeatures(RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), "building-3d")
+        } catch (e: Exception) {
+            emptyList()
+        }
+        val houses = ArrayList<Roofs.House>()
+        for (f in shapes) {
+            val height = (f.getNumberProperty("render_height") ?: 5).toDouble()
+            if (height > 11.0) continue
+            when (val g = f.geometry()) {
+                is Polygon -> g.coordinates().firstOrNull()?.let { houses.add(Roofs.House(flat(it), height)) }
+                is MultiPolygon -> for (poly in g.coordinates()) poly.firstOrNull()?.let { houses.add(Roofs.House(flat(it), height)) }
+                else -> {}
+            }
+        }
+        artExec.execute {
+            val json = try {
+                Roofs.build(houses, c.latitude, c.longitude, 480.0, 700)
+            } catch (e: Exception) {
+                Log.w(TAG, "roofs: $e")
+                EMPTY_FC
+            }
+            ui.post {
+                if (roofsKey == key) {
+                    setSource("roofs", json)
+                    roofsShown = true
+                    Log.i(TAG, "roofs: " + houses.size + " low buildings on the screen, " + json.length / 1024 + " KB of roofs")
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------- the tapped building
+
+    /** Shows the outline of the building under a tap (a glowing block when the map is tilted). */
+    private fun highlightBuilding(pt: PointF) {
+        val m = map ?: return
+        val layers = arrayOf("building-3d", "building-3d-lit", "building-flat", "building-hit")
+        val hit: Feature? = try {
+            m.queryRenderedFeatures(pt, *layers).firstOrNull { it.geometry() is Polygon || it.geometry() is MultiPolygon }
+        } catch (e: Exception) {
+            null
+        }
+        if (hit == null) {
+            if (buildingShown) setSource("bsel", EMPTY_FC)
+            buildingShown = false
+            return
+        }
+        // a building cut by the edge of a map tile comes in pieces: take them all
+        val id = hit.id()
+        var pieces = listOf(hit)
+        if (id != null) {
+            try {
+                val all = m.queryRenderedFeatures(RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), *layers)
+                val same = all.filter { it.id() == id }.distinctBy { it.geometry()?.toJson() }
+                if (same.isNotEmpty()) pieces = same
+            } catch (e: Exception) {
+            }
+        }
+        val height = (hit.getNumberProperty("render_height") ?: 5).toDouble()
+        val base = (hit.getNumberProperty("render_min_height") ?: 0).toDouble()
+        val features = JSONArray()
+        for (p in pieces) {
+            val g = p.geometry() ?: continue
+            features.put(JSONObject().put("type", "Feature")
+                .put("properties", JSONObject().put("h", height).put("b", base))
+                .put("geometry", JSONObject(g.toJson())))
+        }
+        setSource("bsel", collection(features))
+        buildingShown = true
+        Log.i(TAG, "building outline: " + pieces.size + " piece(s), " + height + " m")
+    }
+
+    // ------------------------------------------------------ satellite view
+
+    private fun toggleSatellite() {
+        settings.satellite = !settings.satellite
+        Log.i(TAG, "satellite: " + settings.satellite)
+        val m = map ?: return
+        val pk = info ?: return
+        if (style != null) loadStyle(m, pk, repaint = true)
+    }
+
+    private fun showMapKind() {
+        val sat = settings.satellite
+        findViewById<ImageView>(R.id.btnSat).imageTintList = ColorStateList.valueOf(if (sat) Palette.accent else Palette.icon)
+        (findViewById<View>(R.id.attribution) as? TextView)?.setText(if (sat) R.string.attribution_sat else R.string.attribution_short)
     }
 
     private fun flat(ring: List<Point>): DoubleArray {
@@ -3213,7 +3389,15 @@ class MainActivity : AppCompatActivity() {
         ContextThemeWrapper(this, if (Palette.dark) R.style.Theme_PointB_Dark else R.style.Theme_PointB)
 
     private fun showSettings() {
-        SettingsDialog(this, settings, assistant, onTheme = { watchTheme() }, onAbout = { showAbout() }, voiceHost = voiceHost).show()
+        val groups = (db?.groups?.values ?: emptyList()).filter { it.onMap }.sortedBy { it.label }.map { it.id to it.label }
+        SettingsDialog(
+            this, settings, assistant, onTheme = { watchTheme() }, onAbout = { showAbout() }, voiceHost = voiceHost,
+            groups = groups,
+            onLayers = {
+                refreshPois()
+                drawTraffic()
+            },
+        ).show()
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()

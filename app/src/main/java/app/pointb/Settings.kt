@@ -47,7 +47,7 @@ class Settings(context: Context) {
         get() = p.getBoolean("camera_warn", true)
         set(v) = p.edit().putBoolean("camera_warn", v).apply()
     var cameraDistance: Int
-        get() = p.getInt("camera_distance", 400)
+        get() = p.getInt("camera_distance", 200)
         set(v) = p.edit().putInt("camera_distance", v).apply()
 
     var speedAlert: Boolean
@@ -58,6 +58,26 @@ class Settings(context: Context) {
     var speedTolerance: Int
         get() = p.getInt("speed_tolerance", 5)
         set(v) = p.edit().putInt("speed_tolerance", v).apply()
+
+    /** The speeding signal sounds only when a speed camera is ahead (elsewhere the speed just turns red). */
+    var speedOnlyNearCameras: Boolean
+        get() = p.getBoolean("speed_only_cameras", true)
+        set(v) = p.edit().putBoolean("speed_only_cameras", v).apply()
+
+    /** The groups of places drawn on the map all the time; empty = a clean map, places come by search. */
+    var poiGroups: Set<String>
+        get() = p.getStringSet("poi_groups", emptySet()) ?: emptySet()
+        set(v) = p.edit().putStringSet("poi_groups", v).apply()
+
+    /** City traffic cameras as a part of the traffic layer. */
+    var trafficCams: Boolean
+        get() = p.getBoolean("traffic_cams", false)
+        set(v) = p.edit().putBoolean("traffic_cams", v).apply()
+
+    /** Aerial imagery under the roads and labels instead of the drawn map. */
+    var satellite: Boolean
+        get() = p.getBoolean("satellite", false)
+        set(v) = p.edit().putBoolean("satellite", v).apply()
 
     /** Whether it is the dark part of the day by the two chosen times. */
     fun darkByTime(minuteOfDay: Int): Boolean {

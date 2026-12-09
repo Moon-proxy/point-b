@@ -122,9 +122,9 @@
     <string name="assistant_no_voice">Для этого языка в телефоне нет голоса. Установите его в настройках синтеза речи.</string>
     <string name="assistant_install">Установить голос</string>
     <string name="settings_cameras">Предупреждать о камерах</string>
-    <string name="camera_distance">Предупреждать за</string>
+    <string name="camera_distance">Предупреждать о камере за</string>
     <string name="settings_speed">Сигнал при превышении скорости</string>
-    <string name="speed_tolerance">Сигнал, когда быстрее лимита на</string>
+    <string name="speed_tolerance">Сигнал при превышении на</string>
     <string name="kmh_over">+%1$d км/ч</string>
     <string name="meters_value">%1$d м</string>
     <string name="done">Готово</string>
@@ -153,4 +153,16 @@
     <string name="route_stops">знаков «стоп»: %1$d</string>
     <string name="category_here">%1$s на экране: %2$d</string>
     <string name="category_zoom_out">%1$s: здесь нет, уменьшите масштаб</string>
+    <string name="speed_only_cameras">Только перед камерой скорости</string>
+    <string name="settings_map">Что видно на карте</string>
+    <string name="map_places_none">Организации: скрыты, появляются по поиску</string>
+    <string name="map_places_some">Организации: выбрано групп — %1$d</string>
+    <string name="map_places_title">Показывать на карте</string>
+    <string name="map_places_clear">Скрыть все</string>
+    <string name="map_traffic_cams">Городские камеры в слое пробок</string>
+    <string name="satellite">Спутник</string>
+    <string name="attribution_sat">Снимки: City of Calgary · Sentinel-2 cloudless (EOX) · © OpenStreetMap</string>
+    <string name="place_phone">☎ %1$s</string>
+    <string name="place_email">✉ %1$s</string>
+    <string name="no_mail_app">Нет почтовой программы</string>
 </resources>

@@ -270,6 +270,16 @@ add(id="building-flat", type="fill", source_layer="building", minzoom=15,
     layout={"visibility": "none"},
     paint={"fill-color": BUILDING, "fill-outline-color": BUILDING_LINE,
            "fill-opacity": zlin(15.0, 0.0, 15.3, 1)})
+# A building the user has tapped: its outline on the flat map, a glowing block in 3D.
+add(id="bsel-fill", type="fill", source="bsel", layout={"visibility": "none"},
+    paint={"fill-color": "#f57c00", "fill-opacity": 0.22})
+add(id="bsel-line", type="line", source="bsel", layout={"visibility": "none", "line-join": "round"},
+    paint={"line-color": "#f57c00", "line-width": zlin(14, 2, 18, 4)})
+# The city's own trees on the flat map: a green dot each, the size of a crown.
+add(id="trees-2d", type="circle", source="treepts", minzoom=15.5, layout={"visibility": "none"},
+    paint={"circle-color": ["match", ["get", "c"], 1, "#5f9a4e", "#6fae5a"],
+           "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 15.5, 1.2, 17, ["get", "r"], 20, ["*", 8, ["get", "r"]]],
+           "circle-opacity": 0.75, "circle-pitch-alignment": "map"})
 HEIGHT = ["coalesce", ["get", "render_height"], 5]
 add(id="building-3d", type="fill-extrusion", source_layer="building", minzoom=15,
     filter=["!=", ["get", "hide_3d"], True],
@@ -292,11 +302,20 @@ add(id="building-3d-lit", type="fill-extrusion", source_layer="building", minzoo
 # houses with roofs and not as boxes. Costs one more extrusion per building, nothing else.
 add(id="building-roof", type="fill-extrusion", source_layer="building", minzoom=15.6,
     filter=["!=", ["get", "hide_3d"], True],
-    paint={"fill-extrusion-color": ["step", HEIGHT, "#c9b9a6", 9, "#d9d3c8", 30, "#cfd3d6"],
+    paint={"fill-extrusion-color": ["step", HEIGHT, "#857c72", 9, "#d9d3c8", 30, "#cfd3d6"],
            "fill-extrusion-height": ["+", HEIGHT, ["step", HEIGHT, 0.9, 9, 0.7, 30, 1.2]],
            "fill-extrusion-base": HEIGHT,
            "fill-extrusion-vertical-gradient": False,
            "fill-extrusion-opacity": 1})
+# Pitched roofs of houses: the app builds each as a few steps over the walls (a ridge along the
+# longer side, or hipped), in one of the usual shingle colours.
+add(id="roofs-3d", type="fill-extrusion", source="roofs", minzoom=15.6,
+    paint={"fill-extrusion-color": ["match", ["get", "c"], 0, "#7d756c", 1, "#8a7566", 2, "#74777b", "#8f6a5c"],
+           "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
+           "fill-extrusion-vertical-gradient": False, "fill-extrusion-opacity": 1})
+add(id="bsel-3d", type="fill-extrusion", source="bsel",
+    paint={"fill-extrusion-color": "#f57c00", "fill-extrusion-height": ["+", ["get", "h"], 1.4],
+           "fill-extrusion-base": ["get", "b"], "fill-extrusion-opacity": 0.5})
 # Trees of the woods, raised by the app around the middle of the screen when the map is tilted.
 add(id="trees-3d", type="fill-extrusion", source="trees", minzoom=15.4,
     paint={"fill-extrusion-color": ["match", ["get", "c"], 0, "#7a5a3c", 1, "#5f9a4e", 2, "#6fae5a", 3, "#4f8a47",
@@ -553,6 +572,9 @@ style = {
         "fav": {"type": "geojson", "data": EMPTY},
         "routehead": {"type": "geojson", "data": EMPTY},
         "trees": {"type": "geojson", "data": EMPTY},
+        "treepts": {"type": "geojson", "data": EMPTY},
+        "roofs": {"type": "geojson", "data": EMPTY},
+        "bsel": {"type": "geojson", "data": EMPTY},
     },
     "layers": layers,
 }
@@ -579,7 +601,8 @@ DARK = {
     "#5d574d": "#b9b3a8", "#3c3a36": "#e3e0da", "#7a7468": "#a39d92", "#3f7cab": "#6ea8d6",
     "#4d7f3c": "#78b064", "#8d8578": "#9a9488", "#7a5a1e": "#f1d38a", "#5a5f8a": "#9aa0d0",
     # roofs and trees
-    "#c9b9a6": "#3b3833", "#d9d3c8": "#353940", "#cfd3d6": "#2c3138",
+    "#857c72": "#34312d", "#d9d3c8": "#353940", "#cfd3d6": "#2c3138",
+    "#7d756c": "#302d2a", "#8a7566": "#3a302a", "#74777b": "#2c2f33", "#8f6a5c": "#3d2c27",
     "#7a5a3c": "#3a2f25", "#5f9a4e": "#234a2b", "#6fae5a": "#2a5631", "#4f8a47": "#1d4026", "#87bd6e": "#2f5f37",
 }
 DARK_HALO = {"#ffffff": "#15181c", "#f7f4ee": "#1a1d21", "#fff6dc": "#3a3220"}
@@ -602,13 +625,62 @@ def dark_style():
             # the tall ones are drawn by the lit layer
             layer["filter"] = ["all", ["!=", ["get", "hide_3d"], True], ["<", HEIGHT, LIT_FROM]]
     for layer in out["layers"]:
-        base = layer.get("source", "omt") in ("omt", "hnum", "trees") or layer["type"] == "background"
+        base = layer.get("source", "omt") in ("omt", "hnum", "trees", "treepts", "roofs") or layer["type"] == "background"
         paint = layer.get("paint", {})
         for key in list(paint):
             if key == "text-halo-color":
                 paint[key] = swap(paint[key], DARK_HALO)
             elif base:
                 paint[key] = swap(paint[key], DARK)
+    return out
+
+
+# ------------------------------------------------------ satellite variant ---
+# Aerial imagery under the road network and the labels. The pictures come from the network:
+# the City of Calgary's own orthophoto tiles inside the city (10 cm a pixel, flown yearly),
+# Sentinel-2 cloudless by EOX for the country around it.
+SAT_SOURCES = {
+    "sat-wide": {"type": "raster", "tileSize": 256, "maxzoom": 14,
+                 "tiles": ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
+                 "attribution": "Sentinel-2 cloudless by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016)"},
+    "sat-city": {"type": "raster", "tileSize": 256, "minzoom": 9, "maxzoom": 20,
+                 "bounds": [-114.352, 50.827, -113.817, 51.222],
+                 "tiles": ["https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/"
+                           "CurrentOrthophoto_WMASP/MapServer/tile/{z}/{y}/{x}"],
+                 "attribution": "Imagery: The City of Calgary"},
+}
+SAT_ROADS = ("service", "minor", "tertiary", "secondary", "ramp", "primary", "trunk", "motorway")
+
+
+def sat_style():
+    out = dark_style()                     # its labels are light on dark: right for a photograph too
+    out["name"] = "Point B (satellite)"
+    out["sources"] = dict(out["sources"], **SAT_SOURCES)
+    layers = [{"id": "background", "type": "background", "paint": {"background-color": "#0b0f14"}},
+              {"id": "sat-wide", "type": "raster", "source": "sat-wide"},
+              {"id": "sat-city", "type": "raster", "source": "sat-city", "minzoom": 9},
+              # buildings are not drawn over a photograph, but a tap still has to find one
+              {"id": "building-hit", "type": "fill", "source": "omt", "source-layer": "building", "minzoom": 14,
+               "paint": {"fill-color": "#000000", "fill-opacity": 0.01}}]
+    for layer in out["layers"]:
+        src = layer.get("source", "omt")
+        if layer["type"] == "background" or src in ("trees", "treepts", "roofs") or layer["id"] == "bsel-3d":
+            continue
+        if src != "omt":
+            layers.append(layer)
+        elif layer["type"] == "symbol":
+            layers.append(layer)
+        elif layer["type"] == "line":
+            level, _, kind = layer["id"].partition("-")
+            if level in ("tunnel", "ground", "bridge") and kind in SAT_ROADS:
+                # the road network as a light veil over the picture
+                major = kind in ("primary", "trunk", "motorway", "ramp")
+                paint = dict(layer["paint"])
+                paint["line-color"] = "#ffd98a" if major else "#ffffff"
+                paint["line-opacity"] = 0.5 if major else (0.22 if kind == "service" else 0.38)
+                layer["paint"] = paint
+                layers.append(layer)
+    out["layers"] = layers
     return out
 
 
@@ -625,11 +697,13 @@ def main():
     if dup:
         sys.exit(f"duplicate layer ids: {dup}")
     night_style = dark_style()
+    photo_style = sat_style()
     # windows are lit at night only
     style["layers"] = [l for l in style["layers"] if l["id"] != "building-3d-lit"]
     write(out, style)
     night = out[:-5] + "-dark.json" if out.endswith(".json") else out + "-dark"
     write(night, night_style)
+    write(out[:-5] + "-sat.json" if out.endswith(".json") else out + "-sat", photo_style)
     print(f"{out}: {len(layers)} layers, {os.path.getsize(out)} bytes; {night}")
 
 

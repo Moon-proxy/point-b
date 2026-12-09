@@ -93,7 +93,9 @@ class Drive(private val settings: Settings, private val assistant: Assistant) {
             assistant.chime()
             assistant.say(cameraPhrase(cam, meters, camLimit))
         }
-        if (settings.speedAlert && over) {
+        // outside the reach of a speed camera the red speed on the screen is warning enough, if so chosen
+        val inZone = cam != null && cam.speed
+        if (settings.speedAlert && over && (inZone || !settings.speedOnlyNearCameras)) {
             val now = SystemClock.elapsedRealtime()
             // a speed camera coming up while the car is too fast is said at once, once per camera
             val watched = cam != null && cam.speed && !scolded.contains(cam)
@@ -116,31 +118,27 @@ class Drive(private val settings: Settings, private val assistant: Assistant) {
 
     /** Numbers are written out in words: the voice then reads them the same way every time. */
     private fun phrase(c: Enforcement.Camera, m: Int, limit: Int): String {
-        val sb = StringBuilder()
-        if (assistant.isRussian) {
-            sb.append("Через ").append(Words.metersRu(m))
-            sb.append(if (c.dir >= 0) " камера на вашем направлении. " else " камера. ")
-            sb.append(
-                when {
-                    c.red && c.speed -> "Она следит за скоростью и проездом на красный."
-                    c.red -> "Она следит за проездом на красный."
-                    else -> "Она следит за скоростью."
-                },
-            )
-            if (c.speed && limit > 0) sb.append(" Ограничение ").append(Words.ru(limit)).append(".")
+        // The cameras of the police list photograph a car from behind (Alberta has rear plates only).
+        val behind = c.src == "cps"
+        return if (assistant.isRussian) {
+            val what = when {
+                c.speed && c.red && limit > 0 -> "Камера на " + Words.ru(limit) + " и на красный"
+                c.speed && limit > 0 -> "Камера на " + Words.ru(limit)
+                c.speed && c.red -> "Камера на скорость и на красный"
+                c.speed -> "Камера на скорость"
+                else -> "Камера на красный"
+            }
+            what + ", " + Words.metersRu(m) + (if (behind) ", направлена в спину." else ".")
         } else {
-            sb.append("Camera in ").append(Words.metersEn(m))
-            sb.append(if (c.dir >= 0) ", facing your direction. " else ". ")
-            sb.append(
-                when {
-                    c.red && c.speed -> "It enforces speed and red lights."
-                    c.red -> "It enforces red lights."
-                    else -> "It enforces speed."
-                },
-            )
-            if (c.speed && limit > 0) sb.append(" The limit is ").append(Words.en(limit)).append(".")
+            val what = when {
+                c.speed && c.red && limit > 0 -> "Speed and red light camera, limit " + Words.en(limit)
+                c.speed && limit > 0 -> "Speed camera, limit " + Words.en(limit)
+                c.speed && c.red -> "Speed and red light camera"
+                c.speed -> "Speed camera"
+                else -> "Red light camera"
+            }
+            what + ", in " + Words.metersEn(m) + (if (behind) ", it photographs from behind." else ".")
         }
-        return sb.toString()
     }
 
     private fun speedingPhrase(limit: Int): String =
