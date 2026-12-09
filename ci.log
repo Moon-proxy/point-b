@@ -1,0 +1,402 @@
+
+=== tools [06:30:10]
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+osmium version 1.19.0
+
+=== self-test of the search builder [06:30:27]
+06:30:27 reading OSM pipeline/testdata/mini.osm
+06:30:27 Enforcement cameras: 2 of 3 listed sites located, 0 more from OSM; not located: ['Nowhere RD & 1 ST SW']
+06:30:27 OSM: 5 places, 2 streets, 1 areas, 3 addresses, 2 entrance nodes, 3 traffic lights (2 for one direction of travel), 1 stop signs (1 without a direction tag)
+06:30:27 Overture: 2 places read
+06:30:27 City licences: 2 places read
+06:30:27 Addresses: 5 from the register (5 with a postal code), 1 more from the city, 2 more from OSM
+06:30:27 Places: 3 with an address, 2 with a postal code
+06:30:27 Entrances: 2 doors on 1 buildings, 2 places inside them
+06:30:27 Public trees: 2; records by type: {'TREE': 2, 'STUMP': 1}
+06:30:27 wrote /home/runner/work/point-b/point-b/work/selftest.db: 10 places, 8 addresses, 0.1 MB
+
+=== OpenStreetMap extract (Alberta) [06:30:27]
+trying https://download.geofabrik.de/north-america/canada/alberta-latest.osm.pbf
+-rw-r--r-- 1 runner runner 353144212 Dec  9 06:30 /home/runner/work/point-b/point-b/work/alberta.osm.pbf
+-rw-r--r-- 1 runner runner 53546023 Dec  9 06:31 /home/runner/work/point-b/point-b/work/calgary.osm.pbf
+
+=== routing graph (Valhalla) [06:31:20]
+ghcr.io/valhalla/valhalla:3.9.2
+2026-12-09 06:31:49.199577992 [32;1m[INFO][0m Transit directory not found. Transit will not be added.
+2026-12-09 06:31:49.199600175 [32;1m[INFO][0m HierarchyBuilder
+2026-12-09 06:31:49.271824138 [TIMING] src/mjolnir/hierarchybuilder.cc::CreateNodeAssociations took 0s
+2026-12-09 06:31:49.357150985 [32;1m[INFO][0m Associated 424986 new nodes to base nodes
+2026-12-09 06:31:49.390000070 [TIMING] src/mjolnir/hierarchybuilder.cc::SortSequences took 0s
+2026-12-09 06:31:50.661776666 [TIMING] src/mjolnir/hierarchybuilder.cc::FormTilesInNewLevel took 1s
+2026-12-09 06:31:50.665252873 [TIMING] src/mjolnir/hierarchybuilder.cc::RemoveUnusedLocalTiles took 0s
+2026-12-09 06:31:50.665315345 [32;1m[INFO][0m Done HierarchyBuilder
+2026-12-09 06:31:50.667357313 [TIMING] src/mjolnir/hierarchybuilder.cc::Build took 1s
+2026-12-09 06:31:50.667680170 [32;1m[INFO][0m Creating shortcuts on level 1
+2026-12-09 06:31:51.098670572 [32;1m[INFO][0m Finished with 19756 shortcuts superseding 85280 edges, average ~4 edges per shortcut
+2026-12-09 06:31:51.098697512 [32;1m[INFO][0m Creating shortcuts on level 0
+2026-12-09 06:31:51.144960951 [32;1m[INFO][0m Finished with 1502 shortcuts superseding 12138 edges, average ~8 edges per shortcut
+2026-12-09 06:31:51.144988562 [TIMING] src/mjolnir/shortcutbuilder.cc::Build took 0s
+2026-12-09 06:31:51.145004325 [33;1m[WARN][0m Elevation storage directory does not exist
+2026-12-09 06:31:51.145556992 [32;1m[INFO][0m Adding complex turn restrictions at level 2
+2026-12-09 06:31:52.125233899 [TIMING] src/mjolnir/restrictionbuilder.cc::HandleOnlyRestrictionProperties took 0s
+2026-12-09 06:31:52.125284093 [32;1m[INFO][0m --Forward restrictions added: 146
+2026-12-09 06:31:52.125286827 [32;1m[INFO][0m --Reverse restrictions added: 74
+2026-12-09 06:31:52.125451320 [32;1m[INFO][0m Adding complex turn restrictions at level 1
+2026-12-09 06:31:53.250619736 [TIMING] src/mjolnir/restrictionbuilder.cc::HandleOnlyRestrictionProperties took 0s
+2026-12-09 06:31:53.250644413 [32;1m[INFO][0m --Forward restrictions added: 347
+2026-12-09 06:31:53.250647207 [32;1m[INFO][0m --Reverse restrictions added: 411
+2026-12-09 06:31:53.250760754 [32;1m[INFO][0m Adding complex turn restrictions at level 0
+2026-12-09 06:31:54.128887209 [TIMING] src/mjolnir/restrictionbuilder.cc::HandleOnlyRestrictionProperties took 0s
+2026-12-09 06:31:54.128922361 [32;1m[INFO][0m --Forward restrictions added: 36
+2026-12-09 06:31:54.128925456 [32;1m[INFO][0m --Reverse restrictions added: 44
+2026-12-09 06:31:54.128934579 [32;1m[INFO][0m Finished
+2026-12-09 06:31:54.128955550 [TIMING] src/mjolnir/restrictionbuilder.cc::Build took 2s
+2026-12-09 06:31:54.128964804 [32;1m[INFO][0m Validating, finishing and binning tiles...
+2026-12-09 06:31:55.887580716 [32;1m[INFO][0m Finished
+2026-12-09 06:31:55.887607527 [32;1m[INFO][0m Binning inter-tile edges...
+2026-12-09 06:31:56.334304390 [32;1m[INFO][0m Finished
+2026-12-09 06:31:56.334330379 [33;1m[WARN][0m Possible duplicates at level: 0 = 0
+2026-12-09 06:31:56.334333483 [33;1m[WARN][0m Possible duplicates at level: 1 = 0
+2026-12-09 06:31:56.334335336 [33;1m[WARN][0m Possible duplicates at level: 2 = 0
+2026-12-09 06:31:56.343682054 [TIMING] src/mjolnir/graphvalidator.cc::Validate took 2s
+2026-12-09 06:31:56.345155393 [32;1m[INFO][0m Cleaning up temporary *.bin files within /data/tiles/
+2026-12-09 06:31:56.356580106 [TIMING] src/mjolnir/osmdata.cc::cleanup_temp_files took 0s
+2026-12-09 06:31:56.359651560 [TIMING] src/mjolnir/util.cc::build_tile_set took 18s
+2026-12-09 06:31:56,544  INFO: Finished tarring 58 tiles to /data/tiles.tar
+total 143524
+drwxrwxrwx 3 runner runner     4096 Dec  9 06:31 .
+drwxr-xr-x 6 runner runner     4096 Dec  9 06:31 ..
+-rw-rw-rw- 1 runner runner 53546023 Dec  9 06:31 calgary.osm.pbf
+-rw-rw-rw- 1 runner runner      331 Dec  9 06:31 route-test.err
+-rw-rw-rw- 1 runner runner    11121 Dec  9 06:31 route-test.json
+drwxrwxrwx 5 runner runner     4096 Dec  9 06:31 tiles
+-rw-rw-rw- 1 runner runner 93378560 Dec  9 06:31 tiles.tar
+-rw-rw-rw- 1 runner runner     9528 Dec  9 06:31 valhalla.json
+test route: 17.3 km, 18 min, 13 manoeuvres
+    Двигайтесь на восток.
+    Поверните направо на Centre Street S.
+    Поверните налево на 9 Avenue SE.
+    Поверните направо на 1 Street SE.
+    Поверните направо на Macleod Trail S.
+    Сверните на съезде на Sun Valley Boulevard/162 Avenue South справа.
+total 32556
+drwxr-xr-x 2 runner runner     4096 Dec  9 06:32 .
+drwxr-xr-x 6 runner runner     4096 Dec  9 06:31 ..
+-rw-r--r-- 1 runner runner 33313371 Dec  9 06:32 routing.tar.gz
+-rw-r--r-- 1 runner runner     9528 Dec  9 06:32 valhalla.json
+
+=== address register (Statistics Canada): street addresses with postal codes [06:32:02]
+National Address Register 202606: https://www150.statcan.gc.ca/n1/pub/46-26-0002/2022001/202606.zip (1.67 GB)
+  reading the zip remotely (range requests)
+  location files: ['Locations/Location_48_part_1.csv', 'Locations/Location_48_part_2.csv']
+  address files: ['Addresses/Address_48_part_1.csv', 'Addresses/Address_48_part_2.csv', 'Addresses/Address_48_part_3.csv']
+  1361672 locations in the province, 501085 inside the box
+  1900424 address rows in the province, 501085 civic addresses inside the box
+  wrote /home/runner/work/point-b/point-b/work/register.csv: 501085 addresses, 499403 with a postal code (release 202606)
+
+=== City of Calgary open data [06:32:51]
+dataset 'Parcel Address' on data.calgary.ca
+  catalogue https://data.calgary.ca/api/catalog/v1: Parcel Address [9zvu-p8uz]; Assessor - Parcel Addresses [3723-97qp]; Parcel Addresses [ut27-nrpn]; Landlord Permits [x3sz-gqmp]; Taps Tracker --  Water Service Application Status [35qv-xtws]; Land Use Redesignation Applications [33vi-ew4s]; Property Assessment Data from Local Assessment Rolls [7vem-aaz7]; Adjudicated Property [a4h4-zi7e]; Code Violations [b2kb-9vvv]; Permit Applications [ryhf-m453]; Addresses in the City of Los Angeles [4ca8-mxuh]; Permits [fted-8bve]
+  9zvu-p8uz via v3 export: OK, 77916104 bytes (77916104)
+  columns: "ADDRESS","STREET_NAME","STREET_TYPE","STREET_QUAD","HOUSE_NUMBER","HOUSE_ALPHA","ADDRESS_TYPE","longitude","latitude","location","POINT"
+dataset 'Calgary Business Licenses' on data.calgary.ca
+  catalogue https://data.calgary.ca/api/catalog/v1: Calgary Business Licenses [vdjc-pybd]; Short Term Rentals [gzkz-5k9a]; Electrical Permits and Inspections [vxgy-id5s]; Tenancy Change Applications [wrtt-2nqs]; Secondary Suites [jwn6-r58y]; Development Permits [6933-unw5]; Land Use Designation Codes [svbi-k49z]; Building Permits [c2es-76ed]; Corporate Energy Consumption [crbp-innf]; Business Improvement Areas [g4gb-t7bt]; Annual Economic Indicators [iepb-ykvd]; Monthly Economic Indicators [7cvb-8ame]
+  vdjc-pybd via v3 export: OK, 5672589 bytes (5672589)
+  columns: "GETBUSID","TRADENAME","HOMEOCCIND","ADDRESS","COMDISTCD","COMDISTNM","LICENCETYPES","FIRST_ISS_DT","EXP_DT","JOBSTATUSDESC","POINT","GLOBALID"
+-rw-r--r-- 1 runner runner 35268202 Dec  9 06:34 /home/runner/work/point-b/point-b/work/trees.csv
+
+=== Overture Maps places [06:34:08]
+  70073 places (attempt 1)
+
+=== vector tiles (Planetiler, OpenMapTiles schema) [06:34:10]
+Planetiler 0.11.2, OpenMapTiles profile
+Building out/calgary.pmtiles
+0:00:05 Downloading pre-computed tile weights from https://raw.githubusercontent.com/onthegomap/planetiler/main/layerstats/top_osm_tiles.tsv.gz to data/tile_weights.tsv.gz
+0:00:05 Running in parallel: lake_centerlines, water_polygons, natural_earth
+0:00:05 [natural_earth] Starting...
+0:00:05 [lake_centerlines] Starting...
+0:00:05 [water_polygons] Starting...
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::arrayBaseOffset has been called by org.msgpack.core.buffer.MessageBuffer (file:/home/runner/work/point-b/point-b/work/planetiler.jar)
+WARNING: Please consider reporting this to the maintainers of class org.msgpack.core.buffer.MessageBuffer
+WARNING: sun.misc.Unsafe::arrayBaseOffset will be removed in a future release
+0:00:08 [osm_pass1] Starting...
+0:00:10 [osm_pass2] Starting...
+0:00:20 [osm_pass2]  nodes: [32m[ 8.1M 100% 816k/s ][0m 92M   ways: [32m[ 549k  60%  54k/s ][0m rels: [    0   0%    0/s ] features: [ 1.7M 178k/s ] 2G    blocks: [   1k  96%  108/s ]
+    cpus: [34m3.9[0m gc:  2% heap: 263M/6.4G postGC: [34m191M[0m relInfo: 648k mpGeoms: 2.3M 
+    read( 0%) ->   (11/15) -> process(64% 61% 58% 61%) -> (1.8k/55k) -> write( 5%)
+0:00:24 [osm_pass2] Finished in 14s cpu:53s avg:3.8
+0:00:24 [ne_lakes] Starting...
+0:00:24 [boundaries] Starting...
+0:00:24 [agg_stop] Starting...
+0:00:24 [sort] Starting...
+0:00:25 [archive] Starting...
+0:00:36 [archive]  features: [32m[ 658k  24%  65k/s ][0m 177M  tiles: [ 1.3k  132/s ] 6.8M 
+    cpus: [34m3.9[0m gc:  5% heap: 737M/6.4G postGC: [34m464M[0m
+    read( -%) -> (255/327) -> encode(65% 66% 57% 57%) -> (258/324) -> write( 0%)
+    last tile: 13/1497/2739 (z13 22%) https://onthegomap.github.io/planetiler-demo/#13.5/51.08282/-114.19189
+0:00:43 [archive] Finished in 18s cpu:1m9s avg:3.8
+
+Finished in 43s cpu:2m22s gc:1s avg:3.3
+	stage        time    cpu   avg cores
+	sources        3s     6s   2.1
+	osm_pass1      2s     7s   3.7
+	osm_pass2     14s    53s   3.8
+	ne_lakes       0s     0s
+	boundaries     0s     0s
+	agg_stop       0s     0s
+	sort           1s     5s   3.2
+	archive       18s   1m9s   3.8
+
+Acknowledgments
+Generated vector tiles are produced work of OpenStreetMap data.
+Such tiles are reusable under CC-BY license granted by OpenMapTiles team:
+- https://github.com/openmaptiles/openmaptiles/#license
+Maps made with these vector tiles must display a visible credit:
+- © OpenMapTiles © OpenStreetMap contributors
+Thanks to all free, open source software developers and Open Data Contributors!
+Questions or issues: https://github.com/onthegomap/planetiler
+Support planetiler development: https://github.com/sponsors/onthegomap
+
+Wrote out/calgary.pmtiles (37MB, 9,009 tiles). View it on https://pmtiles.io
+
+-rw-r--r-- 1 runner runner 37620978 Dec  9 06:34 /home/runner/work/point-b/point-b/work/out/calgary.pmtiles
+
+=== search database [06:34:57]
+06:34:57 reading OSM /home/runner/work/point-b/point-b/work/calgary.osm.pbf
+06:35:28 Enforcement cameras: 58 of 58 listed sites located, 0 more from OSM; not located: none
+06:35:28 OSM: 15742 places, 14414 streets, 564 areas, 354822 addresses, 5307 entrance nodes, 10591 traffic lights (2273 for one direction of travel), 4171 stop signs (154 without a direction tag)
+06:35:32 Overture: 54620 places read
+06:35:35 City licences: 23084 places read
+06:36:02 Addresses: 501081 from the register (499399 with a postal code), 50756 more from the city, 7539 more from OSM
+06:36:04 Places: 69799 with an address, 65688 with a postal code
+06:36:25 Entrances: 4839 doors on 2326 buildings, 8994 places inside them
+06:36:27 Public trees: 498928; records by type: {'STUMP': 43511, 'SHRUB': 38502, 'TREE': 498928}
+06:36:36 wrote /home/runner/work/point-b/point-b/work/search.db: 89115 places, 559376 addresses, 118.9 MB
+{
+ "osm_areas": 564,
+ "osm_pois": 15742,
+ "osm_streets": 14414,
+ "signals": 10591,
+ "signals_one_direction": 2273,
+ "signals_pedestrian_crossings": 6222,
+ "stops_direction_by_road_end": 49,
+ "stops_direction_guessed": 154,
+ "stops": 4171,
+ "cameras_police_list": 58,
+ "cameras_located": 58,
+ "cameras_from_osm": 0,
+ "cameras": 58,
+ "osm_addresses": 354822,
+ "overture_places": 54620,
+ "overture_low_conf": 15447,
+ "overture_closed": 6,
+ "licence_columns": [
+  "GETBUSID",
+  "TRADENAME",
+  "HOMEOCCIND",
+  "ADDRESS",
+  "COMDISTCD",
+  "COMDISTNM",
+  "LICENCETYPES",
+  "FIRST_ISS_DT",
+  "EXP_DT",
+  "JOBSTATUSDESC",
+  "POINT",
+  "GLOBALID"
+ ],
+ "licence_home_values": {
+  "N": 23269
+ },
+ "licence_rows": 23269,
+ "licence_places": 23084,
+ "licence_inactive": 185,
+ "nar_rows": 501085,
+ "nar_addresses": 501081,
+ "nar_with_postal": 499399,
+ "address_columns": [
+  "ADDRESS",
+  "STREET_NAME",
+  "STREET_TYPE",
+  "STREET_QUAD",
+  "HOUSE_NUMBER",
+  "HOUSE_ALPHA",
+  "ADDRESS_TYPE",
+  "longitude",
+  "latitude",
+  "location",
+  "POINT"
+ ],
+ "address_rows": 421009,
+ "city_addresses": 419497,
+ "city_addresses_added": 50756,
+ "address_unparsed": 256,
+ "address_unparsed_examples": [
+  "30",
+  "166",
+  "24",
+  "78",
+  "28",
+  "155",
+  "42",
+  "71",
+  "13",
+  "21",
+  "20311",
+  "58"
+ ],
+ "osm_addresses_added": 7539,
+ "osm_addresses_unparsed": 537,
+ "poi_with_address": 69799,
+ "poi_with_postal": 65688,
+ "poi_address_matched": 58961,
+ "poi_address_corrected": 2765,
+ "entrance_nodes": 5307,
+ "entrances": 4839,
+ "entrance_buildings": 2326,
+ "entrances_not_on_a_building": 468,
+ "poi_with_entrance": 8994,
+ "trees": 498928,
+ "tree_records_by_type": {
+  "STUMP": 43511,
+  "SHRUB": 38502,
+  "TREE": 498928
+ },
+ "places_with_email": 23452,
+ "poi_total": 89115,
+ "poi_merged_duplicates": 19309,
+ "addr_total": 559376,
+ "addr_with_postal": 503914,
+ "poi_by_group": {
+  "service": 14964,
+  "street": 14414,
+  "shop": 10122,
+  "food": 9288,
+  "office": 5897,
+  "beauty": 4711,
+  "other": 4418,
+  "health": 3972,
+  "auto": 3491,
+  "edu": 2348,
+  "sport": 2120,
+  "grocery": 1672,
+  "fastfood": 1536,
+  "gov": 1298,
+  "cafe": 1213,
+  "park": 1158,
+  "fun": 768,
+  "pharmacy": 736,
+  "bank": 714,
+  "bar": 696,
+  "fuel": 635,
+  "area": 564,
+  "atm": 558,
+  "hotel": 550,
+  "religion": 475,
+  "transit": 267,
+  "toilets": 265,
+  "charging": 131,
+  "mall": 106,
+  "hospital": 28
+ },
+ "db_bytes": 118890496
+}total 114120
+drwxr-xr-x 2 runner runner     4096 Dec  9 06:36 .
+drwxr-xr-x 6 runner runner     4096 Dec  9 06:36 ..
+-rw-r--r-- 1 runner runner 37620978 Dec  9 06:34 calgary.pmtiles
+-rw-r--r-- 1 runner runner 33313371 Dec  9 06:32 routing.tar.gz
+-rw-r--r-- 1 runner runner 45893424 Dec  9 06:37 search.db.gz
+-rw-r--r-- 1 runner runner     2385 Dec  9 06:36 stats.json
+-rw-r--r-- 1 runner runner     9528 Dec  9 06:32 valhalla.json
+
+=== manifest [06:37:06]
+{
+ "version": "2026-12-09.16",
+ "built_at": "2026-12-09T06:37:06Z",
+ "bbox": [
+  -114.98,
+  50.41,
+  -113.27,
+  51.6
+ ],
+ "center": [
+  -114.0652,
+  51.0461
+ ],
+ "files": [
+  {
+   "name": "calgary.pmtiles",
+   "size": 37620978,
+   "sha256": "f0822eac741a4d2853d28a3583278219a54c01616baf394b5864ea2b3810167b"
+  },
+  {
+   "name": "search.db.gz",
+   "size": 45893424,
+   "sha256": "50729a7ecfdbb045a2f602cc0f390be5f2e67e899aaa1b0299085a2c92cf3f5c"
+  },
+  {
+   "name": "routing.tar.gz",
+   "size": 33313371,
+   "sha256": "c24f952ab558f90047bd78694825c8a8e588c750767331ea0108820333a59d5c"
+  },
+  {
+   "name": "valhalla.json",
+   "size": 9528,
+   "sha256": "6679a643d459d92dc3960642bc8ccdd43eec30044778a31755ed9813f9f4bb8c"
+  }
+ ]
+}
+
+=== preview extract and report [06:37:06]
+pmtiles spec version: 3
+tile type: mvt
+bounds: (long: -114.980000, lat: 50.410000) (long: -113.270000, lat: 51.600000)
+min zoom: 0
+max zoom: 14
+center: (long: -114.125000, lat: 51.005000)
+center zoom: 8
+addressed tiles count: 9009
+tile entries count: 9008
+tile contents count: 9008
+clustered: true
+internal compression: gzip
+tile compression: gzip
+version 3.16.0
+vector_layers <object, use --metadata to view full JSON metadata>
+attribution <a href="https://www.openmaptiles.org/" target="_blank">&copy; OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>
+name OpenMapTiles
+planetiler:buildtime 2026-12-08T00:39:02.023Z
+planetiler:githash 2c7abb8a27b17b0e6e37c3a5437d3edb304c50bb
+planetiler:osm:osmosisreplicationurl 
+planetiler:version 0.11.2
+type baselayer
+description A tileset showcasing all layers in OpenMapTiles. https://openmaptiles.org
+planetiler:osm:osmosisreplicationseq 0
+planetiler:osm:osmosisreplicationtime 1970-01-01T00:00:00Z
+2026/12/09 06:37:07 extract.go:401: fetching 2 dirs, 2 chunks, 1 requests
+2026/12/09 06:37:07 extract.go:441: Region tiles 36, result tile entries 36
+2026/12/09 06:37:07 extract.go:450: fetching 36 tiles, 12 chunks, 10 requests
+fetching chunks   0% |                                  | ( 0 B/2.2 MB) [0s:0s]                                                                               fetching chunks 100% |█████████████████████████| (2.2/2.2 MB, 981 MB/s)
+2026/12/09 06:37:07 extract.go:606: Completed in 4.175109ms with 4 download threads (8622.446767768048 tiles/s).
+2026/12/09 06:37:07 extract.go:611: Extract required 14 total requests.
+2026/12/09 06:37:07 extract.go:612: Extract transferred 2.3 MB (overfetch 0.05) for an archive size of 2.2 MB
+-rw-r--r-- 1 runner runner 2220012 Dec  9 06:37 /home/runner/work/point-b/point-b/work/report/sample.pmtiles
+
+=== compare with the published pack [06:37:07]
+places: published 89099, this build 89115
+addresses: published 559365, this build 559376
+
+=== publish release 'data' (2026-12-09.16) [06:37:08]
+published data pack 2026-12-09.16

@@ -1,0 +1,36 @@
+{
+ "version": "2026-12-09.16",
+ "built_at": "2026-12-09T06:37:06Z",
+ "bbox": [
+  -114.98,
+  50.41,
+  -113.27,
+  51.6
+ ],
+ "center": [
+  -114.0652,
+  51.0461
+ ],
+ "files": [
+  {
+   "name": "calgary.pmtiles",
+   "size": 37620978,
+   "sha256": "f0822eac741a4d2853d28a3583278219a54c01616baf394b5864ea2b3810167b"
+  },
+  {
+   "name": "search.db.gz",
+   "size": 45893424,
+   "sha256": "50729a7ecfdbb045a2f602cc0f390be5f2e67e899aaa1b0299085a2c92cf3f5c"
+  },
+  {
+   "name": "routing.tar.gz",
+   "size": 33313371,
+   "sha256": "c24f952ab558f90047bd78694825c8a8e588c750767331ea0108820333a59d5c"
+  },
+  {
+   "name": "valhalla.json",
+   "size": 9528,
+   "sha256": "6679a643d459d92dc3960642bc8ccdd43eec30044778a31755ed9813f9f4bb8c"
+  }
+ ]
+}
