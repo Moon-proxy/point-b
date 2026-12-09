@@ -1,0 +1,1395 @@
+--------- beginning of main
+12-09 07:07:14.928  6714  6714 I app.pointb: Late-enabling -Xcheck:jni
+12-09 07:07:14.957  6714  6714 I app.pointb: Using CollectorTypeCC GC.
+12-09 07:07:14.958  6714  6714 W app.pointb: Unexpected CPU variant for x86: x86_64.
+12-09 07:07:14.958  6714  6714 W app.pointb: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-09 07:07:15.748  6714  6714 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10192; state: ENABLED
+12-09 07:07:15.749  6714  6714 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10192; state: ENABLED
+12-09 07:07:15.798  6714  6714 W ziparchive: Unable to open '/data/app/~~jHdf6ZEkxpuAw7JPGgO8KQ==/app.pointb-pLHUI1Ls8Bxs5dczRj38DQ==/base.dm': No such file or directory
+12-09 07:07:15.798  6714  6714 W ziparchive: Unable to open '/data/app/~~jHdf6ZEkxpuAw7JPGgO8KQ==/app.pointb-pLHUI1Ls8Bxs5dczRj38DQ==/base.dm': No such file or directory
+12-09 07:07:16.131  6714  6714 D nativeloader: Configuring clns-6 for other apk /data/app/~~jHdf6ZEkxpuAw7JPGgO8KQ==/app.pointb-pLHUI1Ls8Bxs5dczRj38DQ==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~jHdf6ZEkxpuAw7JPGgO8KQ==/app.pointb-pLHUI1Ls8Bxs5dczRj38DQ==/lib/x86_64:/data/app/~~jHdf6ZEkxpuAw7JPGgO8KQ==/app.pointb-pLHUI1Ls8Bxs5dczRj38DQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/app.pointb
+12-09 07:07:16.138  6714  6714 V GraphicsEnvironment: Currently set values for:
+12-09 07:07:16.138  6714  6714 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-09 07:07:16.138  6714  6714 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-09 07:07:16.139  6714  6714 V GraphicsEnvironment: ANGLE GameManagerService for app.pointb: false
+12-09 07:07:16.139  6714  6714 V GraphicsEnvironment: app.pointb is not listed in per-application setting
+12-09 07:07:16.139  6714  6714 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-09 07:07:16.246  6714  6756 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-09 07:07:16.247  6714  6756 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-09 07:07:16.248  6714  6756 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-09 07:07:16.276  6714  6714 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+12-09 07:07:16.301  6714  6714 W app.pointb: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (unsupported, reflection, allowed)
+12-09 07:07:16.306  6714  6714 W app.pointb: Accessing hidden field Landroid/graphics/Typeface;->sSystemFontMap:Ljava/util/Map; (unsupported, reflection, allowed)
+12-09 07:07:16.313  6714  6714 D CompatibilityChangeReporter: Compat change id reported: 210923482; UID 10192; state: ENABLED
+12-09 07:07:16.350  6714  6714 D CompatibilityChangeReporter: Compat change id reported: 171228096; UID 10192; state: ENABLED
+12-09 07:07:16.502  6714  6714 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-09 07:07:16.502  6714  6714 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-09 07:07:16.504  6714  6764 D TrafficStats: tagSocket(121) with statsTag=0xffffffff, statsUid=-1
+12-09 07:07:16.507  6714  6714 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10192; state: DISABLED
+12-09 07:07:16.508  6714  6714 W OpenGLRenderer: Unknown dataspace 0
+12-09 07:07:16.624  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741824
+12-09 07:07:16.740  6714  6761 I Mbgl-EGLConfigChooser: In emulator: false
+12-09 07:07:16.741  6714  6754 W OpenGLRenderer: Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-09 07:07:16.743  6714  6754 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-09 07:07:16.823  6714  6761 I Gralloc4: mapper 4.x is not supported
+12-09 07:07:16.834  6714  6754 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-09 07:07:17.165  6714  6714 V Mbgl-ConnectivityReceiver: connected - true
+12-09 07:07:17.172  6714  6773 I Mbgl    : {RenderThread 59}[General]: GPU Identifier: Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))
+12-09 07:07:17.181  6714  6730 I OpenGLRenderer: Davey! duration=994ms; Flags=1, FrameTimelineVsyncId=5511, IntendedVsync=224260217681, Vsync=224610217667, InputEventId=0, HandleInputStart=224615842681, AnimationStart=224615845796, PerformTraversalsStart=224615989244, DrawStart=224940269416, FrameDeadline=224276884347, FrameInterval=224615740330, FrameStartTime=16666666, SyncQueued=224962514351, SyncStart=224972766156, IssueDrawCommandsStart=224973757995, SwapBuffers=225178006579, FrameCompleted=225265439352, DequeueBufferDuration=76127274, QueueBufferDuration=162813, GpuCompleted=225264425812, SwapBuffersCompleted=225265439352, DisplayPresentTime=0, CommandSubmissionCompleted=225178006579, 
+12-09 07:07:17.185  6714  6714 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-09 07:07:17.874  6714  6761 D EGL_emulation: app_time_stats: avg=324.26ms min=3.52ms max=687.29ms count=3
+12-09 07:07:18.298  6714  6730 I OpenGLRenderer: Davey! duration=715ms; Flags=0, FrameTimelineVsyncId=5713, IntendedVsync=225426884301, Vsync=225826884285, InputEventId=0, HandleInputStart=225903821636, AnimationStart=225903826776, PerformTraversalsStart=225904465407, DrawStart=225904846016, FrameDeadline=226160217605, FrameInterval=225838772443, FrameStartTime=16666666, SyncQueued=225906015787, SyncStart=226141030019, IssueDrawCommandsStart=226155060489, SwapBuffers=226211632179, FrameCompleted=226377207242, DequeueBufferDuration=4689, QueueBufferDuration=395738, GpuCompleted=226377207242, SwapBuffersCompleted=226340966301, DisplayPresentTime=0, CommandSubmissionCompleted=226211632179, 
+12-09 07:07:18.419  6714  6764 D TrafficStats: tagSocket(156) with statsTag=0xffffffff, statsUid=-1
+12-09 07:07:19.466  6714  6754 D EGL_emulation: app_time_stats: avg=541.41ms min=199.95ms max=1228.47ms count=4
+12-09 07:07:20.581  6714  6754 D EGL_emulation: app_time_stats: avg=212.24ms min=56.77ms max=300.95ms count=5
+12-09 07:07:21.762  6714  6806 D ProfileInstaller: Installing profile for app.pointb
+12-09 07:07:21.870  6714  6754 D EGL_emulation: app_time_stats: avg=257.85ms min=197.39ms max=339.11ms count=5
+12-09 07:07:23.097  6714  6754 D EGL_emulation: app_time_stats: avg=306.57ms min=196.37ms max=350.72ms count=4
+12-09 07:07:24.315  6714  6754 D EGL_emulation: app_time_stats: avg=304.27ms min=219.61ms max=345.48ms count=4
+12-09 07:07:25.511  6714  6754 D EGL_emulation: app_time_stats: avg=299.09ms min=232.98ms max=354.32ms count=4
+12-09 07:07:26.514  6714  6754 D EGL_emulation: app_time_stats: avg=250.55ms min=213.39ms max=347.26ms count=4
+12-09 07:07:27.679  6714  6754 D EGL_emulation: app_time_stats: avg=233.16ms min=201.84ms max=317.15ms count=5
+12-09 07:07:28.802  6714  6754 D EGL_emulation: app_time_stats: avg=280.49ms min=219.95ms max=452.70ms count=4
+12-09 07:07:29.813  6714  6754 D EGL_emulation: app_time_stats: avg=335.56ms min=323.21ms max=352.28ms count=3
+12-09 07:07:30.853  6714  6754 D EGL_emulation: app_time_stats: avg=346.33ms min=341.56ms max=350.38ms count=3
+12-09 07:07:32.102  6714  6754 D EGL_emulation: app_time_stats: avg=249.85ms min=212.52ms max=298.98ms count=5
+12-09 07:07:33.235  6714  6754 D EGL_emulation: app_time_stats: avg=283.32ms min=212.30ms max=332.29ms count=4
+12-09 07:07:34.334  6714  6754 D EGL_emulation: app_time_stats: avg=274.54ms min=197.25ms max=347.75ms count=4
+12-09 07:07:35.356  6714  6754 D EGL_emulation: app_time_stats: avg=340.78ms min=336.88ms max=348.05ms count=3
+12-09 07:07:36.455  6714  6754 D EGL_emulation: app_time_stats: avg=274.59ms min=207.52ms max=338.82ms count=4
+12-09 07:07:37.528  6714  6754 D EGL_emulation: app_time_stats: avg=268.18ms min=202.26ms max=329.77ms count=4
+12-09 07:07:38.982  6714  6754 D EGL_emulation: app_time_stats: avg=484.55ms min=252.73ms max=884.45ms count=3
+12-09 07:07:40.263  6714  6754 D EGL_emulation: app_time_stats: avg=320.38ms min=310.95ms max=336.92ms count=4
+12-09 07:07:41.282  6714  6754 D EGL_emulation: app_time_stats: avg=339.50ms min=317.83ms max=350.71ms count=3
+12-09 07:07:42.564  6714  6754 D EGL_emulation: app_time_stats: avg=256.40ms min=198.36ms max=334.76ms count=5
+12-09 07:07:43.611  6714  6754 D EGL_emulation: app_time_stats: avg=261.62ms min=217.92ms max=357.83ms count=4
+12-09 07:07:44.930  6714  6754 D EGL_emulation: app_time_stats: avg=263.82ms min=202.60ms max=350.50ms count=5
+12-09 07:07:46.064  6714  6754 D EGL_emulation: app_time_stats: avg=283.39ms min=198.51ms max=349.40ms count=4
+12-09 07:07:46.829  6714  6714 I PointB  : enforcement cameras in the data pack: 58
+12-09 07:07:47.111  6714  6714 I PointB  : map ready, data 2026-12-09.16, light
+12-09 07:07:47.134  6714  6761 D EGL_emulation: app_time_stats: avg=29259.62ms min=29259.62ms max=29259.62ms count=1
+12-09 07:07:47.135  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741825
+12-09 07:07:47.139  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741826
+12-09 07:07:47.145  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741827
+12-09 07:07:47.145  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741828
+12-09 07:07:47.324  6714  6845 D TrafficStats: tagSocket(162) with statsTag=0xffffffff, statsUid=-1
+12-09 07:07:47.333  6714  6754 D EGL_emulation: app_time_stats: avg=634.44ms min=521.52ms max=747.36ms count=2
+12-09 07:07:48.369  6714  6761 D EGL_emulation: app_time_stats: avg=411.47ms min=286.16ms max=603.09ms count=3
+12-09 07:07:49.502  6714  6761 D EGL_emulation: app_time_stats: avg=377.27ms min=143.31ms max=537.17ms count=3
+12-09 07:07:49.939  6714  6714 I PointB  : trees: 3472 of the city, 0 woods, 1076 KB
+12-09 07:07:49.940  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:07:49.940  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:07:50.594  6714  6761 D EGL_emulation: app_time_stats: avg=363.08ms min=330.01ms max=406.05ms count=3
+12-09 07:07:51.473  6714  6714 I PointB  : trees: 3472 of the city, 0 woods, 1076 KB
+12-09 07:07:51.707  6714  6761 D EGL_emulation: app_time_stats: avg=371.12ms min=328.21ms max=418.48ms count=3
+12-09 07:07:52.508  6714  6714 I PointB  : traffic: 1 incidents, 219 cameras
+12-09 07:07:52.747  6714  6761 D EGL_emulation: app_time_stats: avg=346.32ms min=312.23ms max=401.53ms count=3
+12-09 07:07:56.125  6714  6714 I PointB  : diag: labels placed=16, dots=0, icons=0, zoom=16.0
+12-09 07:08:04.447  6714  6754 D EGL_emulation: app_time_stats: avg=4265.96ms min=43.39ms max=16398.50ms count=4
+12-09 07:08:04.627  6714  6761 D EGL_emulation: app_time_stats: avg=3960.05ms min=278.98ms max=11297.84ms count=3
+12-09 07:08:05.874  6714  6761 D EGL_emulation: app_time_stats: avg=311.84ms min=255.32ms max=344.54ms count=4
+12-09 07:08:07.152  6714  6754 D EGL_emulation: app_time_stats: avg=2704.90ms min=2704.90ms max=2704.90ms count=1
+12-09 07:08:14.877  6714  6754 D EGL_emulation: app_time_stats: avg=2553.63ms min=27.20ms max=7513.20ms count=3
+12-09 07:08:14.929  6714  6761 D EGL_emulation: app_time_stats: avg=4527.44ms min=303.68ms max=8751.20ms count=2
+12-09 07:08:16.135  6714  6761 D EGL_emulation: app_time_stats: avg=301.42ms min=255.71ms max=373.16ms count=4
+12-09 07:08:22.178  6714  6754 D EGL_emulation: app_time_stats: avg=7297.38ms min=7297.38ms max=7297.38ms count=1
+12-09 07:08:25.370  6714  6761 D EGL_emulation: app_time_stats: avg=4617.30ms min=257.02ms max=8977.57ms count=2
+12-09 07:08:25.410  6714  6754 D EGL_emulation: app_time_stats: avg=3231.78ms min=3231.78ms max=3231.78ms count=1
+12-09 07:08:25.741  6714  6714 I PointB  : house numbers on the screen: 124
+12-09 07:08:26.653  6714  6761 D EGL_emulation: app_time_stats: avg=320.72ms min=284.20ms max=377.95ms count=4
+12-09 07:08:26.741  6714  6714 I PointB  : trees: 3575 of the city, 0 woods, 1070 KB
+12-09 07:08:26.741  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:08:27.290  6714  6714 I PointB  : roofs: 788 low buildings on the screen, 119 KB of roofs
+12-09 07:08:27.872  6714  6761 D EGL_emulation: app_time_stats: avg=304.63ms min=282.99ms max=330.63ms count=4
+12-09 07:08:28.446  6714  6714 I PointB  : trees: 3575 of the city, 0 woods, 1070 KB
+12-09 07:08:29.087  6714  6761 D EGL_emulation: app_time_stats: avg=303.64ms min=281.36ms max=323.25ms count=4
+12-09 07:08:30.184  6714  6761 D EGL_emulation: app_time_stats: avg=274.16ms min=268.12ms max=285.28ms count=4
+12-09 07:08:37.726  6714  6754 D EGL_emulation: app_time_stats: avg=12316.42ms min=12316.42ms max=12316.42ms count=1
+12-09 07:08:37.770  6714  6714 I PointB  : house numbers on the screen: 71
+12-09 07:08:37.775  6714  6761 D EGL_emulation: app_time_stats: avg=7591.04ms min=7591.04ms max=7591.04ms count=1
+12-09 07:08:38.123  6714  6714 I PointB  : trees: 2941 of the city, 0 woods, 326 KB
+12-09 07:08:38.309  6714  6723 I app.pointb: Background concurrent copying GC freed 25057(1415KB) AllocSpace objects, 9(8248KB) LOS objects, 49% free, 5149KB/10MB, paused 14us,15us total 186.566ms
+12-09 07:08:38.969  6714  6761 D EGL_emulation: app_time_stats: avg=238.64ms min=179.83ms max=358.35ms count=5
+12-09 07:08:39.576  6714  6714 I PointB  : trees: 2941 of the city, 0 woods, 326 KB
+12-09 07:08:40.146  6714  6761 D EGL_emulation: app_time_stats: avg=177.89ms min=25.30ms max=326.77ms count=6
+12-09 07:08:50.102  6714  6754 D EGL_emulation: app_time_stats: avg=12375.49ms min=12375.49ms max=12375.49ms count=1
+12-09 07:08:56.479  6714  6754 D EGL_emulation: app_time_stats: avg=1546.22ms min=32.22ms max=5867.66ms count=4
+12-09 07:09:02.848  6714  6754 D EGL_emulation: app_time_stats: avg=2107.27ms min=40.77ms max=6101.49ms count=3
+12-09 07:09:09.231  6714  6754 D EGL_emulation: app_time_stats: avg=2114.94ms min=42.22ms max=6111.32ms count=3
+12-09 07:09:09.356  6714  6714 I ImeTracker: app.pointb:f85c87a8: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:09:09.598  6714  6714 I PointB  : building of 'Calgary Tower': 6 organisations
+12-09 07:09:09.883  6714  6714 I PointB  : entrance shown: 1 doors, bearing 142.8
+12-09 07:09:10.267  6714  6754 D EGL_emulation: app_time_stats: avg=197.45ms min=53.89ms max=354.87ms count=5
+12-09 07:09:10.561  6714  6761 D EGL_emulation: app_time_stats: avg=30415.11ms min=30415.11ms max=30415.11ms count=1
+12-09 07:09:10.930  6714  6714 I PointB  : house numbers on the screen: 9
+12-09 07:09:11.209  6714  6714 I PointB  : trees: 3061 of the city, 0 woods, 340 KB
+12-09 07:09:11.774  6714  6761 D EGL_emulation: app_time_stats: avg=303.02ms min=214.49ms max=462.96ms count=4
+12-09 07:09:12.871  6714  6714 I PointB  : trees: 3061 of the city, 0 woods, 340 KB
+12-09 07:09:12.881  6714  6761 D EGL_emulation: app_time_stats: avg=221.42ms min=204.94ms max=238.07ms count=5
+12-09 07:09:13.940  6714  6761 D EGL_emulation: app_time_stats: avg=211.64ms min=200.13ms max=234.79ms count=5
+12-09 07:09:14.971  6714  6761 D EGL_emulation: app_time_stats: avg=206.20ms min=199.42ms max=214.81ms count=5
+12-09 07:09:16.022  6714  6761 D EGL_emulation: app_time_stats: avg=210.16ms min=202.11ms max=222.56ms count=5
+12-09 07:09:17.097  6714  6761 D EGL_emulation: app_time_stats: avg=215.00ms min=205.87ms max=222.87ms count=5
+12-09 07:09:18.150  6714  6761 D EGL_emulation: app_time_stats: avg=210.51ms min=201.41ms max=226.39ms count=5
+12-09 07:09:19.185  6714  6761 D EGL_emulation: app_time_stats: avg=206.94ms min=195.83ms max=226.66ms count=5
+12-09 07:09:20.416  6714  6761 D EGL_emulation: app_time_stats: avg=246.18ms min=214.34ms max=338.82ms count=5
+12-09 07:09:21.540  6714  6761 D EGL_emulation: app_time_stats: avg=224.76ms min=212.50ms max=260.54ms count=5
+12-09 07:09:22.499  6714  6754 D EGL_emulation: app_time_stats: avg=6036.90ms min=431.20ms max=11642.61ms count=2
+12-09 07:09:22.740  6714  6761 D EGL_emulation: app_time_stats: avg=296.11ms min=214.69ms max=468.59ms count=4
+12-09 07:09:23.895  6714  6761 D EGL_emulation: app_time_stats: avg=288.60ms min=204.73ms max=522.04ms count=4
+12-09 07:09:24.952  6714  6761 D EGL_emulation: app_time_stats: avg=211.37ms min=154.75ms max=262.47ms count=5
+12-09 07:09:26.016  6714  6761 D EGL_emulation: app_time_stats: avg=212.78ms min=205.58ms max=221.74ms count=5
+12-09 07:09:27.066  6714  6761 D EGL_emulation: app_time_stats: avg=209.89ms min=195.78ms max=217.63ms count=5
+12-09 07:09:28.137  6714  6761 D EGL_emulation: app_time_stats: avg=214.26ms min=205.74ms max=224.03ms count=5
+12-09 07:09:29.367  6714  6761 D EGL_emulation: app_time_stats: avg=245.95ms min=201.99ms max=304.28ms count=5
+12-09 07:09:29.579  6714  6754 D EGL_emulation: app_time_stats: avg=2343.58ms min=199.80ms max=6575.56ms count=3
+12-09 07:09:29.782  6714  6714 I ImeTracker: app.pointb:e9c4ac1f: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:09:30.469  6714  6714 I PointB  : building of '6455 Macleod Trail SW': 360 organisations
+12-09 07:09:30.472  6714  6761 D EGL_emulation: app_time_stats: avg=552.12ms min=417.52ms max=686.73ms count=2
+12-09 07:09:30.659  6714  6754 D EGL_emulation: app_time_stats: avg=341.69ms min=163.30ms max=459.78ms count=3
+12-09 07:09:31.150  6714  6714 I PointB  : house numbers on the screen: 1
+12-09 07:09:31.270  6714  6714 I PointB  : trees: 1781 of the city, 0 woods, 197 KB
+12-09 07:09:31.756  6714  6761 D EGL_emulation: app_time_stats: avg=427.82ms min=289.43ms max=589.84ms count=3
+12-09 07:09:32.904  6714  6714 I PointB  : trees: 1781 of the city, 0 woods, 197 KB
+12-09 07:09:32.920  6714  6761 D EGL_emulation: app_time_stats: avg=232.89ms min=183.52ms max=271.32ms count=5
+12-09 07:09:39.931  6714  6714 I ImeTracker: app.pointb:f1532c01: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:09:39.946  6714  6754 D EGL_emulation: app_time_stats: avg=3077.08ms min=52.72ms max=8860.15ms count=3
+12-09 07:09:39.957  6714  6714 I PointB  : category fuel: 0 places
+12-09 07:09:40.181  6714  6714 I PointB  : category fuel: 0 places
+12-09 07:09:40.613  6714  6761 D EGL_emulation: app_time_stats: avg=1538.40ms min=180.22ms max=6924.93ms count=5
+12-09 07:09:40.631  6714  6714 I PointB  : trees: 3496 of the city, 0 woods, 388 KB
+12-09 07:09:41.623  6714  6761 D EGL_emulation: app_time_stats: avg=252.58ms min=234.83ms max=279.88ms count=4
+12-09 07:09:41.957  6714  6714 I PointB  : trees: 3496 of the city, 0 woods, 388 KB
+12-09 07:09:42.628  6714  6761 D EGL_emulation: app_time_stats: avg=251.14ms min=231.19ms max=272.76ms count=4
+12-09 07:09:48.464  6714  6754 D EGL_emulation: app_time_stats: avg=2769.88ms min=144.40ms max=7984.89ms count=3
+12-09 07:09:48.489  6714  6723 I app.pointb: NativeAlloc concurrent copying GC freed 29044(1411KB) AllocSpace objects, 9(3816KB) LOS objects, 49% free, 5455KB/10MB, paused 23us,17us total 160.658ms
+12-09 07:09:48.647  6714  6761 D EGL_emulation: app_time_stats: avg=3009.52ms min=223.71ms max=5795.33ms count=2
+12-09 07:09:51.360  6714  6754 D EGL_emulation: app_time_stats: avg=2892.69ms min=2892.69ms max=2892.69ms count=1
+12-09 07:09:51.607  6714  6714 I PointB  : house numbers on the screen: 44
+12-09 07:09:51.618  6714  6714 I PointB  : building of 'Center Street': 14 organisations
+12-09 07:09:51.840  6714  6714 I PointB  : entrance shown: 1 doors, bearing 3.4
+12-09 07:09:52.233  6714  6714 I PointB  : trees: 3138 of the city, 0 woods, 348 KB
+12-09 07:09:52.331  6714  6761 D EGL_emulation: app_time_stats: avg=1841.88ms min=231.78ms max=3451.99ms count=2
+12-09 07:09:52.516  6714  6754 D EGL_emulation: app_time_stats: avg=146.98ms min=43.93ms max=285.02ms count=6
+12-09 07:09:52.906  6714  6714 I PointB  : house numbers on the screen: 10
+12-09 07:09:52.973  6714  6714 I PointB  : trees: 3205 of the city, 0 woods, 356 KB
+12-09 07:09:53.517  6714  6761 D EGL_emulation: app_time_stats: avg=296.39ms min=201.42ms max=381.40ms count=4
+12-09 07:09:54.665  6714  6761 D EGL_emulation: app_time_stats: avg=191.24ms min=181.98ms max=209.67ms count=6
+12-09 07:09:54.719  6714  6714 I PointB  : trees: 3205 of the city, 0 woods, 356 KB
+12-09 07:09:54.754  6714  6723 I app.pointb: Background young concurrent copying GC freed 22119(1236KB) AllocSpace objects, 8(3808KB) LOS objects, 44% free, 6050KB/10MB, paused 21.147ms,22us total 44.365ms
+12-09 07:09:55.666  6714  6761 D EGL_emulation: app_time_stats: avg=200.13ms min=188.98ms max=220.44ms count=5
+12-09 07:09:56.808  6714  6761 D EGL_emulation: app_time_stats: avg=190.31ms min=179.64ms max=201.92ms count=6
+12-09 07:09:57.980  6714  6761 D EGL_emulation: app_time_stats: avg=195.34ms min=188.54ms max=200.65ms count=6
+12-09 07:09:59.154  6714  6761 D EGL_emulation: app_time_stats: avg=195.60ms min=188.37ms max=200.91ms count=6
+12-09 07:10:00.251  6714  6761 D EGL_emulation: app_time_stats: avg=219.40ms min=187.98ms max=331.84ms count=5
+12-09 07:10:01.311  6714  6761 D EGL_emulation: app_time_stats: avg=212.04ms min=184.55ms max=252.29ms count=5
+12-09 07:10:02.545  6714  6761 D EGL_emulation: app_time_stats: avg=205.64ms min=187.19ms max=249.59ms count=6
+12-09 07:10:03.452  6714  6754 D EGL_emulation: app_time_stats: avg=5467.98ms min=359.20ms max=10576.76ms count=2
+12-09 07:10:03.781  6714  6714 I PointB  : house numbers on the screen: 0
+12-09 07:10:03.783  6714  6714 I PointB  : building of 'Rockyview General Hospital': 17 organisations
+12-09 07:10:03.787  6714  6714 I PointB  : entrance shown: 5 doors, bearing 314.0
+12-09 07:10:04.190  6714  6714 I PointB  : trees: 1932 of the city, 0 woods, 214 KB
+12-09 07:10:04.478  6714  6761 D EGL_emulation: app_time_stats: avg=386.52ms min=204.18ms max=1084.14ms count=5
+12-09 07:10:04.847  6714  6714 I PointB  : house numbers on the screen: 0
+12-09 07:10:04.848  6714  6754 D EGL_emulation: app_time_stats: avg=243.01ms min=52.92ms max=544.50ms count=5
+12-09 07:10:05.014  6714  6714 I PointB  : trees: 2665 of the city, 0 woods, 296 KB
+12-09 07:10:05.671  6714  6761 D EGL_emulation: app_time_stats: avg=238.50ms min=188.72ms max=299.50ms count=5
+12-09 07:10:06.688  6714  6714 I PointB  : trees: 2665 of the city, 0 woods, 296 KB
+12-09 07:10:06.795  6714  6761 D EGL_emulation: app_time_stats: avg=224.76ms min=215.70ms max=238.99ms count=5
+12-09 07:10:07.819  6714  6761 D EGL_emulation: app_time_stats: avg=189.92ms min=84.63ms max=226.23ms count=5
+12-09 07:10:08.854  6714  6761 D EGL_emulation: app_time_stats: avg=206.93ms min=195.98ms max=222.52ms count=5
+12-09 07:10:09.969  6714  6761 D EGL_emulation: app_time_stats: avg=223.05ms min=182.10ms max=254.44ms count=5
+12-09 07:10:11.146  6714  6761 D EGL_emulation: app_time_stats: avg=235.26ms min=227.07ms max=244.92ms count=5
+12-09 07:10:12.335  6714  6761 D EGL_emulation: app_time_stats: avg=237.55ms min=229.97ms max=245.51ms count=5
+12-09 07:10:13.453  6714  6761 D EGL_emulation: app_time_stats: avg=279.50ms min=255.08ms max=308.27ms count=4
+12-09 07:10:14.267  6714  6714 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-09 07:10:14.394  6714  6714 I PointB  : house numbers on the screen: 107
+12-09 07:10:14.573  6714  6754 D EGL_emulation: app_time_stats: avg=9724.70ms min=9724.70ms max=9724.70ms count=1
+12-09 07:10:14.857  6714  6723 I app.pointb: Background concurrent copying GC freed 37312(1759KB) AllocSpace objects, 11(3548KB) LOS objects, 49% free, 7967KB/15MB, paused 55us,29us total 668.391ms
+12-09 07:10:14.882  6714  6794 I OpenGLRenderer: Davey! duration=915ms; Flags=0, FrameTimelineVsyncId=23688, IntendedVsync=401810210579, Vsync=402360210557, InputEventId=0, HandleInputStart=402392066705, AnimationStart=402392071083, PerformTraversalsStart=402392143698, DrawStart=402392426605, FrameDeadline=401826877245, FrameInterval=402369661981, FrameStartTime=16666666, SyncQueued=402395655406, SyncStart=402395723856, IssueDrawCommandsStart=402395805579, SwapBuffers=402672768661, FrameCompleted=402725706201, DequeueBufferDuration=4629, QueueBufferDuration=2724269, GpuCompleted=402725706201, SwapBuffersCompleted=402676282733, DisplayPresentTime=0, CommandSubmissionCompleted=402672768661, 
+12-09 07:10:14.883  6714  6761 D EGL_emulation: app_time_stats: avg=357.47ms min=249.65ms max=618.26ms count=4
+12-09 07:10:14.910  6714  6714 I PointB  : building of 'Center Street': 14 organisations
+12-09 07:10:14.911  6714  6714 I PointB  : entrance shown: 1 doors, bearing 3.4
+12-09 07:10:16.158  6714  6714 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-09 07:10:16.293  6714  6761 D EGL_emulation: app_time_stats: avg=704.99ms min=415.75ms max=994.23ms count=2
+12-09 07:10:17.180  6714  6714 I Choreographer: Skipped 60 frames!  The application may be doing too much work on its main thread.
+12-09 07:10:17.192  6714  6754 D EGL_emulation: app_time_stats: avg=512.61ms min=126.24ms max=1649.36ms count=5
+12-09 07:10:17.192  6714  6714 I PointB  : house numbers on the screen: 31
+12-09 07:10:17.245  6714  7046 I OpenGLRenderer: Davey! duration=1061ms; Flags=0, FrameTimelineVsyncId=23915, IntendedVsync=404276877147, Vsync=405276877107, InputEventId=0, HandleInputStart=405287272849, AnimationStart=405287275344, PerformTraversalsStart=405287341587, DrawStart=405287622652, FrameDeadline=404293543813, FrameInterval=405283644424, FrameStartTime=16666666, SyncQueued=405289300610, SyncStart=405289327540, IssueDrawCommandsStart=405289418280, SwapBuffers=405290420669, FrameCompleted=405338555132, DequeueBufferDuration=4579, QueueBufferDuration=3773863, GpuCompleted=405338555132, SwapBuffersCompleted=405295046731, DisplayPresentTime=0, CommandSubmissionCompleted=405290420669, 
+12-09 07:10:17.276  6714  6723 I app.pointb: Background young concurrent copying GC freed 266945(6199KB) AllocSpace objects, 2(1484KB) LOS objects, 38% free, 9844KB/15MB, paused 23.597ms,28us total 222.693ms
+12-09 07:10:17.475  6714  6761 D EGL_emulation: app_time_stats: avg=590.96ms min=497.29ms max=684.63ms count=2
+12-09 07:10:17.740  6714  6714 I PointB  : trees: 3189 of the city, 0 woods, 952 KB
+12-09 07:10:17.816  6714  6714 I PointB  : roofs: 766 low buildings on the screen, 88 KB of roofs
+12-09 07:10:18.307  6714  6714 I PointB  : roofs: 1258 low buildings on the screen, 93 KB of roofs
+12-09 07:10:18.589  6714  6761 D EGL_emulation: app_time_stats: avg=371.40ms min=328.66ms max=398.48ms count=3
+12-09 07:10:18.664  6714  6714 I PointB  : trees: 3189 of the city, 0 woods, 952 KB
+12-09 07:10:19.847  6714  6761 D EGL_emulation: app_time_stats: avg=314.35ms min=294.61ms max=342.47ms count=4
+12-09 07:10:21.031  6714  6761 D EGL_emulation: app_time_stats: avg=295.93ms min=280.86ms max=306.06ms count=4
+12-09 07:10:22.181  6714  6761 D EGL_emulation: app_time_stats: avg=287.41ms min=280.08ms max=292.84ms count=4
+12-09 07:10:23.480  6714  6761 D EGL_emulation: app_time_stats: avg=324.58ms min=281.45ms max=386.93ms count=4
+12-09 07:10:23.569  6714  6714 I ImeTracker: app.pointb:2225a50d: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:10:23.741  6714  6754 D EGL_emulation: app_time_stats: avg=6549.27ms min=6549.27ms max=6549.27ms count=1
+12-09 07:10:24.502  6714  6761 D EGL_emulation: app_time_stats: avg=510.95ms min=276.30ms max=745.60ms count=2
+12-09 07:10:29.973  6714  6714 W MButtonToggleGroup: Child order wasn't updated
+12-09 07:10:29.973  6714  6714 W MButtonToggleGroup: Child order wasn't updated
+12-09 07:10:29.973  6714  6714 W MButtonToggleGroup: Child order wasn't updated
+12-09 07:10:30.148  6714  6754 D EGL_emulation: app_time_stats: avg=3190.37ms min=173.12ms max=6207.63ms count=2
+12-09 07:10:30.303  6714  7486 I valhalla: Tile extract successfully loaded with tile count: 58
+12-09 07:10:30.304  6714  7486 W valhalla: (stat): /data/user/0/app.pointb/cache/valhalla/traffic_extract No such file or directory
+12-09 07:10:30.306  6714  7486 W valhalla: Traffic tile extract could not be loaded
+12-09 07:10:30.521  6714  6723 I app.pointb: Background young concurrent copying GC freed 150561(3770KB) AllocSpace objects, 4(2100KB) LOS objects, 49% free, 6186KB/11MB, paused 21us,18us total 153.862ms
+12-09 07:10:30.535  6714  6761 D EGL_emulation: app_time_stats: avg=1508.20ms min=291.73ms max=5104.77ms count=4
+12-09 07:10:31.354  6714  6723 I app.pointb: Background concurrent copying GC freed 95676(4753KB) AllocSpace objects, 2(40KB) LOS objects, 49% free, 8695KB/16MB, paused 49us,35us total 257.255ms
+12-09 07:10:31.762  6714  7486 I PointB  : routing engine started, graph 93 MB
+12-09 07:10:31.771  6714  6761 D EGL_emulation: app_time_stats: avg=412.10ms min=362.21ms max=501.86ms count=3
+12-09 07:10:31.892  6714  7487 I valhalla: algorithm::bidirectional_a*
+12-09 07:10:31.991  6714  7487 I valhalla: Shortcut recovery cache disabled
+12-09 07:10:32.326  6714  6714 I PointB  : route: 17.3 km, 18 min, 13 steps, mode auto, lights 34
+12-09 07:10:32.326  6714  6714 I PointB  : alternative 1: 26.1 km, 20 min, 17 steps, mode auto, lights 13
+12-09 07:10:32.327  6714  6714 I PointB  : alternative 2: 32.6 km, 26 min, 19 steps, mode auto, lights 19
+12-09 07:10:32.391  6714  6714 I PointB  : route signs: 0 stop signs, 3 cameras
+12-09 07:10:32.602  6714  6754 D EGL_emulation: app_time_stats: avg=1205.10ms min=57.91ms max=2352.28ms count=2
+12-09 07:10:32.971  6714  6761 D EGL_emulation: app_time_stats: avg=1199.24ms min=1199.24ms max=1199.24ms count=1
+12-09 07:10:34.111  6714  6761 D EGL_emulation: app_time_stats: avg=284.86ms min=179.87ms max=390.57ms count=4
+12-09 07:10:55.366  6714  7500 I valhalla: algorithm::bidirectional_a*
+12-09 07:10:55.509  6714  6754 D EGL_emulation: app_time_stats: avg=7618.23ms min=49.73ms max=22026.57ms count=3
+12-09 07:10:55.918  6714  6761 D EGL_emulation: app_time_stats: avg=5451.76ms min=160.10ms max=20999.02ms count=4
+12-09 07:10:56.639  6714  7501 I valhalla: algorithm::bidirectional_a*
+12-09 07:10:56.917  6714  6714 I PointB  : route: 1.8 km, 22 min, 33 steps, mode pedestrian, lights 6
+12-09 07:10:56.917  6714  6714 I PointB  : alternative 1: 1.8 km, 22 min, 21 steps, mode pedestrian, lights 10
+12-09 07:10:56.918  6714  6714 I PointB  : alternative 2: 1.9 km, 22 min, 19 steps, mode pedestrian, lights 9
+12-09 07:10:57.093  6714  6754 D EGL_emulation: app_time_stats: avg=708.95ms min=71.01ms max=1346.89ms count=2
+12-09 07:10:57.446  6714  6761 D EGL_emulation: app_time_stats: avg=381.83ms min=285.37ms max=601.20ms count=4
+12-09 07:10:58.121  6714  6754 D EGL_emulation: app_time_stats: avg=490.38ms min=46.92ms max=933.84ms count=2
+12-09 07:10:58.727  6714  6761 D EGL_emulation: app_time_stats: avg=320.19ms min=243.64ms max=439.63ms count=4
+12-09 07:11:10.863  6714  7514 I valhalla: algorithm::bidirectional_a*
+12-09 07:11:10.942  6714  6754 D EGL_emulation: app_time_stats: avg=12821.09ms min=12821.09ms max=12821.09ms count=1
+12-09 07:11:11.101  6714  7515 I valhalla: algorithm::bidirectional_a*
+12-09 07:11:11.402  6714  6761 D EGL_emulation: app_time_stats: avg=4224.95ms min=235.56ms max=12177.70ms count=3
+12-09 07:11:12.089  6714  6714 I PointB  : route: 37.3 km, 137 min, 91 steps, mode bicycle, lights 19
+12-09 07:11:12.090  6714  6714 I PointB  : alternative 1: 41.8 km, 163 min, 100 steps, mode bicycle, lights 14
+12-09 07:11:12.338  6714  6754 D EGL_emulation: app_time_stats: avg=676.36ms min=53.19ms max=1299.53ms count=2
+12-09 07:11:12.800  6714  6761 D EGL_emulation: app_time_stats: avg=465.98ms min=327.24ms max=742.18ms count=3
+12-09 07:11:13.341  6714  6754 D EGL_emulation: app_time_stats: avg=479.16ms min=162.87ms max=795.44ms count=2
+12-09 07:11:13.881  6714  6761 D EGL_emulation: app_time_stats: avg=270.32ms min=218.46ms max=383.45ms count=4
+12-09 07:11:14.885  6714  6761 D EGL_emulation: app_time_stats: avg=251.01ms min=242.52ms max=259.77ms count=4
+12-09 07:11:31.253  6714  7527 I valhalla: algorithm::bidirectional_a*
+12-09 07:11:31.383  6714  6754 D EGL_emulation: app_time_stats: avg=18041.12ms min=18041.12ms max=18041.12ms count=1
+12-09 07:11:31.847  6714  7528 I valhalla: algorithm::bidirectional_a*
+12-09 07:11:31.866  6714  6761 D EGL_emulation: app_time_stats: avg=8490.27ms min=244.42ms max=16736.12ms count=2
+12-09 07:11:32.175  6714  6723 I app.pointb: Background young concurrent copying GC freed 186028(4689KB) AllocSpace objects, 16(944KB) LOS objects, 32% free, 11MB/16MB, paused 32us,183us total 137.569ms
+12-09 07:11:32.183  6714  6714 I PointB  : route: 11.6 km, 12 min, 9 steps, mode auto, lights 3
+12-09 07:11:32.184  6714  6714 I PointB  : alternative 1: 22.4 km, 18 min, 15 steps, mode auto, lights 2
+12-09 07:11:32.184  6714  6714 I PointB  : alternative 2: 23.2 km, 19 min, 12 steps, mode auto, lights 9
+12-09 07:11:32.189  6714  6714 I PointB  : route signs: 1 stop signs, 0 cameras
+12-09 07:11:32.593  6714  6754 D EGL_emulation: app_time_stats: avg=602.69ms min=60.32ms max=1145.07ms count=2
+12-09 07:11:32.980  6714  6761 D EGL_emulation: app_time_stats: avg=556.86ms min=369.96ms max=743.75ms count=2
+12-09 07:11:34.112  6714  6761 D EGL_emulation: app_time_stats: avg=282.91ms min=247.57ms max=346.57ms count=4
+12-09 07:11:45.573  6714  6714 I PointB  : route signs: 1 stop signs, 0 cameras
+12-09 07:11:45.618  6714  6714 I PointB  : route option 1 chosen
+12-09 07:11:45.647  6714  6754 D EGL_emulation: app_time_stats: avg=4351.36ms min=186.08ms max=12377.77ms count=3
+12-09 07:11:45.821  6714  6761 D EGL_emulation: app_time_stats: avg=3902.95ms min=237.68ms max=11229.17ms count=3
+12-09 07:11:47.098  6714  6761 D EGL_emulation: app_time_stats: avg=255.05ms min=224.85ms max=309.53ms count=5
+12-09 07:11:51.966  6714  7548 I valhalla: algorithm::bidirectional_a*
+12-09 07:11:51.970  6714  6754 D EGL_emulation: app_time_stats: avg=6322.79ms min=6322.79ms max=6322.79ms count=1
+12-09 07:11:52.522  6714  6761 D EGL_emulation: app_time_stats: avg=5423.17ms min=5423.17ms max=5423.17ms count=1
+12-09 07:11:52.786  6714  6714 I PointB  : route: 17.3 km, 18 min, 13 steps, mode auto, lights 34
+12-09 07:11:52.786  6714  6714 I PointB  : alternative 1: 26.1 km, 20 min, 17 steps, mode auto, lights 13
+12-09 07:11:52.787  6714  6714 I PointB  : alternative 2: 32.6 km, 26 min, 19 steps, mode auto, lights 19
+12-09 07:11:52.800  6714  6714 I PointB  : route signs: 0 stop signs, 3 cameras
+12-09 07:11:53.054  6714  6754 D EGL_emulation: app_time_stats: avg=444.85ms min=206.79ms max=682.92ms count=2
+12-09 07:11:53.059  6714  6723 I app.pointb: Background concurrent copying GC freed 161312(4766KB) AllocSpace objects, 34(2124KB) LOS objects, 49% free, 10MB/20MB, paused 101us,134us total 204.449ms
+12-09 07:11:53.631  6714  6761 D EGL_emulation: app_time_stats: avg=369.72ms min=227.75ms max=581.89ms count=3
+12-09 07:11:54.816  6714  6761 D EGL_emulation: app_time_stats: avg=296.10ms min=244.05ms max=425.10ms count=4
+12-09 07:12:03.994  6714  6754 D EGL_emulation: app_time_stats: avg=3590.67ms min=46.98ms max=10002.47ms count=3
+12-09 07:12:04.184  6714  6761 D EGL_emulation: app_time_stats: avg=4683.78ms min=251.21ms max=9116.35ms count=2
+12-09 07:12:05.323  6714  6761 D EGL_emulation: app_time_stats: avg=227.89ms min=194.17ms max=247.77ms count=5
+12-09 07:12:13.411  6714  6754 D EGL_emulation: app_time_stats: avg=9417.15ms min=9417.15ms max=9417.15ms count=1
+12-09 07:12:13.460  6714  6761 D EGL_emulation: app_time_stats: avg=4068.13ms min=222.03ms max=7914.22ms count=2
+12-09 07:12:14.650  6714  6761 D EGL_emulation: app_time_stats: avg=297.46ms min=232.44ms max=398.17ms count=4
+12-09 07:12:22.974  6714  6754 D EGL_emulation: app_time_stats: avg=9561.91ms min=9561.91ms max=9561.91ms count=1
+12-09 07:12:23.063  6714  7578 D TrafficStats: tagSocket(157) with statsTag=0xffffffff, statsUid=-1
+12-09 07:12:23.332  6714  6761 D EGL_emulation: app_time_stats: avg=2894.10ms min=311.75ms max=8053.40ms count=3
+12-09 07:12:23.820  6714  6714 I PointB  : house numbers on the screen: 13
+12-09 07:12:24.022  6714  6714 I PointB  : camera picture 840x630
+12-09 07:12:24.161  6714  6714 I PointB  : trees: 1814 of the city, 0 woods, 201 KB
+12-09 07:12:24.182  6714  6754 D EGL_emulation: app_time_stats: avg=385.38ms min=38.79ms max=774.58ms count=3
+12-09 07:12:24.362  6714  6761 D EGL_emulation: app_time_stats: avg=343.11ms min=211.36ms max=599.42ms count=3
+12-09 07:12:25.576  6714  6761 D EGL_emulation: app_time_stats: avg=242.71ms min=229.15ms max=263.86ms count=5
+12-09 07:12:25.628  6714  6714 I PointB  : trees: 1814 of the city, 0 woods, 201 KB
+12-09 07:12:35.453  6714  6754 D EGL_emulation: app_time_stats: avg=11270.09ms min=11270.09ms max=11270.09ms count=1
+12-09 07:12:35.784  6714  6723 I app.pointb: NativeAlloc concurrent copying GC freed 47032(1862KB) AllocSpace objects, 9(1728KB) LOS objects, 49% free, 10MB/20MB, paused 24us,11us total 466.039ms
+12-09 07:12:35.821  6714  6761 D EGL_emulation: app_time_stats: avg=2048.99ms min=219.93ms max=9331.82ms count=5
+12-09 07:12:36.373  6714  6714 I PointB  : house numbers on the screen: 50
+12-09 07:12:36.608  6714  6714 I PointB  : trees: 3736 of the city, 0 woods, 415 KB
+12-09 07:12:36.860  6714  6761 D EGL_emulation: app_time_stats: avg=259.74ms min=172.07ms max=420.09ms count=4
+12-09 07:12:38.080  6714  6714 I PointB  : trees: 3736 of the city, 0 woods, 415 KB
+12-09 07:12:38.099  6714  6761 D EGL_emulation: app_time_stats: avg=247.81ms min=206.84ms max=361.97ms count=5
+12-09 07:12:43.694  6714  6754 D EGL_emulation: app_time_stats: avg=2746.97ms min=174.55ms max=7421.01ms count=3
+12-09 07:12:45.731  6714  6754 D EGL_emulation: app_time_stats: avg=2036.75ms min=2036.75ms max=2036.75ms count=1
+12-09 07:12:45.745  6714  6845 D TrafficStats: tagSocket(145) with statsTag=0xffffffff, statsUid=-1
+12-09 07:12:45.904  6714  6761 D EGL_emulation: app_time_stats: avg=1560.76ms min=201.06ms max=6962.16ms count=5
+12-09 07:12:47.099  6714  6761 D EGL_emulation: app_time_stats: avg=194.29ms min=32.40ms max=258.39ms count=6
+12-09 07:12:50.256  6714  6845 D TrafficStats: tagSocket(168) with statsTag=0xffffffff, statsUid=-1
+12-09 07:12:51.260  6714  6714 I PointB  : 511: 3 events, 3 road conditions, 2 cameras
+12-09 07:12:51.281  6714  6714 I PointB  : traffic: 1 incidents, 220 cameras
+12-09 07:12:51.301  6714  6761 D EGL_emulation: app_time_stats: avg=2100.88ms min=232.13ms max=3969.64ms count=2
+12-09 07:13:00.263  6714  7623 I valhalla: algorithm::bidirectional_a*
+12-09 07:13:00.278  6714  6754 D EGL_emulation: app_time_stats: avg=14546.78ms min=14546.78ms max=14546.78ms count=1
+12-09 07:13:00.803  6714  6761 D EGL_emulation: app_time_stats: avg=1900.36ms min=230.64ms max=8530.37ms count=5
+12-09 07:13:01.083  6714  6714 I PointB  : route: 17.3 km, 18 min, 13 steps, mode auto, lights 34
+12-09 07:13:01.084  6714  6714 I PointB  : alternative 1: 26.1 km, 20 min, 17 steps, mode auto, lights 13
+12-09 07:13:01.084  6714  6714 I PointB  : alternative 2: 32.6 km, 26 min, 19 steps, mode auto, lights 19
+12-09 07:13:01.104  6714  6714 I PointB  : route signs: 0 stop signs, 3 cameras
+12-09 07:13:01.325  6714  6754 D EGL_emulation: app_time_stats: avg=438.19ms min=171.97ms max=704.41ms count=2
+12-09 07:13:02.029  6714  6761 D EGL_emulation: app_time_stats: avg=408.47ms min=291.94ms max=579.28ms count=3
+12-09 07:13:02.369  6714  6754 D EGL_emulation: app_time_stats: avg=443.28ms min=162.54ms max=724.03ms count=2
+12-09 07:13:03.246  6714  6761 D EGL_emulation: app_time_stats: avg=304.30ms min=227.11ms max=447.43ms count=4
+12-09 07:13:12.280  6714  6714 I PointB  : drive: 3 enforcement cameras on the route
+12-09 07:13:12.308  6714  6714 I PointB  : trip started: 17.3 km, 34 lights
+12-09 07:13:12.474  6714  6754 D EGL_emulation: app_time_stats: avg=10105.13ms min=10105.13ms max=10105.13ms count=1
+12-09 07:13:12.491  6714  6723 I app.pointb: Background young concurrent copying GC freed 157317(5055KB) AllocSpace objects, 34(4464KB) LOS objects, 43% free, 11MB/20MB, paused 111us,25us total 192.915ms
+12-09 07:13:12.497  6714  7486 I PointB  : limits: 16.4 of 17.3 km of the route have a mapped speed limit, 7 stretches
+12-09 07:13:12.922  6714  6761 D EGL_emulation: app_time_stats: avg=2419.02ms min=246.84ms max=8913.99ms count=4
+12-09 07:13:13.805  6714  6714 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:13.817  6714  6714 I PointB  : house numbers on the screen: 134
+12-09 07:13:13.862  6714  6754 D EGL_emulation: app_time_stats: avg=462.55ms min=287.62ms max=699.80ms count=3
+12-09 07:13:14.211  6714  6729 I OpenGLRenderer: Davey! duration=933ms; Flags=0, FrameTimelineVsyncId=27929, IntendedVsync=581243536735, Vsync=581893536709, InputEventId=0, HandleInputStart=581908085776, AnimationStart=581908088962, PerformTraversalsStart=581911848251, DrawStart=581912211268, FrameDeadline=581476870059, FrameInterval=581907712961, FrameStartTime=16666666, SyncQueued=581912803302, SyncStart=581912835401, IssueDrawCommandsStart=581912894762, SwapBuffers=581957442541, FrameCompleted=582176976352, DequeueBufferDuration=5330, QueueBufferDuration=206965, GpuCompleted=582176976352, SwapBuffersCompleted=581965613316, DisplayPresentTime=0, CommandSubmissionCompleted=581957442541, 
+12-09 07:13:14.438  6714  6761 D EGL_emulation: app_time_stats: avg=505.08ms min=296.09ms max=635.42ms count=3
+12-09 07:13:14.455  6714  6714 I PointB  : house numbers on the screen: 137
+12-09 07:13:14.461  6714  6714 I PointB  : trees: 3069 of the city, 41 woods, 1133 KB
+12-09 07:13:14.467  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:13:15.007  6714  6754 D EGL_emulation: app_time_stats: avg=381.53ms min=358.59ms max=425.56ms count=3
+12-09 07:13:15.441  6714  6761 D EGL_emulation: app_time_stats: avg=1003.53ms min=1003.53ms max=1003.53ms count=1
+12-09 07:13:15.893  6714  6723 I app.pointb: Background concurrent copying GC freed 275828(7440KB) AllocSpace objects, 19(2820KB) LOS objects, 49% free, 12MB/25MB, paused 38us,16us total 219.528ms
+12-09 07:13:16.275  6714  6714 I Choreographer: Skipped 76 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:16.304  6714  6754 D EGL_emulation: app_time_stats: avg=630.27ms min=38.22ms max=1222.33ms count=2
+12-09 07:13:16.320  6714  6714 I PointB  : house numbers on the screen: 212
+12-09 07:13:16.346  6714  6729 I OpenGLRenderer: Davey! duration=1330ms; Flags=0, FrameTimelineVsyncId=28167, IntendedVsync=583110203327, Vsync=584376869943, InputEventId=0, HandleInputStart=584380474687, AnimationStart=584380477423, PerformTraversalsStart=584404455965, DrawStart=584404713194, FrameDeadline=583343536651, FrameInterval=584378638394, FrameStartTime=16666666, SyncQueued=584405060613, SyncStart=584405084337, IssueDrawCommandsStart=584405131234, SwapBuffers=584405907381, FrameCompleted=584440503536, DequeueBufferDuration=3887, QueueBufferDuration=269433, GpuCompleted=584440503536, SwapBuffersCompleted=584406983037, DisplayPresentTime=0, CommandSubmissionCompleted=584405907381, 
+12-09 07:13:16.466  6714  6714 I PointB  : trees: 2981 of the city, 0 woods, 949 KB
+12-09 07:13:16.594  6714  6761 D EGL_emulation: app_time_stats: avg=576.16ms min=529.99ms max=622.33ms count=2
+12-09 07:13:17.187  6714  6714 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:17.236  6714  6714 I PointB  : house numbers on the screen: 218
+12-09 07:13:17.272  6714  6714 I PointB  : trees: 2936 of the city, 0 woods, 808 KB
+12-09 07:13:17.434  6714  6754 D EGL_emulation: app_time_stats: avg=1129.86ms min=1129.86ms max=1129.86ms count=1
+12-09 07:13:17.547  6714  6794 I OpenGLRenderer: Davey! duration=1145ms; Flags=0, FrameTimelineVsyncId=28217, IntendedVsync=584410203275, Vsync=585276869907, InputEventId=0, HandleInputStart=585290945232, AnimationStart=585290949781, PerformTraversalsStart=585294873366, DrawStart=585299699905, FrameDeadline=584460203273, FrameInterval=585290428599, FrameStartTime=16666666, SyncQueued=585307995512, SyncStart=585330756590, IssueDrawCommandsStart=585330859922, SwapBuffers=585413413313, FrameCompleted=585578035629, DequeueBufferDuration=5631, QueueBufferDuration=2932678, GpuCompleted=585578035629, SwapBuffersCompleted=585537053078, DisplayPresentTime=0, CommandSubmissionCompleted=585413413313, 
+12-09 07:13:17.880  6714  6761 D EGL_emulation: app_time_stats: avg=643.19ms min=393.91ms max=892.47ms count=2
+12-09 07:13:18.092  6714  6714 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:18.223  6714  6714 I PointB  : house numbers on the screen: 222
+12-09 07:13:18.242  6714  6714 I PointB  : roofs: 3150 low buildings on the screen, 61 KB of roofs
+12-09 07:13:18.535  6714  6794 I OpenGLRenderer: Davey! duration=1021ms; Flags=0, FrameTimelineVsyncId=28280, IntendedVsync=585443536567, Vsync=586193536537, InputEventId=0, HandleInputStart=586195496749, AnimationStart=586195499825, PerformTraversalsStart=586222908348, DrawStart=586300074110, FrameDeadline=585760203221, FrameInterval=586194980968, FrameStartTime=16666666, SyncQueued=586300613666, SyncStart=586324939825, IssueDrawCommandsStart=586325011078, SwapBuffers=586329464501, FrameCompleted=586489614969, DequeueBufferDuration=3126, QueueBufferDuration=118351, GpuCompleted=586489614969, SwapBuffersCompleted=586330161260, DisplayPresentTime=0, CommandSubmissionCompleted=586329464501, 
+12-09 07:13:19.211  6714  6714 I Choreographer: Skipped 55 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:19.229  6714  6714 I PointB  : house numbers on the screen: 174
+12-09 07:13:19.229  6714  6754 D EGL_emulation: app_time_stats: avg=411.75ms min=159.74ms max=694.16ms count=4
+12-09 07:13:19.230  6714  6714 I PointB  : drive: camera ahead in 43 m: red, 1 Street SE / 17 Avenue SE
+12-09 07:13:19.230  6714  6714 I PointB  : signal: camera
+12-09 07:13:19.231  6714  6714 I PointB  : say: Камера на красный, пятьдесят метров, направлена в спину.
+12-09 07:13:19.238  6714  6714 I TextToSpeech: Sucessfully bound to com.google.android.tts
+12-09 07:13:19.298  6714  6729 I TextToSpeech: Connected to TTS engine
+12-09 07:13:19.374  6714  6744 I TextToSpeech: Setting up the connection to TTS engine...
+12-09 07:13:19.378  6714  6714 I PointB  : speech engine ready, com.google.android.tts
+12-09 07:13:19.523  6714  6729 I OpenGLRenderer: Davey! duration=989ms; Flags=0, FrameTimelineVsyncId=28343, IntendedVsync=586393536529, Vsync=587310203159, InputEventId=0, HandleInputStart=587314777595, AnimationStart=587314780650, PerformTraversalsStart=587329729853, DrawStart=587329972385, FrameDeadline=586526869857, FrameInterval=587314193596, FrameStartTime=16666666, SyncQueued=587330409169, SyncStart=587330452723, IssueDrawCommandsStart=587330526701, SwapBuffers=587331198653, FrameCompleted=587382693084, DequeueBufferDuration=4268, QueueBufferDuration=198339, GpuCompleted=587382693084, SwapBuffersCompleted=587332227752, DisplayPresentTime=0, CommandSubmissionCompleted=587331198653, 
+12-09 07:13:19.741  6714  6723 I app.pointb: Background young concurrent copying GC freed 204266(5631KB) AllocSpace objects, 11(464KB) LOS objects, 4% free, 24MB/25MB, paused 21us,40us total 754.562ms
+12-09 07:13:20.164  6714  6761 D EGL_emulation: app_time_stats: avg=1141.75ms min=863.93ms max=1419.57ms count=2
+12-09 07:13:20.593  6714  6723 I app.pointb: Background concurrent copying GC freed 593798(14MB) AllocSpace objects, 20(1276KB) LOS objects, 50% free, 16MB/32MB, paused 35.515ms,115us total 705.878ms
+12-09 07:13:20.998  6714  6714 I PointB  : voice: ru_RU ru-RU-language
+12-09 07:13:21.346  6714  6714 I Choreographer: Skipped 117 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:21.406  6714  6714 I PointB  : house numbers on the screen: 97
+12-09 07:13:21.409  6714  6754 D EGL_emulation: app_time_stats: avg=1090.03ms min=354.77ms max=1825.29ms count=2
+12-09 07:13:21.705  6714  6729 I OpenGLRenderer: Davey! duration=2065ms; Flags=0, FrameTimelineVsyncId=28449, IntendedVsync=587493536485, Vsync=589443536407, InputEventId=0, HandleInputStart=589459373854, AnimationStart=589459378673, PerformTraversalsStart=589502804861, DrawStart=589503162808, FrameDeadline=587760203141, FrameInterval=589449594781, FrameStartTime=16666666, SyncQueued=589503691664, SyncStart=589503906915, IssueDrawCommandsStart=589504173613, SwapBuffers=589511367576, FrameCompleted=589559069936, DequeueBufferDuration=4187, QueueBufferDuration=242783, GpuCompleted=589559069936, SwapBuffersCompleted=589512280498, DisplayPresentTime=0, CommandSubmissionCompleted=589511367576, 
+12-09 07:13:22.115  6714  6761 D EGL_emulation: app_time_stats: avg=975.74ms min=566.98ms max=1384.49ms count=2
+12-09 07:13:22.531  6714  6714 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:22.547  6714  6754 D EGL_emulation: app_time_stats: avg=545.12ms min=248.71ms max=841.52ms count=2
+12-09 07:13:22.552  6714  6714 I PointB  : house numbers on the screen: 127
+12-09 07:13:23.280  6714  6723 I app.pointb: Background young concurrent copying GC freed 594461(15MB) AllocSpace objects, 9(1156KB) LOS objects, 52% free, 15MB/32MB, paused 6.082ms,20us total 453.695ms
+12-09 07:13:23.361  6714  6761 D EGL_emulation: app_time_stats: avg=1245.19ms min=1245.19ms max=1245.19ms count=1
+12-09 07:13:23.753  6714  6714 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:23.776  6714  6754 D EGL_emulation: app_time_stats: avg=591.39ms min=173.20ms max=1009.59ms count=2
+12-09 07:13:23.786  6714  6714 I PointB  : house numbers on the screen: 107
+12-09 07:13:24.134  6714  6794 I OpenGLRenderer: Davey! duration=870ms; Flags=0, FrameTimelineVsyncId=28884, IntendedVsync=591060203009, Vsync=591843536311, InputEventId=0, HandleInputStart=591857273186, AnimationStart=591857276692, PerformTraversalsStart=591864099874, DrawStart=591864402578, FrameDeadline=591076869675, FrameInterval=591856128631, FrameStartTime=16666666, SyncQueued=591865905130, SyncStart=591865935085, IssueDrawCommandsStart=591866344398, SwapBuffers=591878768904, FrameCompleted=591930759166, DequeueBufferDuration=3927, QueueBufferDuration=145431, GpuCompleted=591930759166, SwapBuffersCompleted=591879647239, DisplayPresentTime=0, CommandSubmissionCompleted=591878768904, 
+12-09 07:13:24.632  6714  6761 D EGL_emulation: app_time_stats: avg=1271.39ms min=1271.39ms max=1271.39ms count=1
+12-09 07:13:24.637  6714  6714 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:24.946  6714  7046 I OpenGLRenderer: Davey! duration=981ms; Flags=0, FrameTimelineVsyncId=28937, IntendedVsync=591926869641, Vsync=592726869609, InputEventId=0, HandleInputStart=592744026267, AnimationStart=592744029664, PerformTraversalsStart=592745905531, DrawStart=592750848047, FrameDeadline=591960202973, FrameInterval=592739981045, FrameStartTime=16666666, SyncQueued=592750920221, SyncStart=592750944396, IssueDrawCommandsStart=592750996473, SwapBuffers=592868874453, FrameCompleted=592908088907, DequeueBufferDuration=3867, QueueBufferDuration=169345, GpuCompleted=592908088907, SwapBuffersCompleted=592869896388, DisplayPresentTime=0, CommandSubmissionCompleted=592868874453, 
+12-09 07:13:25.485  6714  6723 I app.pointb: Background concurrent copying GC freed 496654(13MB) AllocSpace objects, 12(5456KB) LOS objects, 49% free, 18MB/36MB, paused 187us,34us total 351.051ms
+12-09 07:13:25.570  6714  6714 I Choreographer: Skipped 54 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:25.708  6714  6714 I PointB  : house numbers on the screen: 64
+12-09 07:13:25.935  6714  6754 D EGL_emulation: app_time_stats: avg=664.15ms min=192.82ms max=1168.79ms count=3
+12-09 07:13:26.010  6714  7675 I OpenGLRenderer: Davey! duration=1317ms; Flags=0, FrameTimelineVsyncId=28963, IntendedVsync=592760202941, Vsync=593660202905, InputEventId=0, HandleInputStart=593673648976, AnimationStart=593673652893, PerformTraversalsStart=593679840189, DrawStart=593685810842, FrameDeadline=592926869601, FrameInterval=593673144205, FrameStartTime=16666666, SyncQueued=593688219893, SyncStart=593688248377, IssueDrawCommandsStart=593688327284, SwapBuffers=593910126867, FrameCompleted=594078031391, DequeueBufferDuration=5359, QueueBufferDuration=2491545, GpuCompleted=594078031391, SwapBuffersCompleted=594038986953, DisplayPresentTime=0, CommandSubmissionCompleted=593910126867, 
+12-09 07:13:26.352  6714  6761 D EGL_emulation: app_time_stats: avg=573.18ms min=380.20ms max=790.91ms count=3
+12-09 07:13:26.884  6714  6714 I PointB  : house numbers on the screen: 97
+12-09 07:13:26.885  6714  6714 I PointB  : roofs: 2434 low buildings on the screen, 153 KB of roofs
+12-09 07:13:27.133  6714  6754 D EGL_emulation: app_time_stats: avg=399.22ms min=212.67ms max=627.66ms count=3
+12-09 07:13:27.359  6714  7046 I OpenGLRenderer: Davey! duration=734ms; Flags=0, FrameTimelineVsyncId=29202, IntendedVsync=594560202869, Vsync=594976869519, InputEventId=0, HandleInputStart=594980633004, AnimationStart=594980636190, PerformTraversalsStart=594982143160, DrawStart=594982584332, FrameDeadline=594676869531, FrameInterval=594979796645, FrameStartTime=16666666, SyncQueued=594983003835, SyncStart=594983029482, IssueDrawCommandsStart=594983091508, SwapBuffers=595099704742, FrameCompleted=595295195774, DequeueBufferDuration=5431, QueueBufferDuration=263882, GpuCompleted=595295195774, SwapBuffersCompleted=595236897787, DisplayPresentTime=0, CommandSubmissionCompleted=595099704742, 
+12-09 07:13:27.684  6714  6761 D EGL_emulation: app_time_stats: avg=665.77ms min=518.79ms max=812.75ms count=2
+12-09 07:13:28.193  6714  6714 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:28.200  6714  6754 D EGL_emulation: app_time_stats: avg=449.84ms min=58.36ms max=841.33ms count=2
+12-09 07:13:28.201  6714  6714 I PointB  : house numbers on the screen: 144
+12-09 07:13:28.372  6714  7675 I OpenGLRenderer: Davey! duration=976ms; Flags=0, FrameTimelineVsyncId=29348, IntendedVsync=595493536165, Vsync=596293536133, InputEventId=0, HandleInputStart=596296952108, AnimationStart=596296955293, PerformTraversalsStart=596298170089, DrawStart=596298551931, FrameDeadline=595626869493, FrameInterval=596296310922, FrameStartTime=16666666, SyncQueued=596298975009, SyncStart=596298999435, IssueDrawCommandsStart=596299113728, SwapBuffers=596301784117, FrameCompleted=596470124195, DequeueBufferDuration=4970, QueueBufferDuration=230369, GpuCompleted=596470124195, SwapBuffersCompleted=596303536063, DisplayPresentTime=0, CommandSubmissionCompleted=596301784117, 
+12-09 07:13:28.566  6714  6723 I app.pointb: Background young concurrent copying GC freed 514569(11MB) AllocSpace objects, 7(4576KB) LOS objects, 43% free, 20MB/36MB, paused 68.222ms,717us total 372.357ms
+12-09 07:13:28.835  6714  6761 D EGL_emulation: app_time_stats: avg=575.74ms min=332.44ms max=819.05ms count=2
+12-09 07:13:28.857  6714  6714 I PointB  : house numbers on the screen: 132
+12-09 07:13:28.893  6714  6714 I PointB  : roofs: 2434 low buildings on the screen, 158 KB of roofs
+12-09 07:13:29.249  6714  6754 D EGL_emulation: app_time_stats: avg=349.69ms min=204.69ms max=531.97ms count=3
+12-09 07:13:29.259  6714  7675 I OpenGLRenderer: Davey! duration=892ms; Flags=0, FrameTimelineVsyncId=29406, IntendedVsync=596460202793, Vsync=596926869441, InputEventId=0, HandleInputStart=596942460280, AnimationStart=596942464799, PerformTraversalsStart=596943955238, DrawStart=596944268342, FrameDeadline=596693536117, FrameInterval=596942286777, FrameStartTime=16666666, SyncQueued=596944762974, SyncStart=596944789574, IssueDrawCommandsStart=596944861979, SwapBuffers=597146136120, FrameCompleted=597352344175, DequeueBufferDuration=2925, QueueBufferDuration=221542, GpuCompleted=597352344175, SwapBuffersCompleted=597147942177, DisplayPresentTime=0, CommandSubmissionCompleted=597146136120, 
+12-09 07:13:29.698  6714  6723 I app.pointb: Background concurrent copying GC freed 546325(14MB) AllocSpace objects, 11(9664KB) LOS objects, 49% free, 13MB/26MB, paused 41us,16us total 158.229ms
+12-09 07:13:29.963  6714  6714 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:30.109  6714  7046 I OpenGLRenderer: Davey! duration=889ms; Flags=0, FrameTimelineVsyncId=29536, IntendedVsync=597310202759, Vsync=598060202729, InputEventId=0, HandleInputStart=598069451882, AnimationStart=598069455580, PerformTraversalsStart=598106995733, DrawStart=598107341418, FrameDeadline=597393536089, FrameInterval=598065941077, FrameStartTime=16666666, SyncQueued=598107414944, SyncStart=598107470819, IssueDrawCommandsStart=598107526132, SwapBuffers=598153947965, FrameCompleted=598200257924, DequeueBufferDuration=4147, QueueBufferDuration=8690469, GpuCompleted=598200257924, SwapBuffersCompleted=598182498612, DisplayPresentTime=0, CommandSubmissionCompleted=598153947965, 
+12-09 07:13:30.267  6714  6723 I app.pointb: Background young concurrent copying GC freed 314557(7072KB) AllocSpace objects, 1(20KB) LOS objects, 25% free, 19MB/26MB, paused 70us,28us total 184.333ms
+12-09 07:13:30.309  6714  6761 D EGL_emulation: app_time_stats: avg=736.62ms min=619.74ms max=853.51ms count=2
+12-09 07:13:30.469  6714  6714 I PointB  : house numbers on the screen: 60
+12-09 07:13:30.803  6714  6754 D EGL_emulation: app_time_stats: avg=772.25ms min=724.15ms max=820.34ms count=2
+12-09 07:13:31.020  6714  7046 I OpenGLRenderer: Davey! duration=829ms; Flags=0, FrameTimelineVsyncId=29573, IntendedVsync=598110202727, Vsync=598543536043, InputEventId=0, HandleInputStart=598557974939, AnimationStart=598557978306, PerformTraversalsStart=598560647332, DrawStart=598565217413, FrameDeadline=598226869389, FrameInterval=598557838314, FrameStartTime=16666666, SyncQueued=598567688891, SyncStart=598572099058, IssueDrawCommandsStart=598572182153, SwapBuffers=598785084643, FrameCompleted=598943735140, DequeueBufferDuration=3055, QueueBufferDuration=401378, GpuCompleted=598943735140, SwapBuffersCompleted=598906661341, DisplayPresentTime=0, CommandSubmissionCompleted=598785084643, 
+12-09 07:13:31.141  6714  6723 I app.pointb: Background concurrent copying GC freed 352450(8302KB) AllocSpace objects, 5(9028KB) LOS objects, 50% free, 14MB/29MB, paused 38us,20us total 724.596ms
+12-09 07:13:31.369  6714  6761 D EGL_emulation: app_time_stats: avg=1060.26ms min=1060.26ms max=1060.26ms count=1
+12-09 07:13:31.812  6714  6714 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:31.897  6714  6714 I PointB  : house numbers on the screen: 75
+12-09 07:13:31.946  6714  6754 D EGL_emulation: app_time_stats: avg=571.04ms min=220.55ms max=921.52ms count=2
+12-09 07:13:32.291  6714  7046 I OpenGLRenderer: Davey! duration=1125ms; Flags=0, FrameTimelineVsyncId=29788, IntendedVsync=599126869353, Vsync=599910202655, InputEventId=0, HandleInputStart=599915113710, AnimationStart=599915117487, PerformTraversalsStart=599917256546, DrawStart=599917576963, FrameDeadline=599226874879, FrameInterval=599914744181, FrameStartTime=16666666, SyncQueued=599918000282, SyncStart=599918027984, IssueDrawCommandsStart=599918089959, SwapBuffers=600044085577, FrameCompleted=600252114594, DequeueBufferDuration=8906, QueueBufferDuration=222194, GpuCompleted=600252114594, SwapBuffersCompleted=600048800908, DisplayPresentTime=0, CommandSubmissionCompleted=600044085577, 
+12-09 07:13:32.445  6714  6714 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:32.679  6714  6714 I PointB  : house numbers on the screen: 103
+12-09 07:13:32.877  6714  7046 I OpenGLRenderer: Davey! duration=867ms; Flags=0, FrameTimelineVsyncId=29823, IntendedVsync=599926869321, Vsync=600543535963, InputEventId=0, HandleInputStart=600548373426, AnimationStart=600548377163, PerformTraversalsStart=600550139208, DrawStart=600555012064, FrameDeadline=600276869307, FrameInterval=600547899392, FrameStartTime=16666666, SyncQueued=600557666353, SyncStart=600557697611, IssueDrawCommandsStart=600557781788, SwapBuffers=600621671051, FrameCompleted=600794203256, DequeueBufferDuration=3486, QueueBufferDuration=655613, GpuCompleted=600794203256, SwapBuffersCompleted=600755636591, DisplayPresentTime=0, CommandSubmissionCompleted=600621671051, 
+12-09 07:13:33.068  6714  6723 W app.pointb: Suspending all threads took: 17.623ms
+12-09 07:13:33.142  6714  6723 I app.pointb: Background concurrent copying GC freed 241534(6765KB) AllocSpace objects, 9(13MB) LOS objects, 49% free, 14MB/29MB, paused 3.012ms,17.876ms total 737.040ms
+12-09 07:13:33.174  6714  6761 D EGL_emulation: app_time_stats: avg=601.37ms min=359.10ms max=834.92ms count=3
+12-09 07:13:33.605  6714  6714 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:33.671  6714  6754 D EGL_emulation: app_time_stats: avg=562.23ms min=186.83ms max=793.05ms count=3
+12-09 07:13:33.677  6714  6714 I PointB  : house numbers on the screen: 237
+12-09 07:13:33.750  6714  6714 I PointB  : trees: 3819 of the city, 0 woods, 908 KB
+12-09 07:13:33.843  6714  7675 I OpenGLRenderer: Davey! duration=877ms; Flags=0, FrameTimelineVsyncId=29920, IntendedVsync=600943535947, Vsync=601693535917, InputEventId=0, HandleInputStart=601709745304, AnimationStart=601709749392, PerformTraversalsStart=601729745364, DrawStart=601730084366, FrameDeadline=601143535939, FrameInterval=601708179555, FrameStartTime=16666666, SyncQueued=601730675719, SyncStart=601730702399, IssueDrawCommandsStart=601730763923, SwapBuffers=601773161974, FrameCompleted=601820851053, DequeueBufferDuration=5130, QueueBufferDuration=365241, GpuCompleted=601820851053, SwapBuffersCompleted=601774852095, DisplayPresentTime=0, CommandSubmissionCompleted=601773161974, 
+12-09 07:13:34.329  6714  6761 D EGL_emulation: app_time_stats: avg=385.04ms min=320.14ms max=467.82ms count=3
+12-09 07:13:34.398  6714  6714 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:34.406  6714  6714 I PointB  : house numbers on the screen: 281
+12-09 07:13:34.707  6714  6714 I PointB  : trees: 3453 of the city, 0 woods, 881 KB
+12-09 07:13:34.757  6714  6754 D EGL_emulation: app_time_stats: avg=542.45ms min=154.06ms max=930.83ms count=2
+12-09 07:13:34.797  6714  7675 I OpenGLRenderer: Davey! duration=1001ms; Flags=0, FrameTimelineVsyncId=29960, IntendedVsync=601743535915, Vsync=602493535885, InputEventId=0, HandleInputStart=602501265308, AnimationStart=602501269095, PerformTraversalsStart=602502671600, DrawStart=602506613530, FrameDeadline=601843535911, FrameInterval=602500820809, FrameStartTime=16666666, SyncQueued=602508585537, SyncStart=602508999194, IssueDrawCommandsStart=602509077551, SwapBuffers=602567525545, FrameCompleted=602745663503, DequeueBufferDuration=3256, QueueBufferDuration=163997, GpuCompleted=602745663503, SwapBuffersCompleted=602705701123, DisplayPresentTime=0, CommandSubmissionCompleted=602567525545, 
+12-09 07:13:35.422  6714  6761 D EGL_emulation: app_time_stats: avg=546.31ms min=314.96ms max=777.67ms count=2
+12-09 07:13:35.500  6714  6714 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:35.593  6714  6714 I PointB  : house numbers on the screen: 298
+12-09 07:13:35.645  6714  6714 I PointB  : trees: 3248 of the city, 0 woods, 1037 KB
+12-09 07:13:35.780  6714  7046 I OpenGLRenderer: Davey! duration=916ms; Flags=0, FrameTimelineVsyncId=30114, IntendedVsync=602826869205, Vsync=603593535841, InputEventId=0, HandleInputStart=603603604295, AnimationStart=603603608002, PerformTraversalsStart=603620450875, DrawStart=603620779137, FrameDeadline=603093535861, FrameInterval=603603059208, FrameStartTime=16666666, SyncQueued=603626738157, SyncStart=603626761561, IssueDrawCommandsStart=603626819709, SwapBuffers=603694570450, FrameCompleted=603743487884, DequeueBufferDuration=3366, QueueBufferDuration=1588651, GpuCompleted=603743487884, SwapBuffersCompleted=603696810895, DisplayPresentTime=0, CommandSubmissionCompleted=603694570450, 
+12-09 07:13:36.062  6714  6714 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:36.380  6714  6754 D EGL_emulation: app_time_stats: avg=791.84ms min=786.60ms max=797.08ms count=2
+12-09 07:13:36.386  6714  6714 I PointB  : house numbers on the screen: 260
+12-09 07:13:36.425  6714  7046 I OpenGLRenderer: Davey! duration=892ms; Flags=0, FrameTimelineVsyncId=30158, IntendedVsync=603626869173, Vsync=604160202485, InputEventId=0, HandleInputStart=604165150311, AnimationStart=604165153948, PerformTraversalsStart=604180450138, DrawStart=604184825906, FrameDeadline=603760202501, FrameInterval=604164739205, FrameStartTime=16666666, SyncQueued=604244013849, SyncStart=604244040479, IssueDrawCommandsStart=604244120678, SwapBuffers=604482496839, FrameCompleted=604519749858, DequeueBufferDuration=6351, QueueBufferDuration=310579, GpuCompleted=604519749858, SwapBuffersCompleted=604483558258, DisplayPresentTime=0, CommandSubmissionCompleted=604482496839, 
+12-09 07:13:36.809  6714  6761 D EGL_emulation: app_time_stats: avg=693.52ms min=520.75ms max=866.28ms count=2
+12-09 07:13:37.040  6714  6714 I PointB  : house numbers on the screen: 242
+12-09 07:13:37.079  6714  6714 I PointB  : trees: 2973 of the city, 0 woods, 1153 KB
+12-09 07:13:37.205  6714  6723 I app.pointb: Background young concurrent copying GC freed 328245(7646KB) AllocSpace objects, 4(956KB) LOS objects, 26% free, 22MB/29MB, paused 54us,24us total 245.114ms
+12-09 07:13:37.207  6714  6714 I PointB  : roofs: 4668 low buildings on the screen, 306 KB of roofs
+12-09 07:13:37.884  6714  6754 D EGL_emulation: app_time_stats: avg=376.02ms min=174.56ms max=531.69ms count=4
+12-09 07:13:38.162  6714  6761 D EGL_emulation: app_time_stats: avg=676.48ms min=589.27ms max=763.68ms count=2
+12-09 07:13:38.370  6714  6714 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:38.480  6714  6714 I PointB  : house numbers on the screen: 281
+12-09 07:13:38.658  6714  7046 I OpenGLRenderer: Davey! duration=932ms; Flags=0, FrameTimelineVsyncId=30569, IntendedVsync=605693535757, Vsync=606460202393, InputEventId=0, HandleInputStart=606473700242, AnimationStart=606473703448, PerformTraversalsStart=606475655177, DrawStart=606476052537, FrameDeadline=606060202409, FrameInterval=606473449374, FrameStartTime=16666666, SyncQueued=606476533134, SyncStart=606476558350, IssueDrawCommandsStart=606476615808, SwapBuffers=606587120112, FrameCompleted=606626504140, DequeueBufferDuration=4427, QueueBufferDuration=366072, GpuCompleted=606626504140, SwapBuffersCompleted=606588046348, DisplayPresentTime=0, CommandSubmissionCompleted=606587120112, 
+12-09 07:13:38.722  6714  6723 I app.pointb: Background concurrent copying GC freed 473479(12MB) AllocSpace objects, 17(9604KB) LOS objects, 49% free, 15MB/31MB, paused 22us,27us total 435.207ms
+12-09 07:13:39.246  6714  6714 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:39.288  6714  6714 I PointB  : house numbers on the screen: 267
+12-09 07:13:39.294  6714  6754 D EGL_emulation: app_time_stats: avg=704.46ms min=600.07ms max=808.86ms count=2
+12-09 07:13:39.336  6714  6714 I PointB  : trees: 2770 of the city, 0 woods, 1092 KB
+12-09 07:13:39.529  6714  6723 I app.pointb: Background young concurrent copying GC freed 568215(12MB) AllocSpace objects, 5(2860KB) LOS objects, 47% free, 16MB/31MB, paused 324us,28us total 293.077ms
+12-09 07:13:39.597  6714  7046 I OpenGLRenderer: Davey! duration=1083ms; Flags=0, FrameTimelineVsyncId=30599, IntendedVsync=606476869059, Vsync=607343535691, InputEventId=0, HandleInputStart=607356836214, AnimationStart=607356840873, PerformTraversalsStart=607386296014, DrawStart=607389412023, FrameDeadline=606643535719, FrameInterval=607348853671, FrameStartTime=16666666, SyncQueued=607390975548, SyncStart=607391024851, IssueDrawCommandsStart=607391091335, SwapBuffers=607392911849, FrameCompleted=607560871528, DequeueBufferDuration=4528, QueueBufferDuration=2881413, GpuCompleted=607560871528, SwapBuffersCompleted=607397070072, DisplayPresentTime=0, CommandSubmissionCompleted=607392911849, 
+12-09 07:13:39.802  6714  6761 D EGL_emulation: app_time_stats: avg=546.55ms min=403.10ms max=673.38ms count=3
+12-09 07:13:40.230  6714  6714 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:40.317  6714  6714 I PointB  : house numbers on the screen: 255
+12-09 07:13:40.323  6714  6714 I PointB  : trees: 2744 of the city, 0 woods, 909 KB
+12-09 07:13:40.382  6714  6754 D EGL_emulation: app_time_stats: avg=543.93ms min=304.18ms max=783.67ms count=2
+12-09 07:13:40.609  6714  6794 I OpenGLRenderer: Davey! duration=1043ms; Flags=0, FrameTimelineVsyncId=30688, IntendedVsync=607526869017, Vsync=608326868985, InputEventId=0, HandleInputStart=608333595474, AnimationStart=608333599291, PerformTraversalsStart=608348417279, DrawStart=608348741884, FrameDeadline=607776869007, FrameInterval=608333114948, FrameStartTime=16666666, SyncQueued=608349224454, SyncStart=608349252968, IssueDrawCommandsStart=608349350399, SwapBuffers=608400667677, FrameCompleted=608570522951, DequeueBufferDuration=3647, QueueBufferDuration=170659, GpuCompleted=608570522951, SwapBuffersCompleted=608485225775, DisplayPresentTime=0, CommandSubmissionCompleted=608400667677, 
+12-09 07:13:40.910  6714  6714 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:40.936  6714  6714 I PointB  : house numbers on the screen: 232
+12-09 07:13:41.209  6714  6794 I OpenGLRenderer: Davey! duration=844ms; Flags=0, FrameTimelineVsyncId=30730, IntendedVsync=608360202317, Vsync=609010202291, InputEventId=0, HandleInputStart=609013216023, AnimationStart=609013220030, PerformTraversalsStart=609014500898, DrawStart=609020107251, FrameDeadline=608593535641, FrameInterval=609012788385, FrameStartTime=16666666, SyncQueued=609022086251, SyncStart=609022115685, IssueDrawCommandsStart=609022192428, SwapBuffers=609145638257, FrameCompleted=609204606017, DequeueBufferDuration=2835, QueueBufferDuration=240809, GpuCompleted=609204606017, SwapBuffersCompleted=609147776875, DisplayPresentTime=0, CommandSubmissionCompleted=609145638257, 
+12-09 07:13:41.423  6714  6723 I app.pointb: Background concurrent copying GC freed 478128(12MB) AllocSpace objects, 17(8132KB) LOS objects, 49% free, 14MB/28MB, paused 119us,33us total 516.548ms
+12-09 07:13:41.554  6714  6761 D EGL_emulation: app_time_stats: avg=583.94ms min=355.45ms max=770.47ms count=3
+12-09 07:13:41.681  6714  6754 D EGL_emulation: app_time_stats: avg=432.79ms min=164.72ms max=662.54ms count=3
+12-09 07:13:41.683  6714  6714 I PointB  : house numbers on the screen: 231
+12-09 07:13:41.873  6714  6714 I PointB  : trees: 2112 of the city, 0 woods, 646 KB
+12-09 07:13:42.487  6714  6714 I PointB  : house numbers on the screen: 330
+12-09 07:13:42.672  6714  6714 I PointB  : trees: 1890 of the city, 0 woods, 659 KB
+12-09 07:13:42.718  6714  6761 D EGL_emulation: app_time_stats: avg=581.62ms min=497.02ms max=666.21ms count=2
+12-09 07:13:42.804  6714  6723 I app.pointb: Background young concurrent copying GC freed 468147(11MB) AllocSpace objects, 13(4364KB) LOS objects, 47% free, 15MB/28MB, paused 21us,29us total 191.668ms
+12-09 07:13:42.978  6714  6754 D EGL_emulation: app_time_stats: avg=432.23ms min=299.85ms max=507.83ms count=3
+12-09 07:13:43.145  6714  6714 I PointB  : roofs: 2124 low buildings on the screen, 568 KB of roofs
+12-09 07:13:43.611  6714  6714 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:43.636  6714  6714 I PointB  : house numbers on the screen: 331
+12-09 07:13:43.823  6714  6714 I PointB  : trees: 1884 of the city, 0 woods, 678 KB
+12-09 07:13:44.019  6714  6714 I PointB  : roofs: 2124 low buildings on the screen, 524 KB of roofs
+12-09 07:13:44.146  6714  6761 D EGL_emulation: app_time_stats: avg=714.22ms min=651.55ms max=776.89ms count=2
+12-09 07:13:44.200  6714  6714 I PointB  : house numbers on the screen: 179
+12-09 07:13:44.298  6714  6754 D EGL_emulation: app_time_stats: avg=329.70ms min=293.31ms max=363.24ms count=4
+12-09 07:13:44.454  6714  6714 I PointB  : drive: camera ahead in 44 m: red, Macleod Trail SW / 58 Avenue SW
+12-09 07:13:44.455  6714  6714 I PointB  : signal: camera
+12-09 07:13:44.455  6714  6714 I PointB  : say: Камера на красный, пятьдесят метров, направлена в спину.
+12-09 07:13:45.059  6714  6723 I app.pointb: Background concurrent copying GC freed 440070(11MB) AllocSpace objects, 17(6448KB) LOS objects, 49% free, 12MB/24MB, paused 1.920ms,26us total 787.055ms
+12-09 07:13:45.207  6714  6761 D EGL_emulation: app_time_stats: avg=1060.39ms min=1060.39ms max=1060.39ms count=1
+12-09 07:13:45.558  6714  6714 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:45.560  6714  6714 I PointB  : house numbers on the screen: 101
+12-09 07:13:45.561  6714  6754 D EGL_emulation: app_time_stats: avg=631.56ms min=355.23ms max=907.90ms count=2
+12-09 07:13:46.272  6714  6714 I PointB  : house numbers on the screen: 30
+12-09 07:13:46.390  6714  6723 I app.pointb: Background young concurrent copying GC freed 312523(7797KB) AllocSpace objects, 7(2620KB) LOS objects, 25% free, 18MB/24MB, paused 59us,36us total 190.768ms
+12-09 07:13:46.523  6714  6714 I PointB  : trees: 1936 of the city, 0 woods, 606 KB
+12-09 07:13:46.710  6714  6714 I PointB  : roofs: 3750 low buildings on the screen, 221 KB of roofs
+12-09 07:13:46.858  6714  6761 D EGL_emulation: app_time_stats: avg=825.46ms min=711.03ms max=939.90ms count=2
+12-09 07:13:47.403  6714  6754 D EGL_emulation: app_time_stats: avg=439.99ms min=162.11ms max=854.84ms count=4
+12-09 07:13:47.405  6714  6714 I PointB  : house numbers on the screen: 27
+12-09 07:13:47.416  6714  6714 I PointB  : trees: 1766 of the city, 0 woods, 530 KB
+12-09 07:13:47.457  6714  6714 I PointB  : roofs: 3814 low buildings on the screen, 172 KB of roofs
+12-09 07:13:47.589  6714  6723 I app.pointb: Background concurrent copying GC freed 341732(9067KB) AllocSpace objects, 8(4068KB) LOS objects, 49% free, 15MB/30MB, paused 163us,19us total 330.936ms
+12-09 07:13:47.942  6714  6761 D EGL_emulation: app_time_stats: avg=541.81ms min=359.32ms max=724.30ms count=2
+12-09 07:13:48.079  6714  6714 I PointB  : house numbers on the screen: 27
+12-09 07:13:48.091  6714  6714 I PointB  : roofs: 3814 low buildings on the screen, 146 KB of roofs
+12-09 07:13:48.876  6714  6714 I PointB  : trees: 1702 of the city, 0 woods, 522 KB
+12-09 07:13:48.922  6714  6754 D EGL_emulation: app_time_stats: avg=356.54ms min=169.81ms max=570.64ms count=4
+12-09 07:13:49.137  6714  6714 I PointB  : roofs: 1687 low buildings on the screen, 146 KB of roofs
+12-09 07:13:49.163  6714  6714 I PointB  : house numbers on the screen: 41
+12-09 07:13:49.342  6714  6761 D EGL_emulation: app_time_stats: avg=699.98ms min=693.33ms max=706.63ms count=2
+12-09 07:13:49.912  6714  6714 I PointB  : house numbers on the screen: 55
+12-09 07:13:50.033  6714  6714 I PointB  : trees: 1828 of the city, 0 woods, 482 KB
+12-09 07:13:50.102  6714  6754 D EGL_emulation: app_time_stats: avg=294.99ms min=181.86ms max=436.45ms count=4
+12-09 07:13:50.261  6714  6723 I app.pointb: Background young concurrent copying GC freed 536119(13MB) AllocSpace objects, 8(2080KB) LOS objects, 49% free, 15MB/30MB, paused 21us,28us total 240.309ms
+12-09 07:13:50.272  6714  6714 I PointB  : roofs: 1716 low buildings on the screen, 181 KB of roofs
+12-09 07:13:50.458  6714  6761 D EGL_emulation: app_time_stats: avg=557.88ms min=443.71ms max=672.05ms count=2
+12-09 07:13:50.994  6714  6714 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:50.997  6714  6714 I PointB  : house numbers on the screen: 54
+12-09 07:13:51.133  6714  6714 I PointB  : trees: 1838 of the city, 0 woods, 312 KB
+12-09 07:13:51.156  6714  6714 I PointB  : roofs: 1687 low buildings on the screen, 198 KB of roofs
+12-09 07:13:51.543  6714  6761 D EGL_emulation: app_time_stats: avg=542.18ms min=455.17ms max=629.19ms count=2
+12-09 07:13:51.620  6714  6714 I PointB  : house numbers on the screen: 84
+12-09 07:13:51.679  6714  6754 D EGL_emulation: app_time_stats: avg=295.95ms min=38.43ms max=439.03ms count=4
+12-09 07:13:51.905  6714  6714 I PointB  : trees: 1891 of the city, 0 woods, 379 KB
+12-09 07:13:52.038  6714  6714 I PointB  : roofs: 1687 low buildings on the screen, 216 KB of roofs
+12-09 07:13:52.671  6714  6761 D EGL_emulation: app_time_stats: avg=564.20ms min=491.46ms max=636.95ms count=2
+12-09 07:13:52.845  6714  6754 D EGL_emulation: app_time_stats: avg=384.91ms min=204.67ms max=514.80ms count=3
+12-09 07:13:52.875  6714  6714 I PointB  : house numbers on the screen: 104
+12-09 07:13:53.083  6714  6714 I PointB  : trees: 1821 of the city, 0 woods, 499 KB
+12-09 07:13:53.162  6714  6714 I PointB  : roofs: 1719 low buildings on the screen, 173 KB of roofs
+12-09 07:13:53.335  6714  6723 I app.pointb: Background concurrent copying GC freed 629239(15MB) AllocSpace objects, 18(5120KB) LOS objects, 49% free, 10MB/21MB, paused 16us,20us total 286.630ms
+12-09 07:13:53.482  6714  6714 I PointB  : house numbers on the screen: 97
+12-09 07:13:53.863  6714  6714 I PointB  : trees: 1785 of the city, 0 woods, 571 KB
+12-09 07:13:53.949  6714  6714 I PointB  : roofs: 1719 low buildings on the screen, 122 KB of roofs
+12-09 07:13:54.043  6714  6761 D EGL_emulation: app_time_stats: avg=685.66ms min=663.54ms max=707.78ms count=2
+12-09 07:13:54.203  6714  6754 D EGL_emulation: app_time_stats: avg=328.42ms min=155.71ms max=501.33ms count=4
+12-09 07:13:54.710  6714  6714 I PointB  : house numbers on the screen: 96
+12-09 07:13:55.111  6714  6714 I PointB  : trees: 1724 of the city, 0 woods, 640 KB
+12-09 07:13:55.292  6714  6761 D EGL_emulation: app_time_stats: avg=624.78ms min=538.59ms max=710.96ms count=2
+12-09 07:13:55.474  6714  6714 I PointB  : house numbers on the screen: 62
+12-09 07:13:55.476  6714  6754 D EGL_emulation: app_time_stats: avg=409.13ms min=183.14ms max=553.74ms count=3
+12-09 07:13:55.633  6714  6723 I app.pointb: Background young concurrent copying GC freed 159714(4223KB) AllocSpace objects, 3(1736KB) LOS objects, 17% free, 17MB/21MB, paused 74us,122us total 261.492ms
+12-09 07:13:55.702  6714  6714 I PointB  : trees: 1747 of the city, 0 woods, 677 KB
+12-09 07:13:55.840  6714  6714 I PointB  : roofs: 4125 low buildings on the screen, 457 KB of roofs
+12-09 07:13:56.508  6714  6761 D EGL_emulation: app_time_stats: avg=607.56ms min=511.73ms max=703.40ms count=2
+12-09 07:13:56.777  6714  6714 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-09 07:13:56.782  6714  6754 D EGL_emulation: app_time_stats: avg=435.28ms min=317.81ms max=514.45ms count=3
+12-09 07:13:56.783  6714  6714 I PointB  : house numbers on the screen: 30
+12-09 07:13:56.834  6714  6723 I app.pointb: Background concurrent copying GC freed 291230(7710KB) AllocSpace objects, 6(3240KB) LOS objects, 49% free, 13MB/27MB, paused 1.484ms,94us total 252.195ms
+12-09 07:13:56.872  6714  7046 I OpenGLRenderer: Davey! duration=784ms; Flags=0, FrameTimelineVsyncId=34248, IntendedVsync=624143535019, Vsync=624876868323, InputEventId=0, HandleInputStart=624880753251, AnimationStart=624880755865, PerformTraversalsStart=624881823786, DrawStart=624882079193, FrameDeadline=624460201673, FrameInterval=624880340611, FrameStartTime=16666666, SyncQueued=624882542156, SyncStart=624882563336, IssueDrawCommandsStart=624882613499, SwapBuffers=624883760057, FrameCompleted=624927927541, DequeueBufferDuration=3556, QueueBufferDuration=267839, GpuCompleted=624927927541, SwapBuffersCompleted=624885532421, DisplayPresentTime=0, CommandSubmissionCompleted=624883760057, 
+12-09 07:13:57.271  6714  6714 I PointB  : trees: 1818 of the city, 0 woods, 695 KB
+12-09 07:13:57.272  6714  6714 I PointB  : house numbers on the screen: 28
+12-09 07:13:57.426  6714  6714 I PointB  : roofs: 2435 low buildings on the screen, 424 KB of roofs
+12-09 07:13:57.801  6714  6761 D EGL_emulation: app_time_stats: avg=646.73ms min=639.74ms max=653.71ms count=2
+12-09 07:13:57.954  6714  6754 D EGL_emulation: app_time_stats: avg=280.78ms min=44.32ms max=428.45ms count=4
+12-09 07:13:58.622  6714  6714 I PointB  : house numbers on the screen: 26
+12-09 07:13:58.650  6714  7046 I OpenGLRenderer: Davey! duration=799ms; Flags=0, FrameTimelineVsyncId=34589, IntendedVsync=625943534947, Vsync=626376868263, InputEventId=0, HandleInputStart=626383434835, AnimationStart=626383437781, PerformTraversalsStart=626384876914, DrawStart=626385193654, FrameDeadline=626126868273, FrameInterval=626382754597, FrameStartTime=16666666, SyncQueued=626385268714, SyncStart=626386137010, IssueDrawCommandsStart=626386185861, SwapBuffers=626549987591, FrameCompleted=626743689373, DequeueBufferDuration=3065, QueueBufferDuration=324615, GpuCompleted=626743689373, SwapBuffersCompleted=626724339417, DisplayPresentTime=0, CommandSubmissionCompleted=626549987591, 
+12-09 07:13:58.726  6714  6723 I app.pointb: Background young concurrent copying GC freed 504223(11MB) AllocSpace objects, 6(3248KB) LOS objects, 52% free, 12MB/27MB, paused 21us,77us total 147.626ms
+12-09 07:13:58.866  6714  6714 I PointB  : trees: 1529 of the city, 0 woods, 521 KB
+12-09 07:13:58.923  6714  6714 I PointB  : roofs: 2436 low buildings on the screen, 262 KB of roofs
+12-09 07:13:59.156  6714  6761 D EGL_emulation: app_time_stats: avg=677.27ms min=473.54ms max=881.01ms count=2
+12-09 07:13:59.280  6714  6754 D EGL_emulation: app_time_stats: avg=320.74ms min=43.45ms max=666.66ms count=4
+12-09 07:13:59.722  6714  6714 I PointB  : house numbers on the screen: 30
+12-09 07:13:59.798  6714  6714 I PointB  : trees: 1558 of the city, 0 woods, 448 KB
+12-09 07:13:59.908  6714  6714 I PointB  : roofs: 2435 low buildings on the screen, 209 KB of roofs
+12-09 07:14:00.383  6714  6761 D EGL_emulation: app_time_stats: avg=613.72ms min=427.62ms max=799.81ms count=2
+12-09 07:14:00.704  6714  6714 I PointB  : house numbers on the screen: 30
+12-09 07:14:00.711  6714  6754 D EGL_emulation: app_time_stats: avg=461.89ms min=175.95ms max=768.74ms count=3
+12-09 07:14:00.964  6714  6714 I PointB  : roofs: 2435 low buildings on the screen, 197 KB of roofs
+12-09 07:14:01.708  6714  6761 D EGL_emulation: app_time_stats: avg=661.94ms min=506.21ms max=817.67ms count=2
+12-09 07:14:01.799  6714  6714 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-09 07:14:01.833  6714  6714 I PointB  : trees: 1459 of the city, 0 woods, 322 KB
+12-09 07:14:01.833  6714  6714 I PointB  : house numbers on the screen: 40
+12-09 07:14:01.883  6714  6714 I PointB  : trip ended
+12-09 07:14:01.890  6714  6754 D EGL_emulation: app_time_stats: avg=392.72ms min=176.99ms max=545.02ms count=3
+12-09 07:14:01.990  6714  6723 I app.pointb: Background young concurrent copying GC freed 422949(10MB) AllocSpace objects, 10(3220KB) LOS objects, 40% free, 16MB/27MB, paused 149us,19us total 224.351ms
+12-09 07:14:02.181  6714  7046 I OpenGLRenderer: Davey! duration=705ms; Flags=0, FrameTimelineVsyncId=35150, IntendedVsync=629326868145, Vsync=629893534789, InputEventId=0, HandleInputStart=629902943497, AnimationStart=629902947745, PerformTraversalsStart=629912785147, DrawStart=629913164674, FrameDeadline=629510201471, FrameInterval=629902506172, FrameStartTime=16666666, SyncQueued=629913657964, SyncStart=629913732926, IssueDrawCommandsStart=629913799540, SwapBuffers=629988295587, FrameCompleted=630032618149, DequeueBufferDuration=5792, QueueBufferDuration=2784131, GpuCompleted=630032618149, SwapBuffersCompleted=629992971766, DisplayPresentTime=0, CommandSubmissionCompleted=629988295587, 
+12-09 07:14:02.408  6714  6714 I PointB  : house numbers on the screen: 45
+12-09 07:14:02.443  6714  6714 I PointB  : roofs: 2435 low buildings on the screen, 156 KB of roofs
+12-09 07:14:02.783  6714  7046 I OpenGLRenderer: Davey! duration=760ms; Flags=0, FrameTimelineVsyncId=35190, IntendedVsync=629926868121, Vsync=630326868105, InputEventId=0, HandleInputStart=630339153217, AnimationStart=630339157635, PerformTraversalsStart=630339161032, DrawStart=630349343978, FrameDeadline=630060201449, FrameInterval=630336961712, FrameStartTime=16666666, SyncQueued=630414180949, SyncStart=630414211436, IssueDrawCommandsStart=630414800214, SwapBuffers=630639509722, FrameCompleted=630687393992, DequeueBufferDuration=2535, QueueBufferDuration=253734, GpuCompleted=630687393992, SwapBuffersCompleted=630640457199, DisplayPresentTime=0, CommandSubmissionCompleted=630639509722, 
+12-09 07:14:03.046  6714  6761 D EGL_emulation: app_time_stats: avg=669.33ms min=522.93ms max=815.73ms count=2
+12-09 07:14:03.143  6714  6714 I PointB  : trees: 1379 of the city, 0 woods, 208 KB
+12-09 07:14:03.151  6714  6714 I PointB  : roofs: 2435 low buildings on the screen, 115 KB of roofs
+12-09 07:14:03.787  6714  6714 I PointB  : trees: 1379 of the city, 0 woods, 208 KB
+12-09 07:14:04.341  6714  6761 D EGL_emulation: app_time_stats: avg=323.71ms min=304.72ms max=336.68ms count=4
+12-09 07:14:06.121  6714  6754 D EGL_emulation: app_time_stats: avg=1391.65ms min=190.08ms max=3337.41ms count=3
+12-09 07:14:08.135  6714  6754 D EGL_emulation: app_time_stats: avg=2014.19ms min=2014.19ms max=2014.19ms count=1
+12-09 07:14:08.275  6714  6714 I PointB  : trees: 3472 of the city, 0 woods, 385 KB
+12-09 07:14:08.337  6714  6761 D EGL_emulation: app_time_stats: avg=998.93ms min=274.03ms max=3110.76ms count=4
+12-09 07:14:09.452  6714  6754 D EGL_emulation: app_time_stats: avg=417.03ms min=63.59ms max=739.25ms count=3
+12-09 07:14:09.856  6714  6761 D EGL_emulation: app_time_stats: avg=506.06ms min=352.52ms max=587.05ms count=3
+12-09 07:14:10.052  6714  6714 I PointB  : trees: 3472 of the city, 0 woods, 385 KB
+12-09 07:14:10.905  6714  6761 D EGL_emulation: app_time_stats: avg=262.22ms min=219.85ms max=360.61ms count=4
+12-09 07:14:15.460  6714  6714 I ImeTracker: app.pointb:fe687291: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:14:15.490  6714  6754 D EGL_emulation: app_time_stats: avg=2991.07ms min=77.42ms max=5904.72ms count=2
+12-09 07:14:15.543  6714  6714 I PointB  : show all 'td bank': 168 places on the map
+12-09 07:14:15.547  6714  6714 D CompatibilityChangeReporter: Compat change id reported: 147798919; UID 10192; state: ENABLED
+12-09 07:14:15.958  6714  6761 D EGL_emulation: app_time_stats: avg=5053.29ms min=5053.29ms max=5053.29ms count=1
+12-09 07:14:16.612  6714  6754 D EGL_emulation: app_time_stats: avg=1118.85ms min=1118.85ms max=1118.85ms count=1
+12-09 07:14:17.166  6714  6761 D EGL_emulation: app_time_stats: avg=241.51ms min=187.87ms max=384.48ms count=5
+12-09 07:14:25.861  6714  6754 D EGL_emulation: app_time_stats: avg=9249.03ms min=9249.03ms max=9249.03ms count=1
+12-09 07:14:26.133  6714  6761 D EGL_emulation: app_time_stats: avg=2988.83ms min=216.00ms max=8525.17ms count=3
+12-09 07:14:27.894  6714  6714 I PointB  : trees: 0 of the city, 0 woods, 0 KB
+12-09 07:14:27.895  6714  6754 D EGL_emulation: app_time_stats: avg=2033.53ms min=2033.53ms max=2033.53ms count=1
+12-09 07:14:27.913  6714  6714 I PointB  : house numbers on the screen: 26
+12-09 07:14:27.935  6714  6761 D EGL_emulation: app_time_stats: avg=360.29ms min=203.77ms max=959.24ms count=5
+12-09 07:14:29.677  6714  6714 I PointB  : trees: 0 of the city, 0 woods, 0 KB
+12-09 07:14:29.699  6714  6761 D EGL_emulation: app_time_stats: avg=289.66ms min=155.54ms max=767.48ms count=6
+12-09 07:14:39.327  6714  6714 I PointB  : theme: dark (dark)
+12-09 07:14:39.387  6714  6714 I PointB  : map ready, data 2026-12-09.16, dark
+12-09 07:14:39.708  6714  6761 D EGL_emulation: app_time_stats: avg=3336.38ms min=174.84ms max=9631.63ms count=3
+12-09 07:14:39.871  6714  6754 D EGL_emulation: app_time_stats: avg=11975.32ms min=11975.32ms max=11975.32ms count=1
+12-09 07:14:40.962  6714  6761 D EGL_emulation: app_time_stats: avg=313.34ms min=197.97ms max=420.70ms count=4
+12-09 07:14:52.823  6714  6761 D EGL_emulation: app_time_stats: avg=3953.68ms min=286.46ms max=11251.61ms count=3
+12-09 07:14:52.988  6714  6754 D EGL_emulation: app_time_stats: avg=13116.82ms min=13116.82ms max=13116.82ms count=1
+12-09 07:14:53.488  6714  6714 I PointB  : house numbers on the screen: 183
+12-09 07:14:53.713  6714  6714 I PointB  : trees: 3575 of the city, 0 woods, 1070 KB
+12-09 07:14:53.713  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:14:54.182  6714  6761 D EGL_emulation: app_time_stats: avg=339.83ms min=255.74ms max=424.44ms count=4
+12-09 07:14:54.898  6714  6714 I PointB  : roofs: 788 low buildings on the screen, 119 KB of roofs
+12-09 07:14:55.263  6714  6714 I PointB  : trees: 3575 of the city, 0 woods, 1070 KB
+12-09 07:14:55.326  6714  6761 D EGL_emulation: app_time_stats: avg=381.16ms min=350.99ms max=430.49ms count=3
+12-09 07:14:56.494  6714  6761 D EGL_emulation: app_time_stats: avg=389.21ms min=369.18ms max=426.38ms count=3
+12-09 07:15:04.253  6714  6754 D EGL_emulation: app_time_stats: avg=11264.65ms min=11264.65ms max=11264.65ms count=1
+12-09 07:15:10.675  6714  6754 D EGL_emulation: app_time_stats: avg=2126.79ms min=42.05ms max=5984.46ms count=3
+12-09 07:15:13.401  6714  6754 E OpenGLRenderer: Unable to match the desired swap behavior.
+12-09 07:15:13.414  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741833
+12-09 07:15:13.416  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741834
+12-09 07:15:13.417  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741835
+12-09 07:15:13.418  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741836
+12-09 07:15:13.418  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741832
+12-09 07:15:13.423  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741837
+12-09 07:15:13.425  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741838
+12-09 07:15:13.429  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741839
+12-09 07:15:13.430  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741840
+12-09 07:15:13.431  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741841
+12-09 07:15:13.434  6714  6714 D AutofillManager: notifyViewEnteredForFillDialog:1073741842
+12-09 07:15:13.868  6714  6730 I OpenGLRenderer: Davey! duration=810ms; Flags=1, FrameTimelineVsyncId=36203, IntendedVsync=700876865283, Vsync=701310198599, InputEventId=0, HandleInputStart=701321410151, AnimationStart=701321413597, PerformTraversalsStart=701321415591, DrawStart=701539736057, FrameDeadline=700893531949, FrameInterval=701321186835, FrameStartTime=16666666, SyncQueued=701593016798, SyncStart=701637064532, IssueDrawCommandsStart=701638387428, SwapBuffers=701659726278, FrameCompleted=701731714649, DequeueBufferDuration=4108, QueueBufferDuration=513577, GpuCompleted=701731714649, SwapBuffersCompleted=701666716280, DisplayPresentTime=110902854541443456, CommandSubmissionCompleted=701659726278, 
+12-09 07:15:14.139  6714  6730 I OpenGLRenderer: Davey! duration=873ms; Flags=0, FrameTimelineVsyncId=36243, IntendedVsync=701326865265, Vsync=701726865249, InputEventId=0, HandleInputStart=701731970613, AnimationStart=701731975102, PerformTraversalsStart=701735098999, DrawStart=701735989871, FrameDeadline=701760198581, FrameInterval=701730335004, FrameStartTime=16666666, SyncQueued=701740808034, SyncStart=701740836807, IssueDrawCommandsStart=701740978372, SwapBuffers=701922592086, FrameCompleted=702200007456, DequeueBufferDuration=3646, QueueBufferDuration=173613, GpuCompleted=702200007456, SwapBuffersCompleted=701923992406, DisplayPresentTime=133702645487960534, CommandSubmissionCompleted=701922592086, 
+12-09 07:15:14.595  6714  6730 I OpenGLRenderer: Davey! duration=716ms; Flags=0, FrameTimelineVsyncId=36319, IntendedVsync=701760198581, Vsync=701826865245, InputEventId=0, HandleInputStart=701841463695, AnimationStart=701841468464, PerformTraversalsStart=701841472882, DrawStart=701996359797, FrameDeadline=702226865229, FrameInterval=701841441734, FrameStartTime=16666666, SyncQueued=702006187511, SyncStart=702006344170, IssueDrawCommandsStart=702006474163, SwapBuffers=702197963502, FrameCompleted=702476993230, DequeueBufferDuration=42750047, QueueBufferDuration=797260, GpuCompleted=702476993230, SwapBuffersCompleted=702242857980, DisplayPresentTime=150872889654575639, CommandSubmissionCompleted=702197963502, 
+12-09 07:15:14.610  6714  6754 D EGL_emulation: app_time_stats: avg=3934.21ms min=3934.21ms max=3934.21ms count=1
+12-09 07:15:15.166  6714  6754 D EGL_emulation: app_time_stats: avg=390.00ms min=257.31ms max=518.66ms count=4
+12-09 07:15:15.214  6714  6730 I OpenGLRenderer: Davey! duration=1233ms; Flags=0, FrameTimelineVsyncId=36347, IntendedVsync=702010198571, Vsync=702460198553, InputEventId=0, HandleInputStart=702475621226, AnimationStart=702475623630, PerformTraversalsStart=702508052022, DrawStart=702745853247, FrameDeadline=702776865207, FrameInterval=702475480373, FrameStartTime=16666666, SyncQueued=702753734562, SyncStart=702786795383, IssueDrawCommandsStart=702787975663, SwapBuffers=702789853645, FrameCompleted=703277063676, DequeueBufferDuration=3147, QueueBufferDuration=199433, GpuCompleted=703277063676, SwapBuffersCompleted=703019984803, DisplayPresentTime=0, CommandSubmissionCompleted=702789853645, 
+12-09 07:15:16.004  6714  7046 I OpenGLRenderer: Davey! duration=702ms; Flags=0, FrameTimelineVsyncId=36424, IntendedVsync=703060198529, Vsync=703260198521, InputEventId=0, HandleInputStart=703270177287, AnimationStart=703270179821, PerformTraversalsStart=703270182386, DrawStart=703270409660, FrameDeadline=703843531831, FrameInterval=703270080105, FrameStartTime=16666666, SyncQueued=703270836686, SyncStart=703576475594, IssueDrawCommandsStart=703577092834, SwapBuffers=703809784284, FrameCompleted=704068041105, DequeueBufferDuration=105236, QueueBufferDuration=182721, GpuCompleted=704068041105, SwapBuffersCompleted=703817667707, DisplayPresentTime=218709389849592583, CommandSubmissionCompleted=703809784284, 
+12-09 07:15:16.242  6714  7046 I OpenGLRenderer: Davey! duration=783ms; Flags=0, FrameTimelineVsyncId=36453, IntendedVsync=703326865185, Vsync=703576865175, InputEventId=0, HandleInputStart=703583512624, AnimationStart=703583516101, PerformTraversalsStart=703583518856, DrawStart=703583675177, FrameDeadline=704093531821, FrameInterval=703577063860, FrameStartTime=16666666, SyncQueued=703583892583, SyncStart=703817746504, IssueDrawCommandsStart=703817935476, SwapBuffers=704067388940, FrameCompleted=704343786550, DequeueBufferDuration=39201638, QueueBufferDuration=184053, GpuCompleted=704343786550, SwapBuffersCompleted=704107343552, DisplayPresentTime=235879621130847041, CommandSubmissionCompleted=704067388940, 
+12-09 07:15:19.059  6714  6714 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=falsecallback=android.view.ViewRootImpl$$ExternalSyntheticLambda17@1b42e02
+12-09 07:15:19.091  6714  6714 W InputEventReceiver: Attempted to finish an input event but the input event receiver has already been disposed.
+12-09 07:15:19.435  6714  6754 D EGL_emulation: app_time_stats: avg=2412.50ms min=306.94ms max=4518.05ms count=2
+12-09 07:15:21.150  6714  7837 I valhalla: algorithm::bidirectional_a*
+12-09 07:15:21.284  6714  6754 D EGL_emulation: app_time_stats: avg=907.61ms min=149.00ms max=1666.22ms count=2
+12-09 07:15:21.687  6714  6714 I PointB  : route: 6.3 km, 9 min, 8 steps, mode auto, lights 20
+12-09 07:15:21.687  6714  6714 I PointB  : alternative 1: 16.5 km, 14 min, 17 steps, mode auto, lights 17
+12-09 07:15:21.687  6714  6714 I PointB  : alternative 2: 12.6 km, 13 min, 14 steps, mode auto, lights 15
+12-09 07:15:21.694  6714  6714 I PointB  : route signs: 1 stop signs, 3 cameras
+12-09 07:15:21.707  6714  6761 D EGL_emulation: app_time_stats: avg=12606.23ms min=368.64ms max=24843.82ms count=2
+12-09 07:15:22.855  6714  6754 D EGL_emulation: app_time_stats: avg=365.05ms min=49.97ms max=673.40ms count=4
+12-09 07:15:23.165  6714  6761 D EGL_emulation: app_time_stats: avg=728.98ms min=581.34ms max=876.62ms count=2
+12-09 07:15:24.377  6714  6761 D EGL_emulation: app_time_stats: avg=242.28ms min=214.56ms max=277.67ms count=5
+12-09 07:15:36.524  6714  6714 I PointB  : drive: 3 enforcement cameras on the route
+12-09 07:15:36.542  6714  6714 I PointB  : trip started: 6.3 km, 20 lights
+12-09 07:15:36.547  6714  7486 I PointB  : limits: 6.1 of 6.3 km of the route have a mapped speed limit, 5 stretches
+12-09 07:15:36.743  6714  6754 D EGL_emulation: app_time_stats: avg=13888.12ms min=13888.12ms max=13888.12ms count=1
+12-09 07:15:37.161  6714  6761 D EGL_emulation: app_time_stats: avg=4261.42ms min=241.51ms max=12294.96ms count=3
+12-09 07:15:38.014  6714  6714 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-09 07:15:38.048  6714  6714 I PointB  : house numbers on the screen: 92
+12-09 07:15:38.069  6714  6754 D EGL_emulation: app_time_stats: avg=428.28ms min=142.21ms max=603.95ms count=3
+12-09 07:15:38.124  6714  6725 W app.pointb: Long monitor contention with owner ReferenceQueueDaemon (6724) at void java.lang.ref.ReferenceQueue.enqueuePending(java.lang.ref.Reference, java.util.concurrent.atomic.AtomicInteger)(ReferenceQueue.java:274) waiters=1 in void java.lang.Object.wait(long, int) for 110ms
+12-09 07:15:38.141  6714  6714 I PointB  : trees: 2087 of the city, 13 woods, 995 KB
+12-09 07:15:38.147  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:15:38.311  6714  6794 I OpenGLRenderer: Davey! duration=706ms; Flags=0, FrameTimelineVsyncId=36882, IntendedVsync=725510197631, Vsync=726110197607, InputEventId=0, HandleInputStart=726126110043, AnimationStart=726126114111, PerformTraversalsStart=726132510767, DrawStart=726132858675, FrameDeadline=725693530957, FrameInterval=726117364497, FrameStartTime=16666666, SyncQueued=726133626918, SyncStart=726133653357, IssueDrawCommandsStart=726142281504, SwapBuffers=726170831448, FrameCompleted=726216634317, DequeueBufferDuration=5080, QueueBufferDuration=204782, GpuCompleted=726216634317, SwapBuffersCompleted=726172163983, DisplayPresentTime=0, CommandSubmissionCompleted=726170831448, 
+12-09 07:15:38.455  6714  6714 I PointB  : house numbers on the screen: 83
+12-09 07:15:38.755  6714  6761 D EGL_emulation: app_time_stats: avg=531.24ms min=292.16ms max=745.53ms count=3
+12-09 07:15:39.588  6714  6754 D EGL_emulation: app_time_stats: avg=277.62ms min=125.61ms max=485.98ms count=5
+12-09 07:15:39.625  6714  6714 I PointB  : house numbers on the screen: 203
+12-09 07:15:39.903  6714  6714 I PointB  : trees: 2341 of the city, 0 woods, 1086 KB
+12-09 07:15:39.958  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:15:40.213  6714  6761 D EGL_emulation: app_time_stats: avg=728.79ms min=619.67ms max=837.91ms count=2
+12-09 07:15:40.906  6714  6754 D EGL_emulation: app_time_stats: avg=439.23ms min=227.08ms max=588.28ms count=3
+12-09 07:15:40.979  6714  6714 I PointB  : house numbers on the screen: 201
+12-09 07:15:41.093  6714  6723 I app.pointb: Background young concurrent copying GC freed 134772(3614KB) AllocSpace objects, 3(1148KB) LOS objects, 12% free, 18MB/21MB, paused 2.199ms,43us total 247.228ms
+12-09 07:15:41.273  6714  6714 I PointB  : trees: 2331 of the city, 0 woods, 880 KB
+12-09 07:15:41.508  6714  6723 I app.pointb: Background concurrent copying GC freed 226114(6146KB) AllocSpace objects, 10(4360KB) LOS objects, 49% free, 11MB/22MB, paused 26us,14us total 242.201ms
+12-09 07:15:41.637  6714  6761 D EGL_emulation: app_time_stats: avg=711.92ms min=529.62ms max=894.22ms count=2
+12-09 07:15:41.732  6714  6714 I PointB  : house numbers on the screen: 244
+12-09 07:15:41.968  6714  6754 D EGL_emulation: app_time_stats: avg=265.47ms min=189.88ms max=357.54ms count=4
+12-09 07:15:42.194  6714  6714 I PointB  : trees: 2334 of the city, 0 woods, 828 KB
+12-09 07:15:42.197  6714  6714 I PointB  : roofs: 1626 low buildings on the screen, 130 KB of roofs
+12-09 07:15:42.644  6714  6761 D EGL_emulation: app_time_stats: avg=1007.73ms min=1007.73ms max=1007.73ms count=1
+12-09 07:15:43.070  6714  6714 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-09 07:15:43.129  6714  6714 I PointB  : house numbers on the screen: 315
+12-09 07:15:43.282  6714  6754 D EGL_emulation: app_time_stats: avg=406.40ms min=120.02ms max=854.59ms count=3
+12-09 07:15:43.325  6714  6730 I OpenGLRenderer: Davey! duration=1060ms; Flags=0, FrameTimelineVsyncId=38002, IntendedVsync=730360197437, Vsync=731160197405, InputEventId=0, HandleInputStart=731173162157, AnimationStart=731173165653, PerformTraversalsStart=731174596171, DrawStart=731174957134, FrameDeadline=730593530761, FrameInterval=731172648860, FrameStartTime=16666666, SyncQueued=731175562933, SyncStart=731175587969, IssueDrawCommandsStart=731175654264, SwapBuffers=731377076395, FrameCompleted=731420775291, DequeueBufferDuration=4429, QueueBufferDuration=7567038, GpuCompleted=731420775291, SwapBuffersCompleted=731385838552, DisplayPresentTime=0, CommandSubmissionCompleted=731377076395, 
+12-09 07:15:43.394  6714  6723 I app.pointb: Background young concurrent copying GC freed 321489(7931KB) AllocSpace objects, 6(2084KB) LOS objects, 24% free, 17MB/22MB, paused 1.211ms,4.293ms total 417.963ms
+12-09 07:15:43.655  6714  6714 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-09 07:15:43.790  6714  6714 I PointB  : house numbers on the screen: 237
+12-09 07:15:43.871  6714  6714 I PointB  : trees: 1946 of the city, 0 woods, 590 KB
+12-09 07:15:44.002  6714  6730 I OpenGLRenderer: Davey! duration=882ms; Flags=0, FrameTimelineVsyncId=38038, IntendedVsync=731176864071, Vsync=731743530715, InputEventId=0, HandleInputStart=731758573092, AnimationStart=731758576077, PerformTraversalsStart=731764085870, DrawStart=731767732409, FrameDeadline=731443530727, FrameInterval=731758124475, FrameStartTime=16666666, SyncQueued=731772334300, SyncStart=731772359776, IssueDrawCommandsStart=731884966010, SwapBuffers=731892046742, FrameCompleted=732059485219, DequeueBufferDuration=3136, QueueBufferDuration=198160, GpuCompleted=732059485219, SwapBuffersCompleted=731899886148, DisplayPresentTime=0, CommandSubmissionCompleted=731892046742, 
+12-09 07:15:44.011  6714  6714 I PointB  : roofs: 2124 low buildings on the screen, 256 KB of roofs
+12-09 07:15:44.292  6714  6723 I app.pointb: Background concurrent copying GC freed 347321(9120KB) AllocSpace objects, 13(4516KB) LOS objects, 49% free, 10MB/21MB, paused 27us,34us total 643.957ms
+12-09 07:15:44.464  6714  6761 D EGL_emulation: app_time_stats: avg=606.54ms min=301.65ms max=965.81ms count=3
+12-09 07:15:44.605  6714  6714 I PointB  : house numbers on the screen: 271
+12-09 07:15:44.637  6714  6754 D EGL_emulation: app_time_stats: avg=327.20ms min=159.66ms max=514.03ms count=4
+12-09 07:15:44.708  6714  6714 I PointB  : roofs: 2159 low buildings on the screen, 394 KB of roofs
+12-09 07:15:45.473  6714  6714 I PointB  : house numbers on the screen: 219
+12-09 07:15:45.559  6714  6714 I PointB  : trees: 1892 of the city, 0 woods, 662 KB
+12-09 07:15:45.669  6714  6754 D EGL_emulation: app_time_stats: avg=206.47ms min=57.15ms max=454.89ms count=4
+12-09 07:15:45.812  6714  6723 I app.pointb: Background young concurrent copying GC freed 349271(8628KB) AllocSpace objects, 10(2396KB) LOS objects, 47% free, 11MB/21MB, paused 35us,17us total 145.299ms
+12-09 07:15:45.973  6714  6714 I PointB  : roofs: 2124 low buildings on the screen, 510 KB of roofs
+12-09 07:15:46.064  6714  6761 D EGL_emulation: app_time_stats: avg=799.85ms min=672.39ms max=927.32ms count=2
+12-09 07:15:46.728  6714  6714 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-09 07:15:46.773  6714  6714 I PointB  : house numbers on the screen: 226
+12-09 07:15:46.873  6714  6714 I PointB  : trees: 2018 of the city, 0 woods, 636 KB
+12-09 07:15:46.881  6714  6754 D EGL_emulation: app_time_stats: avg=582.93ms min=453.22ms max=712.64ms count=2
+12-09 07:15:47.102  6714  6730 I OpenGLRenderer: Davey! duration=827ms; Flags=0, FrameTimelineVsyncId=38693, IntendedVsync=734193530617, Vsync=734826863925, InputEventId=0, HandleInputStart=734831772774, AnimationStart=734831776200, PerformTraversalsStart=734833355554, DrawStart=734833633312, FrameDeadline=734610197267, FrameInterval=734831358020, FrameStartTime=16666666, SyncQueued=734834373032, SyncStart=734839032819, IssueDrawCommandsStart=734839085408, SwapBuffers=734983476451, FrameCompleted=735025436575, DequeueBufferDuration=4598, QueueBufferDuration=181328, GpuCompleted=735025436575, SwapBuffersCompleted=734984763189, DisplayPresentTime=0, CommandSubmissionCompleted=734983476451, 
+12-09 07:15:47.384  6714  6761 D EGL_emulation: app_time_stats: avg=659.72ms min=613.25ms max=706.19ms count=2
+12-09 07:15:47.697  6714  6723 I app.pointb: Background concurrent copying GC freed 280004(7225KB) AllocSpace objects, 12(3476KB) LOS objects, 49% free, 12MB/25MB, paused 51us,39us total 218.920ms
+12-09 07:15:47.800  6714  6714 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-09 07:15:47.844  6714  6714 I PointB  : house numbers on the screen: 244
+12-09 07:15:47.855  6714  6714 I PointB  : trees: 2152 of the city, 0 woods, 647 KB
+12-09 07:15:48.023  6714  6754 D EGL_emulation: app_time_stats: avg=550.24ms min=181.77ms max=918.71ms count=2
+12-09 07:15:48.043  6714  6730 I OpenGLRenderer: Davey! duration=1009ms; Flags=0, FrameTimelineVsyncId=38777, IntendedVsync=735126863913, Vsync=735893530549, InputEventId=0, HandleInputStart=735904041043, AnimationStart=735904044550, PerformTraversalsStart=735905486158, DrawStart=735905774676, FrameDeadline=735360197237, FrameInterval=735903546031, FrameStartTime=16666666, SyncQueued=735906313610, SyncStart=735906339549, IssueDrawCommandsStart=735906402547, SwapBuffers=736095993857, FrameCompleted=736136133367, DequeueBufferDuration=5010, QueueBufferDuration=7497299, GpuCompleted=736136133367, SwapBuffersCompleted=736127097610, DisplayPresentTime=0, CommandSubmissionCompleted=736095993857, 
+12-09 07:15:48.688  6714  6761 D EGL_emulation: app_time_stats: avg=434.82ms min=317.08ms max=641.28ms count=3
+12-09 07:15:48.750  6714  6714 I Choreographer: Skipped 53 frames!  The application may be doing too much work on its main thread.
+12-09 07:15:48.817  6714  6714 I PointB  : house numbers on the screen: 236
+12-09 07:15:48.855  6714  6714 I PointB  : trees: 2386 of the city, 0 woods, 630 KB
+12-09 07:15:49.061  6714  6730 I OpenGLRenderer: Davey! duration=1152ms; Flags=0, FrameTimelineVsyncId=38828, IntendedVsync=735960197213, Vsync=736843530511, InputEventId=0, HandleInputStart=736853468780, AnimationStart=736853472206, PerformTraversalsStart=736860501211, DrawStart=736860942854, FrameDeadline=736343530531, FrameInterval=736852927601, FrameStartTime=16666666, SyncQueued=736861462864, SyncStart=736861490576, IssueDrawCommandsStart=736861551109, SwapBuffers=736943101925, FrameCompleted=737113209494, DequeueBufferDuration=2946, QueueBufferDuration=311421, GpuCompleted=737113209494, SwapBuffersCompleted=737059575704, DisplayPresentTime=0, CommandSubmissionCompleted=736943101925, 
+12-09 07:15:49.430  6714  6714 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-09 07:15:49.479  6714  6754 D EGL_emulation: app_time_stats: avg=351.50ms min=57.81ms max=783.85ms count=4
+12-09 07:15:49.480  6714  6714 I PointB  : house numbers on the screen: 242
+12-09 07:15:49.652  6714  6714 I PointB  : trees: 2572 of the city, 0 woods, 762 KB
+12-09 07:15:50.245  6714  6761 D EGL_emulation: app_time_stats: avg=778.33ms min=633.60ms max=923.07ms count=2
+12-09 07:15:50.489  6714  6714 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-09 07:15:50.517  6714  6714 I PointB  : house numbers on the screen: 232
+12-09 07:15:50.558  6714  6754 D EGL_emulation: app_time_stats: avg=539.70ms min=309.40ms max=769.99ms count=2
+12-09 07:15:50.763  6714  6723 I app.pointb: Background young concurrent copying GC freed 303064(7327KB) AllocSpace objects, 8(2156KB) LOS objects, 28% free, 18MB/25MB, paused 3.596ms,21us total 416.401ms
+12-09 07:15:50.794  6714  6730 I OpenGLRenderer: Davey! duration=729ms; Flags=0, FrameTimelineVsyncId=39075, IntendedVsync=737976863799, Vsync=738576863775, InputEventId=0, HandleInputStart=738592930873, AnimationStart=738592934410, PerformTraversalsStart=738599868679, DrawStart=738600273884, FrameDeadline=737993530465, FrameInterval=738592292684, FrameStartTime=16666666, SyncQueued=738600730897, SyncStart=738600756193, IssueDrawCommandsStart=738600815655, SwapBuffers=738660840427, FrameCompleted=738706351806, DequeueBufferDuration=3196, QueueBufferDuration=147586, GpuCompleted=738706351806, SwapBuffersCompleted=738661644076, DisplayPresentTime=0, CommandSubmissionCompleted=738660840427, 
+12-09 07:15:51.288  6714  6714 I PointB  : house numbers on the screen: 231
+12-09 07:15:51.662  6714  6723 I app.pointb: Background concurrent copying GC freed 423863(10MB) AllocSpace objects, 14(5660KB) LOS objects, 49% free, 12MB/25MB, paused 185us,17us total 430.502ms
+12-09 07:15:51.846  6714  6761 D EGL_emulation: app_time_stats: avg=800.45ms min=737.08ms max=863.82ms count=2
+12-09 07:15:52.241  6714  6714 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-09 07:15:52.284  6714  6714 I PointB  : house numbers on the screen: 231
+12-09 07:15:52.367  6714  6714 I PointB  : trees: 2885 of the city, 0 woods, 1172 KB
+12-09 07:15:52.602  6714  6754 D EGL_emulation: app_time_stats: avg=490.76ms min=164.96ms max=1110.84ms count=4
+12-09 07:15:52.706  6714  6730 I OpenGLRenderer: Davey! duration=936ms; Flags=0, FrameTimelineVsyncId=39415, IntendedVsync=739810197059, Vsync=740343530371, InputEventId=0, HandleInputStart=740344510621, AnimationStart=740344514197, PerformTraversalsStart=740346280781, DrawStart=740346590047, FrameDeadline=739826863725, FrameInterval=740344037198, FrameStartTime=16666666, SyncQueued=740347121799, SyncStart=740347149742, IssueDrawCommandsStart=740347211436, SwapBuffers=740584183268, FrameCompleted=740746308090, DequeueBufferDuration=4618, QueueBufferDuration=299138, GpuCompleted=740746308090, SwapBuffersCompleted=740705992081, DisplayPresentTime=0, CommandSubmissionCompleted=740584183268, 
+12-09 07:15:53.018  6714  6761 D EGL_emulation: app_time_stats: avg=585.58ms min=345.23ms max=825.92ms count=2
+12-09 07:15:53.161  6714  6714 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-09 07:15:53.175  6714  6714 I PointB  : house numbers on the screen: 241
+12-09 07:15:53.370  6714  6730 I OpenGLRenderer: Davey! duration=864ms; Flags=0, FrameTimelineVsyncId=39461, IntendedVsync=740476863699, Vsync=741260197001, InputEventId=0, HandleInputStart=741264295124, AnimationStart=741264298410, PerformTraversalsStart=741270987642, DrawStart=741271283724, FrameDeadline=740960197013, FrameInterval=741263642448, FrameStartTime=16666666, SyncQueued=741271727572, SyncStart=741271752999, IssueDrawCommandsStart=741276419330, SwapBuffers=741300821688, FrameCompleted=741341375850, DequeueBufferDuration=2735, QueueBufferDuration=176219, GpuCompleted=741341375850, SwapBuffersCompleted=741302284475, DisplayPresentTime=0, CommandSubmissionCompleted=741300821688, 
+12-09 07:15:53.442  6714  6714 I PointB  : roofs: 4590 low buildings on the screen, 331 KB of roofs
+12-09 07:15:54.000  6714  6754 D EGL_emulation: app_time_stats: avg=334.24ms min=43.22ms max=629.65ms count=4
+12-09 07:15:54.208  6714  6723 I app.pointb: Background young concurrent copying GC freed 432980(10086KB) AllocSpace objects, 6(1416KB) LOS objects, 41% free, 15MB/25MB, paused 27us,36us total 170.565ms
+12-09 07:15:54.261  6714  6714 I PointB  : house numbers on the screen: 252
+12-09 07:15:54.770  6714  6761 D EGL_emulation: app_time_stats: avg=876.19ms min=684.94ms max=1067.45ms count=2
+12-09 07:15:55.083  6714  6714 I PointB  : house numbers on the screen: 216
+12-09 07:15:55.091  6714  6754 D EGL_emulation: app_time_stats: avg=314.26ms min=61.57ms max=610.19ms count=3
+12-09 07:15:55.251  6714  6723 W app.pointb: Suspending all threads took: 6.349ms
+12-09 07:15:55.277  6714  6714 W app.pointb: Weak pointer dereference blocked for 18 milliseconds.
+12-09 07:15:55.293  6714  6723 I app.pointb: Background concurrent copying GC freed 272652(7859KB) AllocSpace objects, 12(5952KB) LOS objects, 49% free, 18MB/37MB, paused 44us,6.604ms total 461.668ms
+12-09 07:15:55.348  6714  6714 I PointB  : trees: 3676 of the city, 0 woods, 884 KB
+12-09 07:15:55.803  6714  6714 I PointB  : house numbers on the screen: 176
+12-09 07:15:55.859  6714  6714 I PointB  : roofs: 2544 low buildings on the screen, 433 KB of roofs
+12-09 07:15:56.382  6714  6754 D EGL_emulation: app_time_stats: avg=301.06ms min=182.40ms max=479.18ms count=4
+12-09 07:15:56.584  6714  6761 D EGL_emulation: app_time_stats: avg=906.62ms min=852.81ms max=960.42ms count=2
+12-09 07:15:57.079  6714  6714 I PointB  : house numbers on the screen: 145
+12-09 07:15:57.761  6714  6754 D EGL_emulation: app_time_stats: avg=443.31ms min=51.71ms max=654.23ms count=3
+12-09 07:15:57.761  6714  6714 I PointB  : house numbers on the screen: 89
+12-09 07:15:58.255  6714  6714 I PointB  : trees: 3968 of the city, 0 woods, 1811 KB
+12-09 07:15:58.341  6714  6761 D EGL_emulation: app_time_stats: avg=878.48ms min=878.24ms max=878.72ms count=2
+12-09 07:15:58.484  6714  6714 I PointB  : house numbers on the screen: 30
+12-09 07:15:58.701  6714  6723 I app.pointb: Background young concurrent copying GC freed 439948(10MB) AllocSpace objects, 6(9340KB) LOS objects, 31% free, 25MB/37MB, paused 24us,19us total 377.434ms
+12-09 07:15:58.819  6714  6754 D EGL_emulation: app_time_stats: avg=338.06ms min=162.70ms max=678.48ms count=3
+12-09 07:15:59.777  6714  6761 D EGL_emulation: app_time_stats: avg=717.96ms min=591.87ms max=844.05ms count=2
+12-09 07:16:00.181  6714  6714 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+12-09 07:16:00.230  6714  6754 D EGL_emulation: app_time_stats: avg=680.17ms min=550.80ms max=809.53ms count=2
+12-09 07:16:00.266  6714  6714 I PointB  : house numbers on the screen: 145
+12-09 07:16:00.284  6714  7046 I OpenGLRenderer: Davey! duration=1041ms; Flags=0, FrameTimelineVsyncId=41069, IntendedVsync=747326863425, Vsync=748276863387, InputEventId=0, HandleInputStart=748284678995, AnimationStart=748284682651, PerformTraversalsStart=748286012350, DrawStart=748286363345, FrameDeadline=747726863409, FrameInterval=748284253831, FrameStartTime=16666666, SyncQueued=748286825276, SyncStart=748286893614, IssueDrawCommandsStart=748286951912, SwapBuffers=748324499720, FrameCompleted=748368094311, DequeueBufferDuration=5731, QueueBufferDuration=276436, GpuCompleted=748368094311, SwapBuffersCompleted=748349546016, DisplayPresentTime=0, CommandSubmissionCompleted=748324499720, 
+12-09 07:16:00.386  6714  6723 W app.pointb: Suspending all threads took: 14.549ms
+12-09 07:16:00.442  6714  6723 I app.pointb: Background concurrent copying GC freed 606668(14MB) AllocSpace objects, 11(10200KB) LOS objects, 49% free, 21MB/42MB, paused 32us,14.866ms total 709.666ms
+12-09 07:16:00.677  6714  6714 I PointB  : house numbers on the screen: 162
+12-09 07:16:00.879  6714  6714 I PointB  : trees: 4425 of the city, 0 woods, 2124 KB
+12-09 07:16:01.075  6714  7046 I OpenGLRenderer: Davey! duration=725ms; Flags=0, FrameTimelineVsyncId=41135, IntendedVsync=748293530053, Vsync=748710196703, InputEventId=0, HandleInputStart=748711580456, AnimationStart=748711584443, PerformTraversalsStart=748712772588, DrawStart=748716079895, FrameDeadline=748393530049, FrameInterval=748711360786, FrameStartTime=16666666, SyncQueued=748718280608, SyncStart=748718307528, IssueDrawCommandsStart=748718387727, SwapBuffers=748847915393, FrameCompleted=749019069077, DequeueBufferDuration=2705, QueueBufferDuration=209891, GpuCompleted=749019069077, SwapBuffersCompleted=748857322292, DisplayPresentTime=0, CommandSubmissionCompleted=748847915393, 
+12-09 07:16:01.272  6714  6761 D EGL_emulation: app_time_stats: avg=747.15ms min=737.07ms max=757.23ms count=2
+12-09 07:16:01.281  6714  6714 I PointB  : drive: camera ahead in 98 m: red, Macleod Trail S / 25 Avenue SE
+12-09 07:16:01.282  6714  6714 I PointB  : signal: camera
+12-09 07:16:01.282  6714  6714 I PointB  : say: Камера на красный, сто метров, направлена в спину.
+12-09 07:16:01.366  6714  6714 I PointB  : roofs: 3986 low buildings on the screen, 112 KB of roofs
+12-09 07:16:01.764  6714  6754 D EGL_emulation: app_time_stats: avg=758.66ms min=507.77ms max=1009.56ms count=2
+12-09 07:16:01.862  6714  7046 I OpenGLRenderer: Davey! duration=735ms; Flags=0, FrameTimelineVsyncId=41298, IntendedVsync=749176863351, Vsync=749426863341, InputEventId=0, HandleInputStart=749428510336, AnimationStart=749428514163, PerformTraversalsStart=749429657525, DrawStart=749432931569, FrameDeadline=749193530017, FrameInterval=749428370936, FrameStartTime=16666666, SyncQueued=749434655073, SyncStart=749434681832, IssueDrawCommandsStart=749434755019, SwapBuffers=749866115269, FrameCompleted=749912829662, DequeueBufferDuration=3938, QueueBufferDuration=137326, GpuCompleted=749912829662, SwapBuffersCompleted=749867155418, DisplayPresentTime=0, CommandSubmissionCompleted=749866115269, 
+12-09 07:16:02.367  6714  6714 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-09 07:16:02.641  6714  6714 I PointB  : house numbers on the screen: 201
+12-09 07:16:02.676  6714  6728 I OpenGLRenderer: Davey! duration=772ms; Flags=0, FrameTimelineVsyncId=41348, IntendedVsync=749876863323, Vsync=750460196633, InputEventId=0, HandleInputStart=750470864543, AnimationStart=750470868700, PerformTraversalsStart=750471793424, DrawStart=750472110726, FrameDeadline=750143529979, FrameInterval=750470354341, FrameStartTime=16666666, SyncQueued=750472534877, SyncStart=750472593952, IssueDrawCommandsStart=750472662519, SwapBuffers=750605238273, FrameCompleted=750648981885, DequeueBufferDuration=2925, QueueBufferDuration=130684, GpuCompleted=750648981885, SwapBuffersCompleted=750606580786, DisplayPresentTime=0, CommandSubmissionCompleted=750605238273, 
+12-09 07:16:02.766  6714  6754 D EGL_emulation: app_time_stats: avg=317.03ms min=47.33ms max=641.29ms count=3
+12-09 07:16:03.042  6714  6761 D EGL_emulation: app_time_stats: avg=885.19ms min=799.65ms max=970.73ms count=2
+12-09 07:16:03.074  6714  6714 I PointB  : roofs: 5006 low buildings on the screen, 258 KB of roofs
+12-09 07:16:03.700  6714  6714 I PointB  : trees: 4525 of the city, 0 woods, 2082 KB
+12-09 07:16:03.934  6714  6754 D EGL_emulation: app_time_stats: avg=389.29ms min=179.52ms max=532.09ms count=3
+12-09 07:16:04.108  6714  6714 I PointB  : roofs: 2001 low buildings on the screen, 111 KB of roofs
+12-09 07:16:04.119  6714  6714 I PointB  : house numbers on the screen: 42
+12-09 07:16:04.702  6714  6761 D EGL_emulation: app_time_stats: avg=829.79ms min=535.77ms max=1123.82ms count=2
+12-09 07:16:04.841  6714  6714 I PointB  : house numbers on the screen: 56
+12-09 07:16:05.071  6714  6754 D EGL_emulation: app_time_stats: avg=212.14ms min=135.02ms max=363.03ms count=4
+12-09 07:16:05.968  6714  6714 I PointB  : house numbers on the screen: 84
+12-09 07:16:06.090  6714  6754 D EGL_emulation: app_time_stats: avg=319.84ms min=141.48ms max=633.85ms count=3
+12-09 07:16:06.440  6714  6714 I PointB  : trees: 3334 of the city, 0 woods, 1034 KB
+12-09 07:16:06.448  6714  6714 I PointB  : roofs: 2717 low buildings on the screen, 60 KB of roofs
+12-09 07:16:06.501  6714  6761 D EGL_emulation: app_time_stats: avg=899.68ms min=733.88ms max=1065.49ms count=2
+12-09 07:16:06.569  6714  6714 I PointB  : house numbers on the screen: 114
+12-09 07:16:07.159  6714  6714 I PointB  : trees: 2943 of the city, 0 woods, 902 KB
+12-09 07:16:07.211  6714  6714 I PointB  : roofs: 2683 low buildings on the screen, 61 KB of roofs
+12-09 07:16:07.478  6714  6754 D EGL_emulation: app_time_stats: avg=447.60ms min=174.88ms max=591.54ms count=3
+12-09 07:16:07.862  6714  6761 D EGL_emulation: app_time_stats: avg=680.00ms min=602.45ms max=757.54ms count=2
+12-09 07:16:08.207  6714  6714 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-09 07:16:08.226  6714  6714 I PointB  : drive: camera ahead in 116 m: red, Macleod Trail SE / 12 Avenue SE
+12-09 07:16:08.226  6714  6714 I PointB  : signal: camera
+12-09 07:16:08.231  6714  6714 I PointB  : say: Камера на красный, сто метров, направлена в спину.
+12-09 07:16:08.287  6714  6714 I PointB  : house numbers on the screen: 131
+12-09 07:16:08.349  6714  7862 I OpenGLRenderer: Davey! duration=888ms; Flags=0, FrameTimelineVsyncId=42848, IntendedVsync=755493529765, Vsync=756293529733, InputEventId=0, HandleInputStart=756310646325, AnimationStart=756310649550, PerformTraversalsStart=756311945487, DrawStart=756312207987, FrameDeadline=755643529759, FrameInterval=756310095998, FrameStartTime=16666666, SyncQueued=756312626507, SyncStart=756312647175, IssueDrawCommandsStart=756312703631, SwapBuffers=756327081831, FrameCompleted=756381834346, DequeueBufferDuration=3246, QueueBufferDuration=356696, GpuCompleted=756381834346, SwapBuffersCompleted=756328575997, DisplayPresentTime=0, CommandSubmissionCompleted=756327081831, 
+12-09 07:16:08.619  6714  6714 I PointB  : house numbers on the screen: 126
+12-09 07:16:08.717  6714  6754 D EGL_emulation: app_time_stats: avg=619.27ms min=491.22ms max=747.32ms count=2
+12-09 07:16:08.734  6714  6723 I app.pointb: Background young concurrent copying GC freed 537635(13MB) AllocSpace objects, 14(3212KB) LOS objects, 32% free, 27MB/40MB, paused 118us,30us total 186.701ms
+12-09 07:16:08.865  6714  6714 I PointB  : trees: 3096 of the city, 0 woods, 651 KB
+12-09 07:16:08.880  6714  6714 I PointB  : roofs: 2681 low buildings on the screen, 55 KB of roofs
+12-09 07:16:09.319  6714  6761 D EGL_emulation: app_time_stats: avg=728.70ms min=634.96ms max=822.44ms count=2
+12-09 07:16:09.553  6714  6714 I PointB  : house numbers on the screen: 116
+12-09 07:16:09.559  6714  6714 I PointB  : roofs: 4241 low buildings on the screen, 73 KB of roofs
+12-09 07:16:09.900  6714  6754 D EGL_emulation: app_time_stats: avg=394.42ms min=298.82ms max=500.48ms count=3
+12-09 07:16:10.330  6714  6714 I PointB  : house numbers on the screen: 125
+12-09 07:16:10.516  6714  6714 I PointB  : trees: 2896 of the city, 0 woods, 840 KB
+12-09 07:16:10.518  6714  6714 I PointB  : roofs: 3646 low buildings on the screen, 50 KB of roofs
+12-09 07:16:10.613  6714  6723 I app.pointb: Background concurrent copying GC freed 837299(21MB) AllocSpace objects, 26(12MB) LOS objects, 49% free, 11MB/22MB, paused 33us,17us total 372.334ms
+12-09 07:16:10.695  6714  6714 I PointB  : drive: camera ahead in 154 m: red, Macleod Trail SE / 7 Avenue SE
+12-09 07:16:10.695  6714  6714 I PointB  : signal: camera
+12-09 07:16:10.695  6714  6714 I PointB  : say: Камера на красный, сто пятьдесят метров, направлена в спину.
+12-09 07:16:10.900  6714  6761 D EGL_emulation: app_time_stats: avg=790.34ms min=789.02ms max=791.66ms count=2
+12-09 07:16:11.134  6714  6754 D EGL_emulation: app_time_stats: avg=411.41ms min=362.08ms max=452.89ms count=3
+12-09 07:16:11.595  6714  6714 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-09 07:16:11.630  6714  6714 I PointB  : house numbers on the screen: 93
+12-09 07:16:11.651  6714  6714 I PointB  : trip: arrived
+12-09 07:16:11.725  6714  6714 I PointB  : trip ended
+12-09 07:16:12.116  6714  7866 I OpenGLRenderer: Davey! duration=950ms; Flags=0, FrameTimelineVsyncId=43663, IntendedVsync=759126862953, Vsync=759693529597, InputEventId=0, HandleInputStart=759698781971, AnimationStart=759698785698, PerformTraversalsStart=759705479267, DrawStart=759705800186, FrameDeadline=759310196279, FrameInterval=759698318707, FrameStartTime=16666666, SyncQueued=759706329603, SyncStart=759706355932, IssueDrawCommandsStart=759709322122, SwapBuffers=759797206399, FrameCompleted=760076970502, DequeueBufferDuration=4488, QueueBufferDuration=794672, GpuCompleted=760076970502, SwapBuffersCompleted=759911784930, DisplayPresentTime=0, CommandSubmissionCompleted=759797206399, 
+12-09 07:16:12.417  6714  6761 D EGL_emulation: app_time_stats: avg=758.70ms min=598.03ms max=919.37ms count=2
+12-09 07:16:12.488  6714  6714 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-09 07:16:12.721  6714  6754 D EGL_emulation: app_time_stats: avg=793.18ms min=673.79ms max=912.58ms count=2
+12-09 07:16:12.728  6714  6723 I app.pointb: Background young concurrent copying GC freed 262845(6501KB) AllocSpace objects, 5(1320KB) LOS objects, 31% free, 15MB/22MB, paused 1.905ms,18us total 258.926ms
+12-09 07:16:12.774  6714  6714 I PointB  : trees: 3030 of the city, 0 woods, 1030 KB
+12-09 07:16:12.775  6714  6714 I PointB  : house numbers on the screen: 84
+12-09 07:16:12.803  6714  6714 I PointB  : roofs: 1798 low buildings on the screen, 64 KB of roofs
+12-09 07:16:12.996  6714  7872 I OpenGLRenderer: Davey! duration=1126ms; Flags=0, FrameTimelineVsyncId=43701, IntendedVsync=759710207344, Vsync=760576873872, InputEventId=0, HandleInputStart=760591799295, AnimationStart=760591804655, PerformTraversalsStart=760591808733, DrawStart=760601404504, FrameDeadline=760110196247, FrameInterval=760591264628, FrameStartTime=16666664, SyncQueued=760644571585, SyncStart=760666176809, IssueDrawCommandsStart=760703391107, SwapBuffers=760823119669, FrameCompleted=760858039815, DequeueBufferDuration=4760, QueueBufferDuration=266758, GpuCompleted=760858039815, SwapBuffersCompleted=760824578850, DisplayPresentTime=0, CommandSubmissionCompleted=760823119669, 
+12-09 07:16:13.563  6714  6761 D EGL_emulation: app_time_stats: avg=572.70ms min=354.62ms max=790.78ms count=2
+12-09 07:16:13.679  6714  6714 I PointB  : trees: 3053 of the city, 0 woods, 1016 KB
+12-09 07:16:13.680  6714  6714 I PointB  : roofs: 1127 low buildings on the screen, 24 KB of roofs
+12-09 07:16:13.944  6714  6714 W app.pointb: Weak pointer dereference blocked for 13 milliseconds.
+12-09 07:16:13.944  6714  6759 W app.pointb: Weak pointer dereference blocked for 14 milliseconds.
+12-09 07:16:13.944  6714  6760 W app.pointb: Weak pointer dereference blocked for 13 milliseconds.
+12-09 07:16:13.945  6714  6758 W app.pointb: Weak pointer dereference blocked for 14 milliseconds.
+12-09 07:16:13.947  6714  6757 W app.pointb: Weak pointer dereference blocked for 14 milliseconds.
+12-09 07:16:14.030  6714  6723 I app.pointb: Background concurrent copying GC freed 316246(8090KB) AllocSpace objects, 9(4464KB) LOS objects, 49% free, 10MB/20MB, paused 15us,16us total 398.130ms
+12-09 07:16:14.701  6714  6761 D EGL_emulation: app_time_stats: avg=379.48ms min=303.47ms max=468.59ms count=3
+12-09 07:16:16.229  6714  6714 I PointB  : theme: light (light)
+12-09 07:16:16.240  6714  7887 I valhalla: algorithm::bidirectional_a*
+12-09 07:16:16.255  6714  6714 I PointB  : map ready, data 2026-12-09.16, light
+12-09 07:16:16.502  6714  6754 D EGL_emulation: app_time_stats: avg=1890.35ms min=274.87ms max=3505.84ms count=2
+12-09 07:16:16.552  6714  6714 I PointB  : route: 3.0 km, 4 min, 6 steps, mode auto, lights 13
+12-09 07:16:16.554  6714  6714 I PointB  : route signs: 0 stop signs, 1 cameras
+12-09 07:16:16.570  6714  6714 I PointB  : house numbers on the screen: 84
+12-09 07:16:16.901  6714  6714 I PointB  : trees: 3053 of the city, 0 woods, 1016 KB
+12-09 07:16:16.919  6714  6714 I PointB  : roofs: 1127 low buildings on the screen, 24 KB of roofs
+12-09 07:16:16.992  6714  6723 I app.pointb: Background young concurrent copying GC freed 225756(5586KB) AllocSpace objects, 62(1908KB) LOS objects, 36% free, 13MB/20MB, paused 21us,16us total 105.843ms
+12-09 07:16:17.440  6714  6761 D EGL_emulation: app_time_stats: avg=912.79ms min=282.77ms max=2164.04ms count=3
+12-09 07:16:17.797  6714  6754 D EGL_emulation: app_time_stats: avg=431.53ms min=286.21ms max=688.54ms count=3
+12-09 07:16:18.525  6714  6761 D EGL_emulation: app_time_stats: avg=542.44ms min=299.95ms max=784.93ms count=2
+12-09 07:16:19.726  6714  6761 D EGL_emulation: app_time_stats: avg=300.25ms min=260.74ms max=322.17ms count=4
+12-09 07:16:31.259  6714  6714 I PointB  : free drive: 3.0 km
+12-09 07:16:31.270  6714  6754 D EGL_emulation: app_time_stats: avg=4490.82ms min=192.84ms max=12969.28ms count=3
+12-09 07:16:31.833  6714  6761 D EGL_emulation: app_time_stats: avg=6053.33ms min=297.81ms max=11808.84ms count=2
+12-09 07:16:32.762  6714  6754 D EGL_emulation: app_time_stats: avg=388.77ms min=34.73ms max=745.12ms count=3
+12-09 07:16:33.015  6714  6714 I PointB  : free drive: the limit here is 60
+12-09 07:16:33.113  6714  6761 D EGL_emulation: app_time_stats: avg=426.52ms min=259.40ms max=551.62ms count=3
+12-09 07:16:34.186  6714  6754 D EGL_emulation: app_time_stats: avg=712.17ms min=650.07ms max=774.26ms count=2
+12-09 07:16:34.380  6714  6761 D EGL_emulation: app_time_stats: avg=422.43ms min=253.54ms max=600.15ms count=3
+12-09 07:16:35.468  6714  6761 D EGL_emulation: app_time_stats: avg=271.87ms min=222.75ms max=372.16ms count=4
+12-09 07:16:35.799  6714  6754 D EGL_emulation: app_time_stats: avg=806.34ms min=675.55ms max=937.13ms count=2
+12-09 07:16:36.484  6714  6714 I PointB  : free drive: the limit here is 50
+12-09 07:16:36.748  6714  6761 D EGL_emulation: app_time_stats: avg=320.02ms min=226.90ms max=419.27ms count=4
+12-09 07:16:37.177  6714  6754 D EGL_emulation: app_time_stats: avg=688.80ms min=639.51ms max=738.09ms count=2
+12-09 07:16:37.802  6714  6761 D EGL_emulation: app_time_stats: avg=263.56ms min=224.44ms max=364.10ms count=4
+12-09 07:16:38.644  6714  6754 D EGL_emulation: app_time_stats: avg=733.49ms min=720.90ms max=746.07ms count=2
+12-09 07:16:38.816  6714  6761 D EGL_emulation: app_time_stats: avg=337.68ms min=243.00ms max=396.13ms count=3
+12-09 07:16:39.222  6714  6714 I PointB  : drive: camera ahead in 175 m: red+speed, 16 Avenue NW / 10 Street NW
+12-09 07:16:39.222  6714  6714 I PointB  : signal: camera
+12-09 07:16:39.223  6714  6714 I PointB  : say: Камера на пятьдесят и на красный, двести метров, направлена в спину.
+12-09 07:16:39.224  6714  6714 I PointB  : drive: speeding, 90 km/h where the limit is 50, a speed camera ahead
+12-09 07:16:39.224  6714  6714 I PointB  : signal: speeding
+12-09 07:16:39.225  6714  6714 I PointB  : say: Вы едете быстрее разрешённого. Впереди камера, ограничение пятьдесят.
+12-09 07:16:39.944  6714  6754 D EGL_emulation: app_time_stats: avg=649.90ms min=632.34ms max=667.46ms count=2
+12-09 07:16:40.114  6714  6761 D EGL_emulation: app_time_stats: avg=324.51ms min=167.69ms max=510.00ms count=4
+12-09 07:16:41.190  6714  6761 D EGL_emulation: app_time_stats: avg=266.61ms min=218.26ms max=377.48ms count=4
+12-09 07:16:41.397  6714  6754 D EGL_emulation: app_time_stats: avg=726.22ms min=725.40ms max=727.05ms count=2
+12-09 07:16:42.303  6714  6761 D EGL_emulation: app_time_stats: avg=371.05ms min=262.45ms max=471.48ms count=3
+12-09 07:16:42.831  6714  6754 D EGL_emulation: app_time_stats: avg=717.15ms min=682.83ms max=751.47ms count=2
+12-09 07:16:43.498  6714  6761 D EGL_emulation: app_time_stats: avg=298.66ms min=241.66ms max=417.29ms count=4
+12-09 07:16:44.247  6714  6754 D EGL_emulation: app_time_stats: avg=707.54ms min=644.40ms max=770.69ms count=2
+12-09 07:16:44.672  6714  6761 D EGL_emulation: app_time_stats: avg=293.50ms min=200.53ms max=442.75ms count=4
+12-09 07:16:45.743  6714  6754 D EGL_emulation: app_time_stats: avg=748.20ms min=741.87ms max=754.52ms count=2
+12-09 07:16:46.064  6714  6761 D EGL_emulation: app_time_stats: avg=347.88ms min=230.01ms max=439.34ms count=4
+12-09 07:16:47.068  6714  6754 D EGL_emulation: app_time_stats: avg=662.10ms min=585.13ms max=739.06ms count=2
+12-09 07:16:47.352  6714  6761 D EGL_emulation: app_time_stats: avg=321.99ms min=248.02ms max=376.21ms count=4
+12-09 07:16:48.425  6714  6761 D EGL_emulation: app_time_stats: avg=268.43ms min=225.88ms max=360.08ms count=4
+12-09 07:16:48.624  6714  6754 D EGL_emulation: app_time_stats: avg=776.26ms min=723.66ms max=828.85ms count=2
+12-09 07:16:49.266  6714  6714 I PointB  : free drive: done
+12-09 07:16:49.439  6714  6714 I PointB  : trees: 4208 of the city, 0 woods, 467 KB
+12-09 07:16:49.701  6714  6761 D EGL_emulation: app_time_stats: avg=318.91ms min=229.34ms max=418.05ms count=4
+12-09 07:16:50.769  6714  6761 D EGL_emulation: app_time_stats: avg=266.83ms min=215.73ms max=298.27ms count=4
+12-09 07:16:51.179  6714  6714 I PointB  : trees: 4208 of the city, 0 woods, 467 KB
+12-09 07:16:51.931  6714  6761 D EGL_emulation: app_time_stats: avg=232.46ms min=215.33ms max=261.83ms count=5
+12-09 07:16:58.198  6714  6754 D EGL_emulation: app_time_stats: avg=4787.09ms min=760.33ms max=8813.86ms count=2
+12-09 07:16:58.375  6714  6761 D EGL_emulation: app_time_stats: avg=3221.47ms min=249.30ms max=6193.63ms count=2
+12-09 07:17:00.233  6714  6754 D EGL_emulation: app_time_stats: avg=2034.52ms min=2034.52ms max=2034.52ms count=1
+12-09 07:17:00.419  6714  6714 I ImeTracker: app.pointb:8f27dee5: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:17:00.645  6714  6723 I app.pointb: NativeAlloc concurrent copying GC freed 86151(4179KB) AllocSpace objects, 13(6012KB) LOS objects, 49% free, 10MB/20MB, paused 23us,17us total 204.508ms
+12-09 07:17:00.921  6714  6761 D EGL_emulation: app_time_stats: avg=636.51ms min=219.03ms max=1873.00ms count=4
+12-09 07:17:01.197  6714  6714 I PointB  : building of 'Calgary Tower': 6 organisations
+12-09 07:17:01.220  6714  6714 I PointB  : entrance shown: 1 doors, bearing 142.8
+12-09 07:17:01.519  6714  6754 D EGL_emulation: app_time_stats: avg=375.41ms min=42.33ms max=753.46ms count=3
+12-09 07:17:02.068  6714  6761 D EGL_emulation: app_time_stats: avg=573.46ms min=250.25ms max=896.66ms count=2
+12-09 07:17:02.241  6714  6714 I PointB  : house numbers on the screen: 9
+12-09 07:17:02.291  6714  6714 I PointB  : trees: 3061 of the city, 0 woods, 340 KB
+12-09 07:17:03.181  6714  6761 D EGL_emulation: app_time_stats: avg=278.24ms min=212.58ms max=448.77ms count=4
+12-09 07:17:04.046  6714  6714 I PointB  : trees: 3061 of the city, 0 woods, 340 KB
+12-09 07:17:04.263  6714  6761 D EGL_emulation: app_time_stats: avg=216.30ms min=176.69ms max=252.92ms count=5
+12-09 07:17:05.342  6714  6761 D EGL_emulation: app_time_stats: avg=215.65ms min=194.27ms max=241.82ms count=5
+12-09 07:17:06.414  6714  6761 D EGL_emulation: app_time_stats: avg=214.38ms min=204.14ms max=225.06ms count=5
+12-09 07:17:07.252  6714  6714 I PointB  : favourites: 1
+12-09 07:17:07.431  6714  6754 D EGL_emulation: app_time_stats: avg=1455.25ms min=49.18ms max=5246.51ms count=4
+12-09 07:17:07.930  6714  6761 D EGL_emulation: app_time_stats: avg=303.27ms min=194.57ms max=692.00ms count=5
+12-09 07:17:08.977  6714  6761 D EGL_emulation: app_time_stats: avg=209.30ms min=204.27ms max=217.43ms count=5
+12-09 07:17:10.024  6714  6761 D EGL_emulation: app_time_stats: avg=209.46ms min=202.44ms max=214.69ms count=5
+12-09 07:17:11.386  6714  6761 D EGL_emulation: app_time_stats: avg=272.32ms min=218.22ms max=409.42ms count=5
+12-09 07:17:11.537  6714  6714 I ImeTracker: app.pointb:c5353ed1: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:17:11.675  6714  6754 D EGL_emulation: app_time_stats: avg=4235.41ms min=4235.41ms max=4235.41ms count=1
+12-09 07:17:12.574  6714  6761 D EGL_emulation: app_time_stats: avg=395.97ms min=196.04ms max=791.74ms count=3
+12-09 07:17:13.596  6714  6761 D EGL_emulation: app_time_stats: avg=204.35ms min=197.50ms max=214.73ms count=5
+12-09 07:17:14.689  6714  6761 D EGL_emulation: app_time_stats: avg=218.60ms min=205.67ms max=240.83ms count=5
+12-09 07:17:15.748  6714  6761 D EGL_emulation: app_time_stats: avg=211.67ms min=199.25ms max=228.93ms count=5
+12-09 07:17:16.740  6714  6754 D EGL_emulation: app_time_stats: avg=2378.22ms min=47.68ms max=4708.76ms count=2
+12-09 07:17:17.041  6714  6761 D EGL_emulation: app_time_stats: avg=323.17ms min=241.05ms max=505.65ms count=4
+12-09 07:17:18.088  6714  6761 D EGL_emulation: app_time_stats: avg=209.43ms min=203.76ms max=216.69ms count=5
+12-09 07:17:18.810  6714  6754 D EGL_emulation: app_time_stats: avg=2063.73ms min=2063.73ms max=2063.73ms count=1
+12-09 07:17:18.895  6714  6714 I ImeTracker: app.pointb:d1a4d39d: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:17:19.198  6714  6714 I PointB  : building of '500 4 Avenue SW': 79 organisations
+12-09 07:17:19.801  6714  6761 D EGL_emulation: app_time_stats: avg=428.02ms min=193.75ms max=1085.92ms count=4
+12-09 07:17:20.042  6714  6714 I PointB  : house numbers on the screen: 10
+12-09 07:17:20.082  6714  6754 D EGL_emulation: app_time_stats: avg=210.63ms min=45.20ms max=460.46ms count=5
+12-09 07:17:20.151  6714  6714 I PointB  : trees: 5080 of the city, 0 woods, 564 KB
+12-09 07:17:20.835  6714  6761 D EGL_emulation: app_time_stats: avg=258.43ms min=200.42ms max=405.04ms count=4
+12-09 07:17:21.832  6714  6714 I PointB  : trees: 5080 of the city, 0 woods, 564 KB
+12-09 07:17:21.856  6714  6761 D EGL_emulation: app_time_stats: avg=255.29ms min=199.68ms max=417.83ms count=4
+12-09 07:17:27.369  6714  6754 D EGL_emulation: app_time_stats: avg=7286.89ms min=7286.89ms max=7286.89ms count=1
+12-09 07:17:32.477  6714  6754 D EGL_emulation: app_time_stats: avg=2532.60ms min=42.21ms max=5022.99ms count=2
+12-09 07:17:34.477  6714  6754 D EGL_emulation: app_time_stats: avg=2000.16ms min=2000.16ms max=2000.16ms count=1
+12-09 07:17:34.770  6714  6761 D EGL_emulation: app_time_stats: avg=4304.55ms min=218.76ms max=12372.00ms count=3
+12-09 07:17:36.494  6714  6714 I ImeTracker: app.pointb:8840f53a: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:17:36.524  6714  6754 D EGL_emulation: app_time_stats: avg=2046.07ms min=2046.07ms max=2046.07ms count=1
+12-09 07:17:36.685  6714  6714 I PointB  : category cafe: 86 places
+12-09 07:17:36.712  6714  6714 I PointB  : category cafe: 86 places
+12-09 07:17:36.735  6714  6761 D EGL_emulation: app_time_stats: avg=491.19ms min=189.22ms max=1360.97ms count=4
+12-09 07:17:37.809  6714  6761 D EGL_emulation: app_time_stats: avg=357.74ms min=264.03ms max=531.82ms count=3
+12-09 07:17:38.960  6714  6761 D EGL_emulation: app_time_stats: avg=287.78ms min=278.11ms max=294.36ms count=4
+12-09 07:17:44.904  6714  6754 D EGL_emulation: app_time_stats: avg=2781.88ms min=46.58ms max=7855.04ms count=3
+12-09 07:17:46.927  6714  6754 D EGL_emulation: app_time_stats: avg=2022.48ms min=2022.48ms max=2022.48ms count=1
+12-09 07:17:47.145  6714  6714 I PointB  : category cafe: 400 places
+12-09 07:17:47.160  6714  6761 D EGL_emulation: app_time_stats: avg=8199.13ms min=8199.13ms max=8199.13ms count=1
+12-09 07:17:48.493  6714  6761 D EGL_emulation: app_time_stats: avg=333.31ms min=314.37ms max=353.80ms count=4
+12-09 07:17:51.389  6714  6845 D TrafficStats: tagSocket(145) with statsTag=0xffffffff, statsUid=-1
+12-09 07:17:52.208  6714  6845 D TrafficStats: tagSocket(164) with statsTag=0xffffffff, statsUid=-1
+12-09 07:17:52.911  6714  6714 I PointB  : 511: 3 events, 3 road conditions, 2 cameras
+12-09 07:17:52.916  6714  6714 I PointB  : traffic: 1 incidents, 220 cameras
+12-09 07:17:52.966  6714  6761 D EGL_emulation: app_time_stats: avg=4472.63ms min=4472.63ms max=4472.63ms count=1
+12-09 07:17:56.362  6714  6754 D EGL_emulation: app_time_stats: avg=9435.05ms min=9435.05ms max=9435.05ms count=1
+12-09 07:17:56.571  6714  6761 D EGL_emulation: app_time_stats: avg=901.31ms min=303.12ms max=2682.70ms count=4
+12-09 07:17:58.412  6714  6761 D EGL_emulation: app_time_stats: avg=613.49ms min=297.27ms max=1237.42ms count=3
+12-09 07:17:58.416  6714  6714 I PointB  : house numbers on the screen: 147
+12-09 07:17:58.465  6714  6754 D EGL_emulation: app_time_stats: avg=2102.32ms min=2102.32ms max=2102.32ms count=1
+12-09 07:17:58.834  6714  6714 I PointB  : trees: 1371 of the city, 0 woods, 639 KB
+12-09 07:17:58.863  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:17:59.585  6714  6761 D EGL_emulation: app_time_stats: avg=293.07ms min=233.15ms max=412.94ms count=4
+12-09 07:18:00.589  6714  6714 I PointB  : roofs: 1773 low buildings on the screen, 292 KB of roofs
+12-09 07:18:00.715  6714  6714 I PointB  : trees: 1371 of the city, 7 woods, 763 KB
+12-09 07:18:00.899  6714  6761 D EGL_emulation: app_time_stats: avg=328.63ms min=272.99ms max=440.40ms count=4
+12-09 07:18:02.072  6714  6761 D EGL_emulation: app_time_stats: avg=293.15ms min=275.58ms max=320.82ms count=4
+12-09 07:18:11.772  6714  6761 D EGL_emulation: app_time_stats: avg=9700.17ms min=9700.17ms max=9700.17ms count=1
+12-09 07:18:11.796  6714  6754 D EGL_emulation: app_time_stats: avg=13330.95ms min=13330.95ms max=13330.95ms count=1
+12-09 07:18:11.888  6714  6714 I PointB  : house numbers on the screen: 11
+12-09 07:18:11.938  6714  6714 I PointB  : trees: 454 of the city, 7 woods, 32 KB
+12-09 07:18:11.938  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:18:12.950  6714  6761 D EGL_emulation: app_time_stats: avg=235.55ms min=187.64ms max=333.78ms count=5
+12-09 07:18:13.464  6714  6714 I PointB  : roofs: 1673 low buildings on the screen, 11 KB of roofs
+12-09 07:18:13.907  6714  6714 I PointB  : trees: 454 of the city, 17 woods, 352 KB
+12-09 07:18:14.166  6714  6761 D EGL_emulation: app_time_stats: avg=243.13ms min=236.09ms max=252.14ms count=5
+12-09 07:18:23.494  6714  6754 D EGL_emulation: app_time_stats: avg=11698.26ms min=11698.26ms max=11698.26ms count=1
+12-09 07:18:25.130  6714  6761 D EGL_emulation: app_time_stats: avg=2192.73ms min=227.54ms max=10021.68ms count=5
+12-09 07:18:25.152  6714  6754 D EGL_emulation: app_time_stats: avg=1657.97ms min=1657.97ms max=1657.97ms count=1
+12-09 07:18:25.251  6714  6714 I PointB  : house numbers on the screen: 247
+12-09 07:18:25.373  6714  6714 I PointB  : trees: 4248 of the city, 0 woods, 1285 KB
+12-09 07:18:25.487  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:18:25.497  6714  6723 I app.pointb: Background young concurrent copying GC freed 229707(5654KB) AllocSpace objects, 6(1448KB) LOS objects, 24% free, 15MB/20MB, paused 43us,32us total 184.463ms
+12-09 07:18:26.444  6714  6761 D EGL_emulation: app_time_stats: avg=262.77ms min=163.23ms max=362.91ms count=5
+12-09 07:18:27.055  6714  6723 I app.pointb: Background concurrent copying GC freed 290557(7308KB) AllocSpace objects, 2(2672KB) LOS objects, 49% free, 12MB/25MB, paused 2.516ms,26us total 207.324ms
+12-09 07:18:27.086  6714  6714 I PointB  : roofs: 5048 low buildings on the screen, 740 KB of roofs
+12-09 07:18:27.415  6714  6714 I PointB  : trees: 4248 of the city, 0 woods, 1285 KB
+12-09 07:18:27.808  6714  6761 D EGL_emulation: app_time_stats: avg=340.84ms min=289.66ms max=369.58ms count=4
+12-09 07:18:28.856  6714  6761 D EGL_emulation: app_time_stats: avg=349.40ms min=323.29ms max=400.82ms count=3
+12-09 07:18:35.468  6714  6714 I PointB  : theme: dark (dark)
+12-09 07:18:35.493  6714  6714 I PointB  : map ready, data 2026-12-09.16, dark
+12-09 07:18:35.892  6714  6754 D EGL_emulation: app_time_stats: avg=10739.51ms min=10739.51ms max=10739.51ms count=1
+12-09 07:18:35.981  6714  6714 I PointB  : house numbers on the screen: 219
+12-09 07:18:36.095  6714  6761 D EGL_emulation: app_time_stats: avg=3619.49ms min=313.30ms max=6925.68ms count=2
+12-09 07:18:36.304  6714  6714 I PointB  : trees: 3575 of the city, 0 woods, 1070 KB
+12-09 07:18:36.306  6714  6714 I PointB  : roofs: 5048 low buildings on the screen, 0 KB of roofs
+12-09 07:18:37.194  6714  6761 D EGL_emulation: app_time_stats: avg=366.07ms min=312.36ms max=399.83ms count=3
+12-09 07:18:37.585  6714  6714 I PointB  : roofs: 788 low buildings on the screen, 119 KB of roofs
+12-09 07:18:37.790  6714  6714 I PointB  : trees: 3575 of the city, 0 woods, 1070 KB
+12-09 07:18:38.512  6714  6761 D EGL_emulation: app_time_stats: avg=439.33ms min=382.89ms max=487.52ms count=3
+12-09 07:18:48.922  6714  6761 D EGL_emulation: app_time_stats: avg=3469.84ms min=404.50ms max=9573.05ms count=3
+12-09 07:18:48.976  6714  6714 I PointB  : house numbers on the screen: 147
+12-09 07:18:49.097  6714  6754 D EGL_emulation: app_time_stats: avg=13204.39ms min=13204.39ms max=13204.39ms count=1
+12-09 07:18:49.240  6714  6714 I PointB  : trees: 1371 of the city, 0 woods, 639 KB
+12-09 07:18:49.240  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:18:49.948  6714  6761 D EGL_emulation: app_time_stats: avg=342.04ms min=293.11ms max=437.47ms count=3
+12-09 07:18:50.554  6714  6714 I PointB  : roofs: 1773 low buildings on the screen, 292 KB of roofs
+12-09 07:18:51.045  6714  6761 D EGL_emulation: app_time_stats: avg=274.16ms min=255.74ms max=297.94ms count=4
+12-09 07:18:51.058  6714  6714 I PointB  : trees: 1371 of the city, 7 woods, 763 KB
+12-09 07:18:52.240  6714  6761 D EGL_emulation: app_time_stats: avg=298.72ms min=280.33ms max=318.60ms count=4
+12-09 07:19:02.250  6714  6714 I PointB  : theme: light (light)
+12-09 07:19:02.269  6714  8081 I valhalla: algorithm::bidirectional_a*
+12-09 07:19:02.273  6714  6714 I PointB  : map ready, data 2026-12-09.16, light
+12-09 07:19:02.637  6714  6754 D EGL_emulation: app_time_stats: avg=13539.67ms min=13539.67ms max=13539.67ms count=1
+12-09 07:19:02.648  6714  6714 I PointB  : house numbers on the screen: 147
+12-09 07:19:02.672  6714  6723 I app.pointb: Background young concurrent copying GC freed 215827(4771KB) AllocSpace objects, 61(2592KB) LOS objects, 19% free, 20MB/25MB, paused 46us,30us total 362.574ms
+12-09 07:19:02.790  6714  6714 I PointB  : route: 3.8 km, 5 min, 14 steps, mode auto, lights 6
+12-09 07:19:02.790  6714  6714 I PointB  : alternative 1: 3.5 km, 6 min, 14 steps, mode auto, lights 5
+12-09 07:19:02.791  6714  6714 I PointB  : alternative 2: 3.2 km, 6 min, 11 steps, mode auto, lights 2
+12-09 07:19:02.797  6714  6714 I PointB  : route signs: 2 stop signs, 0 cameras
+12-09 07:19:03.187  6714  7907 I OpenGLRenderer: Davey! duration=763ms; Flags=0, FrameTimelineVsyncId=52484, IntendedVsync=930443522767, Vsync=930743522755, InputEventId=0, HandleInputStart=930751638772, AnimationStart=930751641818, PerformTraversalsStart=930751647247, DrawStart=930753562789, FrameDeadline=930810189419, FrameInterval=930751507627, FrameStartTime=16666666, SyncQueued=930754106052, SyncStart=930778308918, IssueDrawCommandsStart=930778431155, SwapBuffers=931074464718, FrameCompleted=931230762718, DequeueBufferDuration=4058, QueueBufferDuration=403752, GpuCompleted=931230762718, SwapBuffersCompleted=931189029918, DisplayPresentTime=0, CommandSubmissionCompleted=931074464718, 
+12-09 07:19:03.339  6714  6714 I PointB  : trees: 1371 of the city, 7 woods, 763 KB
+12-09 07:19:03.520  6714  6714 I PointB  : roofs: 1773 low buildings on the screen, 292 KB of roofs
+12-09 07:19:03.666  6714  6761 D EGL_emulation: app_time_stats: avg=5713.12ms min=294.36ms max=11131.88ms count=2
+12-09 07:19:03.837  6714  6754 D EGL_emulation: app_time_stats: avg=269.48ms min=46.17ms max=458.63ms count=4
+12-09 07:19:04.883  6714  6761 D EGL_emulation: app_time_stats: avg=299.18ms min=149.11ms max=391.35ms count=4
+12-09 07:19:06.039  6714  6761 D EGL_emulation: app_time_stats: avg=385.20ms min=338.66ms max=431.12ms count=3
+12-09 07:19:18.650  6714  6714 I PointB  : drive: 0 enforcement cameras on the route
+12-09 07:19:18.668  6714  6714 I PointB  : trip started: 3.8 km, 6 lights
+12-09 07:19:18.669  6714  7486 I PointB  : limits: 2.4 of 3.8 km of the route have a mapped speed limit, 5 stretches
+12-09 07:19:18.687  6714  6754 D EGL_emulation: app_time_stats: avg=14849.59ms min=14849.59ms max=14849.59ms count=1
+12-09 07:19:18.790  6714  6723 I app.pointb: Background concurrent copying GC freed 339042(9274KB) AllocSpace objects, 32(5644KB) LOS objects, 49% free, 10MB/20MB, paused 22us,17us total 110.678ms
+12-09 07:19:19.092  6714  6761 D EGL_emulation: app_time_stats: avg=6526.28ms min=323.10ms max=12729.46ms count=2
+12-09 07:19:20.226  6714  6761 D EGL_emulation: app_time_stats: avg=567.06ms min=422.04ms max=712.08ms count=2
+12-09 07:19:20.235  6714  6714 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:20.255  6714  6714 I PointB  : house numbers on the screen: 253
+12-09 07:19:20.266  6714  6754 D EGL_emulation: app_time_stats: avg=789.72ms min=784.06ms max=795.38ms count=2
+12-09 07:19:20.447  6714  6714 I PointB  : trees: 4386 of the city, 11 woods, 1503 KB
+12-09 07:19:20.448  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:19:20.496  6714  7907 I OpenGLRenderer: Davey! duration=825ms; Flags=0, FrameTimelineVsyncId=52750, IntendedVsync=947593522081, Vsync=948326855385, InputEventId=0, HandleInputStart=948339080606, AnimationStart=948339084714, PerformTraversalsStart=948341000957, DrawStart=948341413987, FrameDeadline=947643522079, FrameInterval=948338579272, FrameStartTime=16666666, SyncQueued=948341977077, SyncStart=948342002885, IssueDrawCommandsStart=948342061194, SwapBuffers=948368556825, FrameCompleted=948418574319, DequeueBufferDuration=4759, QueueBufferDuration=260686, GpuCompleted=948418574319, SwapBuffersCompleted=948369920437, DisplayPresentTime=0, CommandSubmissionCompleted=948368556825, 
+12-09 07:19:20.858  6714  6714 I PointB  : house numbers on the screen: 264
+12-09 07:19:20.858  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:19:21.412  6714  6761 D EGL_emulation: app_time_stats: avg=591.42ms min=585.52ms max=597.32ms count=2
+12-09 07:19:21.473  6714  6754 D EGL_emulation: app_time_stats: avg=255.31ms min=55.59ms max=364.95ms count=4
+12-09 07:19:21.872  6714  6723 I app.pointb: Background young concurrent copying GC freed 271045(7052KB) AllocSpace objects, 8(3308KB) LOS objects, 31% free, 14MB/20MB, paused 126us,276us total 213.030ms
+12-09 07:19:21.895  6714  6714 I PointB  : house numbers on the screen: 292
+12-09 07:19:22.340  6714  6714 I PointB  : trees: 4618 of the city, 0 woods, 1598 KB
+12-09 07:19:22.341  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:19:22.501  6714  6754 D EGL_emulation: app_time_stats: avg=325.78ms min=193.28ms max=489.82ms count=3
+12-09 07:19:22.805  6714  6714 I PointB  : house numbers on the screen: 252
+12-09 07:19:23.008  6714  6714 W app.pointb: Weak pointer dereference blocked for 145 milliseconds.
+12-09 07:19:23.008  6714  6754 W app.pointb: Weak pointer dereference blocked for 90 milliseconds.
+12-09 07:19:23.032  6714  6723 I app.pointb: Background concurrent copying GC freed 326208(7961KB) AllocSpace objects, 6(3464KB) LOS objects, 49% free, 22MB/44MB, paused 1.345ms,21us total 514.113ms
+12-09 07:19:23.223  6714  6714 I PointB  : trees: 4820 of the city, 0 woods, 1435 KB
+12-09 07:19:23.357  6714  6761 D EGL_emulation: app_time_stats: avg=972.14ms min=842.97ms max=1101.31ms count=2
+12-09 07:19:23.642  6714  6714 I PointB  : house numbers on the screen: 198
+12-09 07:19:23.683  6714  6754 D EGL_emulation: app_time_stats: avg=379.45ms min=67.15ms max=764.48ms count=3
+12-09 07:19:24.141  6714  6714 I PointB  : trees: 4706 of the city, 0 woods, 1498 KB
+12-09 07:19:24.625  6714  6761 D EGL_emulation: app_time_stats: avg=633.89ms min=566.78ms max=701.00ms count=2
+12-09 07:19:24.703  6714  6723 W app.pointb: Suspending all threads took: 7.455ms
+12-09 07:19:24.737  6714  6723 I app.pointb: Background young concurrent copying GC freed 673362(16MB) AllocSpace objects, 9(7656KB) LOS objects, 39% free, 26MB/44MB, paused 12.293ms,7.592ms total 395.385ms
+12-09 07:19:24.792  6714  6714 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:24.799  6714  6754 D EGL_emulation: app_time_stats: avg=370.89ms min=41.32ms max=547.21ms count=3
+12-09 07:19:24.808  6714  6714 I PointB  : house numbers on the screen: 164
+12-09 07:19:25.255  6714  6714 I PointB  : house numbers on the screen: 151
+12-09 07:19:25.703  6714  6714 I PointB  : trees: 4501 of the city, 0 woods, 1463 KB
+12-09 07:19:25.824  6714  6761 D EGL_emulation: app_time_stats: avg=1199.37ms min=1199.37ms max=1199.37ms count=1
+12-09 07:19:26.009  6714  6754 D EGL_emulation: app_time_stats: avg=175.76ms min=5.88ms max=360.52ms count=5
+12-09 07:19:26.498  6714  6714 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:26.911  6714  6714 I PointB  : house numbers on the screen: 326
+12-09 07:19:27.073  6714  6723 I app.pointb: Background concurrent copying GC freed 1074265(23MB) AllocSpace objects, 17(10MB) LOS objects, 49% free, 14MB/28MB, paused 46us,27us total 248.700ms
+12-09 07:19:27.128  6714  6761 D EGL_emulation: app_time_stats: avg=651.59ms min=488.95ms max=814.22ms count=2
+12-09 07:19:27.299  6714  6754 D EGL_emulation: app_time_stats: avg=430.01ms min=324.33ms max=586.29ms count=3
+12-09 07:19:27.765  6714  6714 I PointB  : house numbers on the screen: 301
+12-09 07:19:27.999  6714  6723 I app.pointb: Background young concurrent copying GC freed 434536(9878KB) AllocSpace objects, 5(2308KB) LOS objects, 41% free, 16MB/28MB, paused 312us,32us total 270.418ms
+12-09 07:19:28.281  6714  6761 D EGL_emulation: app_time_stats: avg=576.67ms min=472.17ms max=681.16ms count=2
+12-09 07:19:28.833  6714  6714 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:28.860  6714  6754 D EGL_emulation: app_time_stats: avg=508.82ms min=168.89ms max=894.58ms count=3
+12-09 07:19:28.892  6714  6714 I PointB  : house numbers on the screen: 234
+12-09 07:19:29.044  6714  6730 I OpenGLRenderer: Davey! duration=745ms; Flags=0, FrameTimelineVsyncId=54711, IntendedVsync=956360188397, Vsync=956926855041, InputEventId=0, HandleInputStart=956938434552, AnimationStart=956938438189, PerformTraversalsStart=956939468290, DrawStart=956939776654, FrameDeadline=956376855063, FrameInterval=956936588400, FrameStartTime=16666666, SyncQueued=956940318565, SyncStart=956947475737, IssueDrawCommandsStart=956947581695, SwapBuffers=956962706958, FrameCompleted=957113287041, DequeueBufferDuration=4239, QueueBufferDuration=195505, GpuCompleted=957113287041, SwapBuffersCompleted=956963712152, DisplayPresentTime=0, CommandSubmissionCompleted=956962706958, 
+12-09 07:19:29.303  6714  6723 I app.pointb: Background concurrent copying GC freed 411307(10MB) AllocSpace objects, 10(7136KB) LOS objects, 49% free, 10MB/21MB, paused 16us,17us total 478.492ms
+12-09 07:19:29.570  6714  6761 D EGL_emulation: app_time_stats: avg=644.68ms min=382.76ms max=906.60ms count=2
+12-09 07:19:29.770  6714  6714 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:29.787  6714  6714 I PointB  : house numbers on the screen: 178
+12-09 07:19:29.839  6714  6723 I app.pointb: Background young concurrent copying GC freed 271590(6449KB) AllocSpace objects, 3(1800KB) LOS objects, 17% free, 17MB/21MB, paused 69us,25us total 165.346ms
+12-09 07:19:29.957  6714  6754 D EGL_emulation: app_time_stats: avg=365.34ms min=170.30ms max=474.70ms count=3
+12-09 07:19:30.307  6714  6723 I app.pointb: Background concurrent copying GC freed 306461(7286KB) AllocSpace objects, 4(3124KB) LOS objects, 49% free, 14MB/28MB, paused 5.510ms,15us total 362.807ms
+12-09 07:19:30.553  6714  6714 I PointB  : house numbers on the screen: 226
+12-09 07:19:30.861  6714  6723 I app.pointb: Background young concurrent copying GC freed 524862(10MB) AllocSpace objects, 3(812KB) LOS objects, 30% free, 19MB/28MB, paused 2.767ms,1.234ms total 367.872ms
+12-09 07:19:31.061  6714  6761 D EGL_emulation: app_time_stats: avg=745.04ms min=715.30ms max=774.77ms count=2
+12-09 07:19:31.232  6714  6714 I PointB  : house numbers on the screen: 158
+12-09 07:19:31.348  6714  6754 D EGL_emulation: app_time_stats: avg=444.98ms min=156.04ms max=633.05ms count=3
+12-09 07:19:31.785  6714  6714 W app.pointb: Weak pointer dereference blocked for 163 milliseconds.
+12-09 07:19:31.976  6714  6723 I app.pointb: Background concurrent copying GC freed 601255(13MB) AllocSpace objects, 6(5860KB) LOS objects, 49% free, 20MB/40MB, paused 1.887ms,50us total 811.264ms
+12-09 07:19:32.194  6714  6761 D EGL_emulation: app_time_stats: avg=1132.65ms min=1132.65ms max=1132.65ms count=1
+12-09 07:19:32.735  6714  6714 I Choreographer: Skipped 49 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:32.744  6714  6714 I PointB  : house numbers on the screen: 120
+12-09 07:19:33.017  6714  6754 D EGL_emulation: app_time_stats: avg=519.60ms min=164.19ms max=1168.99ms count=3
+12-09 07:19:33.206  6714  6723 W app.pointb: Suspending all threads took: 7.024ms
+12-09 07:19:33.214  6714  6723 I app.pointb: Background young concurrent copying GC freed 676990(15MB) AllocSpace objects, 7(6120KB) LOS objects, 51% free, 19MB/40MB, paused 28us,7.298ms total 461.220ms
+12-09 07:19:33.239  6714  6728 I OpenGLRenderer: Davey! duration=1143ms; Flags=0, FrameTimelineVsyncId=55439, IntendedVsync=960010188251, Vsync=960826854885, InputEventId=0, HandleInputStart=960839036717, AnimationStart=960839039963, PerformTraversalsStart=960844896730, DrawStart=960845286598, FrameDeadline=960126854913, FrameInterval=960838625461, FrameStartTime=16666666, SyncQueued=960845731737, SyncStart=960846439359, IssueDrawCommandsStart=960846503880, SwapBuffers=961116871705, FrameCompleted=961153977078, DequeueBufferDuration=4168, QueueBufferDuration=259073, GpuCompleted=961153977078, SwapBuffersCompleted=961121253064, DisplayPresentTime=0, CommandSubmissionCompleted=961116871705, 
+12-09 07:19:33.510  6714  6761 D EGL_emulation: app_time_stats: avg=656.95ms min=455.77ms max=858.12ms count=2
+12-09 07:19:33.963  6714  6714 I Choreographer: Skipped 56 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:33.967  6714  6714 I PointB  : house numbers on the screen: 98
+12-09 07:19:33.982  6714  6714 I PointB  : trees: 4238 of the city, 2 woods, 1907 KB
+12-09 07:19:34.123  6714  6754 D EGL_emulation: app_time_stats: avg=538.02ms min=172.48ms max=903.56ms count=2
+12-09 07:19:34.176  6714  6730 I OpenGLRenderer: Davey! duration=1138ms; Flags=0, FrameTimelineVsyncId=55510, IntendedVsync=961126854873, Vsync=962060188169, InputEventId=0, HandleInputStart=962066374483, AnimationStart=962066378110, PerformTraversalsStart=962067816932, DrawStart=962068092807, FrameDeadline=961493521525, FrameInterval=962065743797, FrameStartTime=16666666, SyncQueued=962068538047, SyncStart=962068586295, IssueDrawCommandsStart=962068646677, SwapBuffers=962225696039, FrameCompleted=962265060434, DequeueBufferDuration=4268, QueueBufferDuration=292446, GpuCompleted=962265060434, SwapBuffersCompleted=962227054011, DisplayPresentTime=0, CommandSubmissionCompleted=962225696039, 
+12-09 07:19:34.423  6714  6723 I app.pointb: Background concurrent copying GC freed 643617(17MB) AllocSpace objects, 10(11MB) LOS objects, 50% free, 16MB/32MB, paused 31us,28us total 459.947ms
+12-09 07:19:34.615  6714  6761 D EGL_emulation: app_time_stats: avg=368.32ms min=290.09ms max=443.94ms count=3
+12-09 07:19:34.682  6714  6714 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:34.798  6714  6714 I PointB  : house numbers on the screen: 62
+12-09 07:19:34.856  6714  6714 I PointB  : trees: 4148 of the city, 3 woods, 1810 KB
+12-09 07:19:35.079  6714  6730 I OpenGLRenderer: Davey! duration=1060ms; Flags=0, FrameTimelineVsyncId=55562, IntendedVsync=962076854835, Vsync=962776854807, InputEventId=0, HandleInputStart=962785044375, AnimationStart=962785048663, PerformTraversalsStart=962788788115, DrawStart=962792451757, FrameDeadline=962293521493, FrameInterval=962784742142, FrameStartTime=16666666, SyncQueued=962843947570, SyncStart=962844010137, IssueDrawCommandsStart=962844085277, SwapBuffers=962976665681, FrameCompleted=963137153687, DequeueBufferDuration=2494, QueueBufferDuration=128900, GpuCompleted=963137153687, SwapBuffersCompleted=962989151030, DisplayPresentTime=0, CommandSubmissionCompleted=962976665681, 
+12-09 07:19:35.641  6714  6761 D EGL_emulation: app_time_stats: avg=512.67ms min=313.36ms max=711.98ms count=2
+12-09 07:19:35.723  6714  6714 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:35.953  6714  6714 I PointB  : house numbers on the screen: 492
+12-09 07:19:35.958  6714  6754 D EGL_emulation: app_time_stats: avg=596.36ms min=148.14ms max=878.92ms count=3
+12-09 07:19:36.057  6714  6730 I OpenGLRenderer: Davey! duration=952ms; Flags=0, FrameTimelineVsyncId=55642, IntendedVsync=963143521459, Vsync=963810188099, InputEventId=0, HandleInputStart=963826676237, AnimationStart=963826679914, PerformTraversalsStart=963828200239, DrawStart=963828501250, FrameDeadline=963326854785, FrameInterval=963826179992, FrameStartTime=16666666, SyncQueued=963828951810, SyncStart=963834342641, IssueDrawCommandsStart=963834396933, SwapBuffers=964060170645, FrameCompleted=964101674809, DequeueBufferDuration=4288, QueueBufferDuration=274522, GpuCompleted=964101674809, SwapBuffersCompleted=964061709297, DisplayPresentTime=0, CommandSubmissionCompleted=964060170645, 
+12-09 07:19:36.665  6714  6761 D EGL_emulation: app_time_stats: avg=510.43ms min=349.84ms max=671.02ms count=2
+12-09 07:19:36.838  6714  6714 I Choreographer: Skipped 65 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:36.975  6714  6754 D EGL_emulation: app_time_stats: avg=1016.12ms min=1016.12ms max=1016.12ms count=1
+12-09 07:19:37.024  6714  6714 I PointB  : trip ended
+12-09 07:19:37.033  6714  6714 I PointB  : house numbers on the screen: 713
+12-09 07:19:37.126  6714  6723 I app.pointb: Background young concurrent copying GC freed 568452(12MB) AllocSpace objects, 5(340KB) LOS objects, 38% free, 19MB/32MB, paused 19us,31us total 287.405ms
+12-09 07:19:37.142  6714  6730 I OpenGLRenderer: Davey! duration=1400ms; Flags=0, FrameTimelineVsyncId=55678, IntendedVsync=963843521431, Vsync=964926854721, InputEventId=0, HandleInputStart=964950455602, AnimationStart=964950460531, PerformTraversalsStart=964980504859, DrawStart=964984310795, FrameDeadline=964126854753, FrameInterval=964941548686, FrameStartTime=16666666, SyncQueued=964986548107, SyncStart=964986577491, IssueDrawCommandsStart=964986656549, SwapBuffers=965076285749, FrameCompleted=965243642807, DequeueBufferDuration=3847, QueueBufferDuration=959709, GpuCompleted=965243642807, SwapBuffersCompleted=965078066770, DisplayPresentTime=0, CommandSubmissionCompleted=965076285749, 
+12-09 07:19:37.457  6714  6714 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-09 07:19:37.590  6714  6714 I PointB  : house numbers on the screen: 806
+12-09 07:19:37.973  6714  6728 I OpenGLRenderer: Davey! duration=835ms; Flags=0, FrameTimelineVsyncId=55719, IntendedVsync=964993521385, Vsync=965543521363, InputEventId=0, HandleInputStart=965560891651, AnimationStart=965560895880, PerformTraversalsStart=965560899316, DrawStart=965567375420, FrameDeadline=965276854707, FrameInterval=965559995824, FrameStartTime=16666666, SyncQueued=965606589044, SyncStart=965606622757, IssueDrawCommandsStart=965606835293, SwapBuffers=965779082842, FrameCompleted=965828957550, DequeueBufferDuration=2835, QueueBufferDuration=319926, GpuCompleted=965828957550, SwapBuffersCompleted=965780704926, DisplayPresentTime=0, CommandSubmissionCompleted=965779082842, 
+12-09 07:19:37.976  6714  6754 D EGL_emulation: app_time_stats: avg=500.67ms min=298.73ms max=702.61ms count=2
+12-09 07:19:38.190  6714  6761 D EGL_emulation: app_time_stats: avg=762.14ms min=684.11ms max=840.16ms count=2
+12-09 07:19:38.231  6714  6723 I app.pointb: Background concurrent copying GC freed 500030(12MB) AllocSpace objects, 15(7028KB) LOS objects, 49% free, 17MB/34MB, paused 44us,26us total 599.990ms
+12-09 07:19:38.642  6714  6714 I PointB  : trees: 4096 of the city, 0 woods, 1507 KB
+12-09 07:19:38.790  6714  6714 I PointB  : roofs: 3973 low buildings on the screen, 715 KB of roofs
+12-09 07:19:39.258  6714  6723 I app.pointb: Background young concurrent copying GC freed 362396(8715KB) AllocSpace objects, 7(7764KB) LOS objects, 41% free, 19MB/34MB, paused 53us,15us total 328.929ms
+12-09 07:19:39.269  6714  6761 D EGL_emulation: app_time_stats: avg=359.88ms min=322.85ms max=397.62ms count=3
+12-09 07:19:39.569  6714  6714 I PointB  : trees: 4096 of the city, 0 woods, 1507 KB
+12-09 07:19:39.864  6714  6714 I PointB  : roofs: 3971 low buildings on the screen, 717 KB of roofs
+12-09 07:19:39.960  6714  6754 D EGL_emulation: app_time_stats: avg=1983.45ms min=1983.45ms max=1983.45ms count=1
+12-09 07:19:40.387  6714  6761 D EGL_emulation: app_time_stats: avg=558.98ms min=382.99ms max=734.96ms count=2
+12-09 07:19:41.457  6714  6761 D EGL_emulation: app_time_stats: avg=356.35ms min=346.35ms max=371.81ms count=3
+12-09 07:19:41.794  6714  6754 D EGL_emulation: app_time_stats: avg=1832.04ms min=1832.04ms max=1832.04ms count=1
+12-09 07:19:41.829  6714  6714 I PointB  : trees: 3496 of the city, 0 woods, 388 KB
+12-09 07:19:42.841  6714  6761 D EGL_emulation: app_time_stats: avg=461.44ms min=400.42ms max=501.15ms count=3
+12-09 07:19:43.614  6714  6714 I PointB  : trees: 3496 of the city, 0 woods, 388 KB
+12-09 07:19:44.093  6714  6761 D EGL_emulation: app_time_stats: avg=250.37ms min=226.13ms max=271.29ms count=5
+12-09 07:19:51.265  6714  6761 D EGL_emulation: app_time_stats: avg=1792.87ms min=214.72ms max=6474.67ms count=4
+12-09 07:19:52.475  6714  6761 D EGL_emulation: app_time_stats: avg=302.37ms min=271.74ms max=329.86ms count=4
+12-09 07:19:58.670  6714  6761 D EGL_emulation: app_time_stats: avg=6195.23ms min=6195.23ms max=6195.23ms count=1
+12-09 07:20:01.660  6714  6754 D EGL_emulation: app_time_stats: avg=6610.19ms min=174.80ms max=19089.08ms count=3
+12-09 07:20:01.701  6714  6714 I PointB  : house numbers on the screen: 12
+12-09 07:20:01.707  6714  6714 I PointB  : trees: 3051 of the city, 0 woods, 339 KB
+12-09 07:20:01.840  6714  6761 D EGL_emulation: app_time_stats: avg=1055.60ms min=236.91ms max=2590.21ms count=3
+12-09 07:20:02.974  6714  6761 D EGL_emulation: app_time_stats: avg=226.91ms min=201.11ms max=280.71ms count=5
+12-09 07:20:03.465  6714  6714 I PointB  : trees: 3051 of the city, 0 woods, 339 KB
+12-09 07:20:03.698  6714  6723 I app.pointb: Background concurrent copying GC freed 435622(11MB) AllocSpace objects, 25(12MB) LOS objects, 49% free, 10MB/20MB, paused 28us,22us total 236.190ms
+12-09 07:20:04.128  6714  6761 D EGL_emulation: app_time_stats: avg=288.45ms min=202.03ms max=530.68ms count=4
+12-09 07:20:10.679  6714  6714 I ImeTracker: app.pointb:c4e6af36: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:20:10.709  6714  6714 I PointB  : building outline: 1 piece(s), 191.0 m
+12-09 07:20:10.738  6714  6754 D EGL_emulation: app_time_stats: avg=9077.57ms min=9077.57ms max=9077.57ms count=1
+12-09 07:20:10.768  6714  6714 I PointB  : building of 'Calgary Tower': 6 organisations
+12-09 07:20:10.772  6714  6714 I PointB  : entrance shown: 1 doors, bearing 142.8
+12-09 07:20:11.593  6714  6761 D EGL_emulation: app_time_stats: avg=7464.30ms min=7464.30ms max=7464.30ms count=1
+12-09 07:20:12.710  6714  6761 D EGL_emulation: app_time_stats: avg=223.37ms min=186.68ms max=243.47ms count=5
+12-09 07:20:13.858  6714  6761 D EGL_emulation: app_time_stats: avg=229.62ms min=217.45ms max=251.32ms count=5
+12-09 07:20:15.051  6714  6761 D EGL_emulation: app_time_stats: avg=238.55ms min=230.77ms max=249.06ms count=5
+12-09 07:20:16.242  6714  6761 D EGL_emulation: app_time_stats: avg=238.16ms min=219.93ms max=246.62ms count=5
+12-09 07:20:17.279  6714  6761 D EGL_emulation: app_time_stats: avg=259.17ms min=233.39ms max=299.95ms count=4
+12-09 07:20:17.666  6714  6754 D EGL_emulation: app_time_stats: avg=1682.47ms min=122.95ms max=6283.47ms count=4
+12-09 07:20:18.463  6714  6761 D EGL_emulation: app_time_stats: avg=295.90ms min=240.93ms max=410.70ms count=4
+12-09 07:20:19.718  6714  6761 D EGL_emulation: app_time_stats: avg=418.20ms min=188.73ms max=862.32ms count=3
+12-09 07:20:19.964  6714  6714 I PointB  : house numbers on the screen: 102
+12-09 07:20:20.025  6714  6754 D EGL_emulation: app_time_stats: avg=2356.31ms min=2356.31ms max=2356.31ms count=1
+12-09 07:20:20.167  6714  6714 I PointB  : trees: 3051 of the city, 0 woods, 1142 KB
+12-09 07:20:20.168  6714  6714 I PointB  : roofs: 0 low buildings on the screen, 0 KB of roofs
+12-09 07:20:20.858  6714  6761 D EGL_emulation: app_time_stats: avg=284.79ms min=242.58ms max=397.92ms count=4
+12-09 07:20:21.413  6714  6714 I PointB  : roofs: 785 low buildings on the screen, 91 KB of roofs
+12-09 07:20:21.963  6714  6761 D EGL_emulation: app_time_stats: avg=276.17ms min=247.16ms max=307.50ms count=4
+12-09 07:20:21.979  6714  6714 I PointB  : trees: 3051 of the city, 0 woods, 1142 KB
+12-09 07:20:23.116  6714  6761 D EGL_emulation: app_time_stats: avg=288.19ms min=259.51ms max=327.41ms count=4
+12-09 07:20:29.706  6714  6714 I ImeTracker: app.pointb:2357230a: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-09 07:20:29.726  6714  6714 I PointB  : building outline: 1 piece(s), 191.0 m
+12-09 07:20:29.755  6714  6754 D EGL_emulation: app_time_stats: avg=9729.20ms min=9729.20ms max=9729.20ms count=1
+12-09 07:20:29.784  6714  6714 I PointB  : building of 'Calgary Tower': 6 organisations
+12-09 07:20:29.785  6714  6714 I PointB  : entrance shown: 1 doors, bearing 142.8
+12-09 07:20:30.568  6714  6761 D EGL_emulation: app_time_stats: avg=3726.19ms min=256.61ms max=7195.76ms count=2
+12-09 07:20:31.617  6714  6761 D EGL_emulation: app_time_stats: avg=349.53ms min=301.51ms max=383.57ms count=3
+12-09 07:20:32.708  6714  6761 D EGL_emulation: app_time_stats: avg=363.58ms min=326.79ms max=383.18ms count=3
+12-09 07:20:33.892  6714  6761 D EGL_emulation: app_time_stats: avg=295.95ms min=293.17ms max=300.38ms count=4
+12-09 07:20:35.052  6714  6761 D EGL_emulation: app_time_stats: avg=289.94ms min=282.36ms max=300.31ms count=4
+12-09 07:20:36.287  6714  6761 D EGL_emulation: app_time_stats: avg=308.78ms min=283.51ms max=361.18ms count=4
+12-09 07:20:36.928  6714  6754 D EGL_emulation: app_time_stats: avg=1705.55ms min=45.12ms max=6540.73ms count=4
+12-09 07:20:37.521  6714  6761 D EGL_emulation: app_time_stats: avg=411.19ms min=282.18ms max=594.64ms count=3
+12-09 07:20:38.655  6714  6761 D EGL_emulation: app_time_stats: avg=283.37ms min=270.95ms max=290.13ms count=4
+12-09 07:20:38.882  6714  6754 D EGL_emulation: app_time_stats: avg=1953.74ms min=1953.74ms max=1953.74ms count=1
+12-09 07:20:39.047  6714  6723 W app.pointb: Suspending all threads took: 7.638ms
+12-09 07:20:39.050  6714  6723 I app.pointb: Background young concurrent copying GC freed 303006(6837KB) AllocSpace objects, 2(2460KB) LOS objects, 32% free, 13MB/20MB, paused 748us,8.045ms total 171.496ms
+12-09 07:20:39.066  6714  6714 I PointB  : house numbers on the screen: 135
+12-09 07:20:39.347  6714  6714 I PointB  : trees: 4248 of the city, 0 woods, 1285 KB
+12-09 07:20:39.355  6714  6714 I PointB  : roofs: 785 low buildings on the screen, 0 KB of roofs
+12-09 07:20:39.823  6714  6761 D EGL_emulation: app_time_stats: avg=291.90ms min=241.46ms max=413.65ms count=4
+12-09 07:20:40.760  6714  6723 I app.pointb: Background concurrent copying GC freed 367499(8522KB) AllocSpace objects, 4(2708KB) LOS objects, 49% free, 11MB/23MB, paused 55us,17us total 250.274ms
+12-09 07:20:40.779  6714  6714 I PointB  : roofs: 3670 low buildings on the screen, 740 KB of roofs
+12-09 07:20:41.049  6714  6761 D EGL_emulation: app_time_stats: avg=283.20ms min=119.15ms max=414.88ms count=4
+12-09 07:20:41.152  6714  6714 I PointB  : trees: 4248 of the city, 0 woods, 1285 KB
+12-09 07:20:42.170  6714  6761 D EGL_emulation: app_time_stats: avg=280.35ms min=259.16ms max=320.23ms count=4
+12-09 07:20:52.243  6714  6714 I PointB  : house numbers on the screen: 14
+12-09 07:20:52.248  6714  6754 D EGL_emulation: app_time_stats: avg=13365.51ms min=13365.51ms max=13365.51ms count=1
+12-09 07:20:52.279  6714  6714 I PointB  : trees: 4248 of the city, 0 woods, 471 KB
+12-09 07:20:52.510  6714  6761 D EGL_emulation: app_time_stats: avg=3446.39ms min=271.34ms max=9790.55ms count=3
+12-09 07:20:54.047  6714  6714 I PointB  : trees: 4248 of the city, 0 woods, 471 KB
+12-09 07:20:54.072  6714  6761 D EGL_emulation: app_time_stats: avg=251.90ms min=56.95ms max=679.40ms count=6
+12-09 07:20:54.233  6714  6723 I app.pointb: Background young concurrent copying GC freed 206206(5320KB) AllocSpace objects, 7(5724KB) LOS objects, 43% free, 13MB/23MB, paused 31us,19us total 189.142ms
+12-09 07:21:01.556  6714  6714 I PointB  : satellite: true
+12-09 07:21:01.574  6714  6714 I PointB  : map ready, data 2026-12-09.16, light
+12-09 07:21:01.724  6714  6754 D EGL_emulation: app_time_stats: avg=9476.33ms min=9476.33ms max=9476.33ms count=1
+12-09 07:21:01.873  6714  6714 I PointB  : house numbers on the screen: 91
+12-09 07:21:02.079  6714  6761 D EGL_emulation: app_time_stats: avg=1988.36ms min=65.87ms max=7422.96ms count=4
+12-09 07:21:02.329  6714  8219 D TrafficStats: tagSocket(139) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.339  6714  8218 D TrafficStats: tagSocket(146) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.340  6714  8207 D TrafficStats: tagSocket(163) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.340  6714  8206 D TrafficStats: tagSocket(186) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.340  6714  8208 D TrafficStats: tagSocket(188) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.340  6714  8212 D TrafficStats: tagSocket(190) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.341  6714  8205 D TrafficStats: tagSocket(191) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.341  6714  8209 D TrafficStats: tagSocket(192) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.341  6714  8220 D TrafficStats: tagSocket(193) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.342  6714  8210 D TrafficStats: tagSocket(194) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.342  6714  8211 D TrafficStats: tagSocket(196) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.342  6714  8214 D TrafficStats: tagSocket(197) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.342  6714  8253 D TrafficStats: tagSocket(198) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.343  6714  8257 D TrafficStats: tagSocket(199) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.343  6714  8259 D TrafficStats: tagSocket(200) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.496  6714  8244 D TrafficStats: tagSocket(231) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.499  6714  8247 D TrafficStats: tagSocket(232) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.502  6714  8248 D TrafficStats: tagSocket(234) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.512  6714  8250 D TrafficStats: tagSocket(240) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:02.801  6714  8260 D TrafficStats: tagSocket(201) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:03.242  6714  6761 D EGL_emulation: app_time_stats: avg=232.55ms min=194.62ms max=283.49ms count=5
+12-09 07:21:03.394  6714  8257 W app.pointb: Long monitor contention with owner OkHttp https://tiles.arcgis.com/... (8259) at java.lang.Object sun.security.provider.X509Factory.getFromCache(sun.security.util.Cache, byte[])(X509Factory.java:219) waiters=13 in sun.security.x509.X509CertImpl sun.security.provider.X509Factory.intern(java.security.cert.X509Certificate) for 294ms
+12-09 07:21:03.423  6714  8219 W app.pointb: Long monitor contention with owner OkHttp https://tiles.arcgis.com/... (8259) at java.lang.Object sun.security.provider.X509Factory.getFromCache(sun.security.util.Cache, byte[])(X509Factory.java:219) waiters=15 in sun.security.x509.X509CertImpl sun.security.provider.X509Factory.intern(java.security.cert.X509Certificate) for 321ms
+12-09 07:21:03.743  6714  8248 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:03.761  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87708/48011). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:03.784  6714  8259 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:03.787  6714  8248 D TrafficStats: tagSocket(123) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:03.804  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87703/48013). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:03.881  6714  8219 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:03.882  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87707/48013). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:03.956  6714  8244 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.060  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87704/48013). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.081  6714  8211 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.094  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87705/48013). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.110  6714  8214 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.110  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87707/48011). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.120  6714  8210 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.123  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87705/48011). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.127  6714  8250 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.128  6714  8220 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.128  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87708/48013). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.128  6714  8207 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.129  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87704/48011). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.129  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87705/48012). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.288  6714  8206 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.315  6714  6761 D EGL_emulation: app_time_stats: avg=199.97ms min=26.27ms max=318.87ms count=5
+12-09 07:21:04.335  6714  8212 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.344  6714  8209 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.353  6714  8205 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.353  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87706/48012). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.355  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87707/48012). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.358  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/14/5481/3000). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.371  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87706/48013). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.387  6714  8208 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.389  6714  8253 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.391  6714  8257 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.392  6714  8218 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.393  6714  8247 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.399  6714  8260 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.495  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87706/48011). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.496  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87703/48012). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.530  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87703/48011). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.552  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87708/48012). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.552  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/18/87704/48012). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.556  6714  6753 W app.pointb: Weak pointer dereference blocked for 26 milliseconds.
+12-09 07:21:04.560  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/10/342/187.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:04.576  6714  6723 I app.pointb: Background concurrent copying GC freed 154219(7148KB) AllocSpace objects, 83(4160KB) LOS objects, 49% free, 12MB/25MB, paused 39us,31us total 272.771ms
+12-09 07:21:04.605  6714  8248 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:04.606  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/14/5481/3000.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:05.318  6714  6761 D EGL_emulation: app_time_stats: avg=250.47ms min=152.21ms max=381.44ms count=4
+12-09 07:21:20.794  6714  6754 D EGL_emulation: app_time_stats: avg=9534.65ms min=37.58ms max=19031.72ms count=2
+12-09 07:21:20.953  6714  6761 D EGL_emulation: app_time_stats: avg=7817.68ms min=287.50ms max=15347.85ms count=2
+12-09 07:21:21.388  6714  8218 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.493  6714  8212 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.523  6714  8257 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.524  6714  8205 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.525  6714  8247 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.526  6714  8209 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.526  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/13/2742/1499). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.527  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/13/2739/1500). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.527  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/13/2740/1500). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.528  6714  8260 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.528  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/13/2741/1500). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.528  6714  8214 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.528  6714  8253 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.529  6714  8208 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.529  6714  8248 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.533  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/13/2742/1500). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.533  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/13/2741/1499). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.537  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/13/2740/1499). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.538  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/13/2739/1499). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.608  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.arcgis.com/tiles/AVP60cs0Q9PEA8rH/arcgis/rest/services/CurrentOrthophoto_WMASP/MapServer/tile/9/171/93). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.617  6714  8206 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.626  6714  8210 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.628  6714  8220 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.631  6714  8244 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.865  6714  8211 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.867  6714  8207 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.867  6714  8250 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+12-09 07:21:21.872  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/9/171/93.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.873  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/13/2739/1499.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.874  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/13/2741/1499.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.875  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/13/2742/1499.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.875  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/13/2741/1500.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.875  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/13/2739/1500.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.876  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/13/2742/1500.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.902  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/13/2740/1500.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:21.903  6714  6748 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/13/2740/1499.jpg). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+12-09 07:21:22.240  6714  6761 D EGL_emulation: app_time_stats: avg=297.35ms min=150.71ms max=384.33ms count=4
+12-09 07:21:36.139  6714  6714 I PointB  : satellite: false
+12-09 07:21:36.158  6714  6714 I PointB  : map ready, data 2026-12-09.16, light
+12-09 07:21:36.168  6714  6754 D EGL_emulation: app_time_stats: avg=15373.67ms min=15373.67ms max=15373.67ms count=1
+12-09 07:21:36.696  6714  6761 D EGL_emulation: app_time_stats: avg=7227.85ms min=343.64ms max=14112.06ms count=2
+12-09 07:21:37.810  6714  6761 D EGL_emulation: app_time_stats: avg=371.03ms min=357.58ms max=388.50ms count=3
+12-09 07:21:44.178  6714  8298 D TrafficStats: tagSocket(149) with statsTag=0xffffffff, statsUid=-1
+12-09 07:21:44.935  6714  8298 W PointB  : voice pack: java.io.IOException: сервер ответил 404
+12-09 07:21:44.935  6714  6714 I PointB  : voice download: сервер ответил 404
+12-09 07:22:53.066  6714  6845 D TrafficStats: tagSocket(145) with statsTag=0xffffffff, statsUid=-1
+12-09 07:22:59.099  6714  6845 D TrafficStats: tagSocket(154) with statsTag=0xffffffff, statsUid=-1
+12-09 07:22:59.850  6714  6714 I PointB  : 511: 3 events, 3 road conditions, 2 cameras
+12-09 07:22:59.856  6714  6714 I PointB  : traffic: 1 incidents, 220 cameras
+12-09 07:22:59.930  6714  6761 D EGL_emulation: app_time_stats: avg=82120.08ms min=82120.08ms max=82120.08ms count=1
