@@ -12,13 +12,15 @@ reported in the stats and the build carries on):
 
 Output: a SQLite file with
 
-  poi(id, name, grp, cat, addr, phone, web, hours, lat, lon, rank, src, bld)
+  poi(id, name, grp, cat, addr, phone, web, hours, lat, lon, rank, src, bld, email)
   poi_fts(name, kw)      contentless FTS4, docid = poi.id
   addr(id, label, lat, lon, tail)      label "800 Macleod Trail SE", tail "Calgary, AB T2G 2M3"
   addr_fts(label)        contentless FTS4, docid = addr.id
   entr(id, bld, lat, lon, kind, brg, label)   building entrances; poi.bld points at the building
   sig(id, lat, lon, brg, kind)   traffic lights; brg = the direction of travel they apply to, -1 = any
   stop(id, lat, lon, brg)        stop signs; brg = the direction of travel that has to stop
+  tree(lat, lon, k)              the city's public trees, in millionths of a degree;
+                         k = 0..2 a small, medium, large leafy tree, 3..5 the same for a conifer
   cam(id, lat, lon, kind, dir, name, src)   enforcement cameras; kind red | red+speed | speed,
                          dir = the direction of travel they watch, -1 = unknown
   grp(id, label, color, rank, map)
@@ -115,6 +117,13 @@ def clean_url(u):
     return u
 
 
+def clean_email(e):
+    e = clean(e, 120).split(";")[0].split(",")[0].strip().lower()
+    if e.startswith("mailto:"):
+        e = e[7:]
+    return e if re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", e) else ""
+
+
 def clean_phone(p):
     p = clean(p, 60)
     if not p:
@@ -172,7 +181,7 @@ class Places:
         self.merged = 0
 
     def add(self, name, grp, cat, lat, lon, src, addr="", phone="", web="", hours="",
-            extra_kw="", near_m=150.0, dedupe=True, tail="", level=""):
+            extra_kw="", near_m=150.0, dedupe=True, tail="", level="", email=""):
         name = clean(name, 160)
         if not name:
             return None
@@ -202,6 +211,8 @@ class Places:
                     for f, v in (("phone", phone), ("web", web), ("hours", hours)):
                         if v and not it[f]:
                             it[f] = v
+                    if email and not it["email"]:
+                        it["email"] = clean_email(email)
                     if it["grp"] in ("other", "service", "office", "shop") and grp not in ("other", "service", "office"):
                         it["grp"] = grp
                         if cat:
@@ -216,7 +227,7 @@ class Places:
             "name": name, "key": key, "grp": grp, "cat": clean(cat, 80), "lat": lat, "lon": lon,
             "addr": clean(addr, 160), "phone": clean_phone(phone), "web": clean_url(web),
             "hours": clean(hours, 200), "kw": clean(extra_kw, 200), "src": src,
-            "tail": clean(tail, 80), "level": level, "bld": 0,
+            "tail": clean(tail, 80), "level": level, "bld": 0, "email": clean_email(email),
         })
         idx = len(self.items) - 1
         self.grid[cell].append(idx)
@@ -334,6 +345,7 @@ def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
             name, grp, value.replace("_", " "), lat, lon, "osm", addr=addr, tail=osm_tail(tags), level=floor,
             phone=tags.get("phone") or tags.get("contact:phone", ""),
             web=tags.get("website") or tags.get("contact:website", ""),
+            email=tags.get("email") or tags.get("contact:email", ""),
             hours=hours, extra_kw=kw, near_m=60,
         )
         stats["osm_pois"] += 1
@@ -541,6 +553,7 @@ def read_overture(path, bbox, places, stats, min_conf=0.55):
                                  A.format_postal(addrs[0].get("postcode") or ""))
             phones = _as_obj(p.get("phones")) or []
             webs = _as_obj(p.get("websites")) or []
+            emails = _as_obj(p.get("emails")) or []
             brand = _as_obj(p.get("brand")) or {}
             brand_name = ""
             if isinstance(brand, dict):
@@ -551,6 +564,7 @@ def read_overture(path, bbox, places, stats, min_conf=0.55):
                 name, grp, cat_text, lat, lon, "overture", addr=addr, tail=tail,
                 phone=phones[0] if isinstance(phones, list) and phones else "",
                 web=webs[0] if isinstance(webs, list) and webs else "",
+                email=emails[0] if isinstance(emails, list) and emails and isinstance(emails[0], str) else "",
                 extra_kw=" ".join(x for x in (cat_text, brand_name) if x),
             )
             stats["overture_places"] += 1
@@ -721,7 +735,33 @@ def attach_entrances(places, buildings, stats):
 
 # -------------------------------------------------------------- output ------
 
-def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, version, stats):
+def read_trees(path, bbox, stats):
+    """The city's inventory of public trees: (lat, lon, kind). Stumps and empty planting sites are left out."""
+    out = []
+    if not path or not os.path.exists(path):
+        return out
+    kinds = defaultdict(int)
+    with open(path, encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh):
+            kind = (r.get("asset_type") or "").strip().upper()
+            kinds[kind] += 1
+            if "TREE" not in kind:
+                continue
+            m = re.search(r"\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)", r.get("point") or "")
+            if not m:
+                continue
+            lon, lat = float(m.group(1)), float(m.group(2))
+            if not bbox.has(lat, lon):
+                continue
+            size = {"SMALL": 0, "MEDIUM": 1, "LARGE": 2}.get((r.get("mature_size") or "").strip().upper(), 1)
+            conifer = "CONIF" in (r.get("asset_subtype") or "").upper() or "EVERGREEN" in (r.get("asset_subtype") or "").upper()
+            out.append((lat, lon, size + (3 if conifer else 0)))
+    stats["trees"] = len(out)
+    stats["tree_records_by_type"] = dict(kinds)
+    return out
+
+
+def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, version, stats, trees=()):
     if os.path.exists(out):
         os.remove(out)
     db = sqlite3.connect(out)
@@ -737,7 +777,7 @@ def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, versi
             id INTEGER PRIMARY KEY, name TEXT NOT NULL, grp TEXT NOT NULL, cat TEXT,
             addr TEXT, phone TEXT, web TEXT, hours TEXT,
             lat REAL NOT NULL, lon REAL NOT NULL, rank INTEGER NOT NULL, src TEXT,
-            bld INTEGER NOT NULL DEFAULT 0);
+            bld INTEGER NOT NULL DEFAULT 0, email TEXT NOT NULL DEFAULT '');
         CREATE VIRTUAL TABLE poi_fts USING fts4(name, kw, content="", tokenize=unicode61 "remove_diacritics=1");
         CREATE TABLE addr (id INTEGER PRIMARY KEY, label TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
                            tail TEXT NOT NULL DEFAULT '');
@@ -746,6 +786,7 @@ def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, versi
         CREATE TABLE sig (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL,
                           brg REAL NOT NULL, kind TEXT NOT NULL);
         CREATE TABLE stop (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, brg REAL NOT NULL);
+        CREATE TABLE tree (lat INTEGER NOT NULL, lon INTEGER NOT NULL, k INTEGER NOT NULL);
         CREATE TABLE cam (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, kind TEXT NOT NULL,
                           dir REAL NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL);
         CREATE VIRTUAL TABLE addr_fts USING fts4(label, content="", tokenize=unicode61 "remove_diacritics=1");
@@ -765,11 +806,13 @@ def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, versi
             if it["src"] == "city":          # licence register only: least certain location/name
                 rank = max(1, rank - 2)
         rows.append((i, it["name"], it["grp"], it["cat"], it["addr"], it["phone"], it["web"],
-                     it["hours"], round(it["lat"], 6), round(it["lon"], 6), rank, it["src"], it["bld"]))
+                     it["hours"], round(it["lat"], 6), round(it["lon"], 6), rank, it["src"], it["bld"], it["email"]))
+        if it["email"]:
+            stats["places_with_email"] += 1
         fts.append((i, it["name"], " ".join(x for x in (
             label, gkw, it["kw"], A.index_text(it["addr"], it["addr"])) if x)))
         by_group[it["grp"]] += 1
-    db.executemany("INSERT INTO poi VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+    db.executemany("INSERT INTO poi VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     db.executemany("INSERT INTO poi_fts(docid, name, kw) VALUES (?,?,?)", fts)
     db.execute("CREATE INDEX poi_lat ON poi(lat)")
 
@@ -787,6 +830,9 @@ def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, versi
     db.executemany("INSERT INTO stop VALUES (?,?,?,?)",
                    ((i, round(g[0], 6), round(g[1], 6), g[2]) for i, g in enumerate(stops, start=1)))
     db.execute("CREATE INDEX stop_lat ON stop(lat)")
+    db.executemany("INSERT INTO tree VALUES (?,?,?)",
+                   ((round(t[0] * 1e6), round(t[1] * 1e6), t[2]) for t in sorted(trees)))
+    db.execute("CREATE INDEX tree_lat ON tree(lat)")
     db.executemany("INSERT INTO cam VALUES (?,?,?,?,?,?,?)",
                    ((i, round(c[0], 6), round(c[1], 6), c[2], c[3], c[4], c[5]) for i, c in enumerate(cams, start=1)))
     db.execute("CREATE INDEX addr_lat ON addr(lat)")      # "what is at this point" for a long press on the map
@@ -822,6 +868,7 @@ def main():
     ap.add_argument("--licences")
     ap.add_argument("--overture")
     ap.add_argument("--cameras", help="curated list of intersection cameras (pipeline/data/isc_calgary.csv)")
+    ap.add_argument("--trees", help="the city's public trees: csv with asset_type, asset_subtype, mature_size, point")
     ap.add_argument("--bbox", required=True, help="west,south,east,north")
     ap.add_argument("--out", required=True)
     ap.add_argument("--stats")
@@ -888,7 +935,9 @@ def main():
     log(f"Entrances: {stats['entrances']} doors on {stats['entrance_buildings']} buildings, "
         f"{stats['poi_with_entrance']} places inside them")
 
-    write_db(a.out, places, book.rows(), buildings, lights, stops, cams, bbox, a.version, stats)
+    trees = read_trees(a.trees, bbox, stats)
+    log(f"Public trees: {len(trees)}; records by type: {stats.get('tree_records_by_type')}")
+    write_db(a.out, places, book.rows(), buildings, lights, stops, cams, bbox, a.version, stats, trees)
     log(f"wrote {a.out}: {stats['poi_total']} places, {stats['addr_total']} addresses, "
         f"{stats['db_bytes'] / 1e6:.1f} MB")
     if a.stats:

@@ -27,7 +27,8 @@ step "self-test of the search builder"
 python3 pipeline/build_search.py --pbf pipeline/testdata/mini.osm \
   --register pipeline/testdata/register.csv \
   --addresses pipeline/testdata/addresses.csv --licences pipeline/testdata/licences.csv \
-  --overture pipeline/testdata/overture.geojsonseq --cameras pipeline/testdata/cameras.csv --bbox="$BBOX" \
+  --overture pipeline/testdata/overture.geojsonseq --cameras pipeline/testdata/cameras.csv \
+  --trees pipeline/testdata/trees.csv --bbox="$BBOX" \
   --out "$WORK/selftest.db" --min-places 5
 
 step "OpenStreetMap extract (Alberta)"
@@ -113,6 +114,12 @@ python3 pipeline/fetch_socrata.py --domain data.calgary.ca --name "Parcel Addres
 python3 pipeline/fetch_socrata.py --domain data.calgary.ca --name "Calgary Business Licenses" \
   --fallback-id vdjc-pybd --out "$WORK/licences.csv" || true
 
+# The city's inventory of its own trees (parks, boulevards): only what the map needs of each.
+curl -fL --retry 3 --retry-delay 15 --max-time 600 -sS -o "$WORK/trees.csv" \
+  "https://data.calgary.ca/resource/tfs4-3wwa.csv?\$select=asset_type,asset_subtype,mature_size,point&\$limit=2000000" \
+  || rm -f "$WORK/trees.csv"
+ls -la "$WORK/trees.csv" 2>/dev/null || echo "the tree inventory was not fetched"
+
 step "Overture Maps places"
 # The catalogue lookup fails now and then; retry, the last attempts without the catalogue.
 overture_ok=0
@@ -145,7 +152,8 @@ step "search database"
 python3 pipeline/build_search.py --pbf "$WORK/calgary.osm.pbf" \
   --register "$WORK/register.csv" \
   --addresses "$WORK/addresses.csv" --licences "$WORK/licences.csv" \
-  --overture "$WORK/overture.geojsonseq" --cameras pipeline/data/isc_calgary.csv --bbox="$BBOX" \
+  --overture "$WORK/overture.geojsonseq" --cameras pipeline/data/isc_calgary.csv \
+  --trees "$WORK/trees.csv" --bbox="$BBOX" \
   --out "$WORK/search.db" --stats "$OUT/stats.json" --version "$VERSION"
 cat "$OUT/stats.json" | head -c 6000
 gzip -9 -c "$WORK/search.db" > "$OUT/search.db.gz"
@@ -187,6 +195,8 @@ show("place addresses (sample)", "select name, addr, src from poi where addr <> 
 show("place addresses without a postal code (sample)", "select name, addr, src from poi where addr <> '' and addr not like '%, AB ___ ___%' and id % 211 = 0 limit 40")
 show("enforcement cameras by kind", "select kind, src, count(*) from cam group by 1, 2")
 show("stop signs", "select count(*), sum(brg >= 0) from stop")
+show("public trees by kind", "select k, count(*) from tree group by 1")
+show("places with e-mail", "select count(*) from poi where email != ''")
 show("addresses by town (all)", "select case when instr(tail, ',') > 0 then substr(tail, 1, instr(tail, ',') - 1) else tail end, count(*) from addr group by 1 order by 2 desc limit 80")
 show("traffic lights", "select kind, sum(brg >= 0), count(*) from sig group by kind")
 show("traffic lights downtown (sample)", "select lat, lon, brg, kind from sig where lat between 51.044 and 51.048 and lon between -114.075 and -114.060 limit 30")

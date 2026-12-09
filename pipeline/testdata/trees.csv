@@ -1,0 +1,4 @@
+asset_type,asset_subtype,mature_size,point
+TREE,Deciduous,LARGE,POINT (-114.0719 51.0351)
+STUMP,Deciduous,MEDIUM,POINT (-114.0720 51.0352)
+TREE,Coniferous,SMALL,POINT (-114.0700 51.0340)
