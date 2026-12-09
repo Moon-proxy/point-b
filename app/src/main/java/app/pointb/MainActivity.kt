@@ -820,12 +820,12 @@ class MainActivity : AppCompatActivity() {
         val d = db ?: return
         if (style == null) return
         val zoom = m.cameraPosition.zoom
+        // The groups on the map are the user's own choice now, so they show from further out than
+        // when everything was drawn; the most important of them come first when there are many.
         val minRank = when {
-            zoom >= 17.6 -> 1
-            zoom >= 16.8 -> 3
-            zoom >= 15.7 -> 5
-            zoom >= 14.5 -> 7
-            zoom >= 13.0 -> 9
+            zoom >= 15.0 -> 1
+            zoom >= 13.5 -> 3
+            zoom >= 12.0 -> 5
             else -> -1
         }
         val gen = ++poiGen

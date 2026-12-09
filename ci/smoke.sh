@@ -140,9 +140,11 @@ launch "--es cam '51.0440,-114.0700,15.6,0'";    sleep 9;  shot 53-clean-map
 launch "--es layers 'food,cafe'";                sleep 7;  shot 54-map-with-chosen-groups
 launch "--es layers ''";                         sleep 3
 # a tapped building: its outline on the flat map, a glowing block in 3D
-launch "--es cam '51.0466,-114.0649,17.4,0' --es demo tapcentre";       sleep 9;  shot 55-building-outline
+launch "--es cam '51.04430,-114.06310,17.4,0'";  sleep 9
+launch "--es demo tapcentre";                    sleep 6;  shot 55-building-outline
 adb shell input keyevent KEYCODE_BACK;           sleep 2
-launch "--es cam '51.0466,-114.0649,17.2,55' --es demo tapcentre";      sleep 10; shot 56-building-outline-3d
+launch "--es cam '51.04430,-114.06310,17.0,55'"; sleep 10
+launch "--es demo tapcentre";                    sleep 6;  shot 56-building-outline-3d
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 # a residential street: pitched roofs and the city's trees in 3D, the same trees as dots on the flat map
 launch "--es cam '51.0375,-114.1310,17.6,60'";   sleep 13; shot 57-roofs-and-trees-3d
