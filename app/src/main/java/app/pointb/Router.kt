@@ -23,7 +23,17 @@ class Router(private val context: Context, private val graph: File, private val 
      * One manoeuvre. [type] is Valhalla's manoeuvre type (10 right, 15 left, 4 destination, ...);
      * [beginIndex] is the point of the route line where it happens.
      */
-    class Step(val text: String, val meters: Double, val seconds: Double, val type: Int, val beginIndex: Int)
+    /**
+     * A lane before a manoeuvre, from left to right. [directions]: where its arrows point, as bits
+     * (see [THROUGH] and the rest). [use]: the arrow to follow for this manoeuvre, 0 if the lane
+     * does not lead there. [best]: the lane the engine prefers among the usable ones.
+     */
+    class Lane(val directions: Int, val use: Int, val best: Boolean)
+
+    class Step(
+        val text: String, val meters: Double, val seconds: Double, val type: Int, val beginIndex: Int,
+        val lanes: List<Lane>? = null,
+    )
 
     /** [coords] is the line as lon, lat, lon, lat, ... */
     class Route(val coords: DoubleArray, val meters: Double, val seconds: Double, val steps: List<Step>)
@@ -82,6 +92,7 @@ class Router(private val context: Context, private val graph: File, private val 
             .put("units", "kilometers")
             .put("language", "ru-RU")
             .put("directions_options", JSONObject().put("units", "kilometers").put("language", "ru-RU"))
+            .put("turn_lanes", true)
         if (alternates > 0) request.put("alternates", alternates)
         val answer: String = try {
             routeRaw!!.invoke(engine, request.toString()) as String
@@ -124,9 +135,21 @@ class Router(private val context: Context, private val graph: File, private val 
             val maneuvers = leg.optJSONArray("maneuvers") ?: continue
             for (j in 0 until maneuvers.length()) {
                 val m = maneuvers.getJSONObject(j)
+                var lanes: List<Lane>? = null
+                val marked = m.optJSONArray("lanes")
+                if (marked != null && marked.length() > 1) {
+                    val list = ArrayList<Lane>()
+                    for (q in 0 until marked.length()) {
+                        val lane = marked.optJSONObject(q) ?: continue
+                        val active = lane.optInt("active", 0)
+                        list.add(Lane(lane.optInt("directions", 0), if (active != 0) active else lane.optInt("valid", 0), active != 0))
+                    }
+                    // lanes that all lead the same way say nothing
+                    if (list.any { it.use != 0 } && list.any { it.use == 0 }) lanes = list
+                }
                 steps.add(Step(
                     m.optString("instruction"), m.optDouble("length", 0.0) * 1000.0, m.optDouble("time", 0.0),
-                    m.optInt("type", 0), firstPoint + m.optInt("begin_shape_index", 0),
+                    m.optInt("type", 0), firstPoint + m.optInt("begin_shape_index", 0), lanes,
                 ))
             }
         }
@@ -231,6 +254,18 @@ class Router(private val context: Context, private val graph: File, private val 
     }
 
     companion object {
+        // where the arrows of a lane point, as the engine numbers them
+        const val THROUGH = 2
+        const val SHARP_LEFT = 4
+        const val LEFT = 8
+        const val SLIGHT_LEFT = 16
+        const val SLIGHT_RIGHT = 32
+        const val RIGHT = 64
+        const val SHARP_RIGHT = 128
+        const val REVERSE = 256
+        const val MERGE_LEFT = 512
+        const val MERGE_RIGHT = 1024
+
         private const val TAG = "PointB"
 
         /** Google polyline with 6 decimal places, as Valhalla writes route shapes. Appends lon, lat pairs. */

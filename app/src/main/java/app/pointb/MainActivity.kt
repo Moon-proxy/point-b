@@ -81,6 +81,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -93,7 +94,10 @@ class MainActivity : AppCompatActivity() {
     private class Endpoint(val name: String, val lat: Double, val lon: Double, val isMe: Boolean)
 
     /** One way to get there: the route, where it passes traffic lights, where its label goes on the map. */
-    private class Option(val route: Router.Route, val lights: List<DoubleArray>?, val labelAt: DoubleArray)
+    private class Option(
+        val route: Router.Route, val lights: List<DoubleArray>?, val labelAt: DoubleArray,
+        val cams: List<Enforcement.Ahead>,
+    )
 
     private lateinit var mapView: MapView
     private lateinit var searchInput: EditText
@@ -142,6 +146,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var showAllRow: TextView
     private lateinit var speedBadge: View
     private lateinit var limitSign: TextView
+    private lateinit var limitBox: View
+    private lateinit var speedUnit: TextView
+    private lateinit var tripLanes: ImageView
+    private lateinit var routeCamsBadge: View
+    private lateinit var routeCamsIcon: ImageView
+    private lateinit var routeCamsCount: TextView
+    private var lanesShown: List<Router.Lane>? = null
     private lateinit var speedNow: TextView
     private lateinit var settings: Settings
     private lateinit var assistant: Assistant
@@ -170,6 +181,24 @@ class MainActivity : AppCompatActivity() {
 
     // a trip: the marker glides between fixes, and the line behind it is taken off the map
     private var gliding = false
+    private var fixAlong = 0.0          // the last fix of a trip: where on the route, how fast, when
+    private var fixSpeed = 0.0
+    private var fixAt = 0L
+    private var shownSpeed = 0.0
+    private var lastHeadAt = 0L
+    private var freeFix: Location? = null   // the same without a route
+    private var freeAt = 0L
+    private var freeLat = 0.0
+    private var freeLon = 0.0
+    private var freeRunning = false
+    private var freeFrameAt = 0L
+    private val freeFrame = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!freeRunning) return
+            freeStep()
+            if (freeRunning) Choreographer.getInstance().postFrameCallback(this)
+        }
+    }
     private var glideFrom = 0.0
     private var glideEnd = 0.0
     private var glideStart = 0L
@@ -388,11 +417,18 @@ class MainActivity : AppCompatActivity() {
         speedBadge = findViewById(R.id.speedBadge)
         limitSign = findViewById(R.id.limitSign)
         speedNow = findViewById(R.id.speedNow)
+        limitBox = findViewById(R.id.limitBox)
+        speedUnit = findViewById(R.id.speedUnit)
+        tripLanes = findViewById(R.id.tripLanes)
+        routeCamsBadge = findViewById(R.id.routeCams)
+        routeCamsIcon = findViewById(R.id.routeCamsIcon)
+        routeCamsCount = findViewById(R.id.routeCamsCount)
+        // the limit as on the road sign here: black on white in a black frame
         val sign = GradientDrawable()
-        sign.shape = GradientDrawable.OVAL
+        sign.cornerRadius = dp(6).toFloat()
         sign.setColor(Color.WHITE)
-        sign.setStroke(dp(5), Color.parseColor("#E03131"))
-        limitSign.background = sign
+        sign.setStroke(dp(2), Color.parseColor("#1B1B1B"))
+        limitBox.background = sign
         settings = Settings(this)
         assistant = Assistant(this, settings)
         drive = Drive(settings, assistant)
@@ -1788,6 +1824,7 @@ class MainActivity : AppCompatActivity() {
         routeToText.text = getString(R.string.route_to_label, to?.name ?: getString(R.string.route_pick_to))
         routeButtons.visibility = View.GONE
         routeLightsBadge.visibility = View.GONE
+        routeCamsBadge.visibility = View.GONE
         routeOptionsScroll.visibility = View.GONE
         updateBottom()
         if (!driving) drawRoute()
@@ -1846,7 +1883,12 @@ class MainActivity : AppCompatActivity() {
                         Log.w(TAG, "traffic lights: $e")
                         null
                     }
-                    Option(r, lights, spots[i])
+                    val cams = try {
+                        if (mode == "auto") Enforcement.along(r.coords, enforcement) else emptyList()
+                    } catch (e: Exception) {
+                        emptyList()
+                    }
+                    Option(r, lights, spots[i], cams)
                 }
             } catch (e: Router.Failure) {
                 failure = e
@@ -1893,7 +1935,19 @@ class MainActivity : AppCompatActivity() {
         routeSummary.visibility = View.VISIBLE
         routeSummary.text = formatDuration(o.route.seconds) + " · " + Geo.formatDistance(o.route.meters)
         decorate(o.route)
-        routeDetail.text = if (routeStops.isEmpty()) routeStraight else routeStraight + " · " + getString(R.string.route_stops, routeStops.size)
+        val speedCams = o.cams.count { it.camera.speed }
+        routeDetail.text = routeStraight +
+            (if (routeStops.isEmpty()) "" else " · " + getString(R.string.route_stops, routeStops.size)) +
+            (if (speedCams == 0) "" else " · " + getString(R.string.route_cams_speed, speedCams))
+        // cameras that fine: on red and on speed; the ones that only watch the traffic are not counted
+        if (o.cams.isNotEmpty()) {
+            routeCamsIcon.setImageBitmap(Icons.cameraGlyph(this, 19f, Color.parseColor("#E03131")))
+            routeCamsCount.text = o.cams.size.toString()
+            routeCamsBadge.visibility = View.VISIBLE
+        } else {
+            routeCamsBadge.visibility = View.GONE
+        }
+        Log.i(TAG, "route cameras: " + o.cams.size + ", of them for speed " + speedCams + "; steps with lanes " + o.route.steps.count { it.lanes != null } + " of " + o.route.steps.size)
         val lights = o.lights
         if (lights != null) {
             routeLightsIcon.setImageBitmap(Icons.trafficLight(this))
@@ -2063,7 +2117,7 @@ class MainActivity : AppCompatActivity() {
             for ((i, o) in options.withIndex()) {
                 val name = "rl-$labelGen-$i"
                 try {
-                    st.addImage(name, Icons.routeLabel(this, formatDuration(o.route.seconds), o.lights?.size, i == chosen))
+                    st.addImage(name, Icons.routeLabel(this, formatDuration(o.route.seconds), o.lights?.size, o.cams.size, i == chosen))
                     labelImages.add(name)
                     features.put(feature(o.labelAt[0], o.labelAt[1], JSONObject()
                         .put("kind", "label").put("img", name).put("i", i).put("order", if (i == chosen) 1 else 0)))
@@ -2190,18 +2244,21 @@ class MainActivity : AppCompatActivity() {
         if (next != null) {
             tripDistance.text = Geo.formatDistance(st.toNext)
             tripInstruction.text = next.text
+            showLanes(if (st.toNext < 700.0) next.lanes else null)
             val arrive = next.type in 4..6
             tripArrow.setImageBitmap(Icons.turnArrow(this, turnOf(next.type), arrive))
         } else {
             tripDistance.text = Geo.formatDistance(st.leftMeters)
             tripInstruction.text = getString(R.string.trip_finish_line)
+            showLanes(null)
             tripArrow.setImageBitmap(Icons.turnArrow(this, 0, true))
         }
         tripLeft.text = formatDuration(st.leftSeconds) + " · " + Geo.formatDistance(st.leftMeters)
         val eta = android.text.format.DateFormat.getTimeFormat(this)
             .format(Date(System.currentTimeMillis() + (st.leftSeconds * 1000).toLong()))
         tripEta.text = getString(R.string.trip_eta, eta) +
-            (st.lightsLeft?.let { " · " + getString(R.string.trip_lights_left, it) } ?: "")
+            (st.lightsLeft?.let { " · " + getString(R.string.trip_lights_left, it) } ?: "") +
+            (if (routeCams.isEmpty()) "" else " · " + getString(R.string.trip_cams_left, routeCams.count { it.along > t.along + 5.0 }))
 
         // on the route the marker rides the line, gliding from fix to fix; off it, it shows where the phone really is
         val heading = if (l.hasBearing() && l.speed > 1.5f) l.bearing.toDouble() else st.bearing
@@ -2472,7 +2529,7 @@ class MainActivity : AppCompatActivity() {
         if (trip != null) {
             if (!replaying) onTripFix(l)
         } else {
-            drawMe(l)
+            driftTo(l)
             freeDrive(l)
         }
         if (followOnFirstFix) {
@@ -2483,15 +2540,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** The position as a dot with its accuracy circle. */
-    private fun drawMe(l: Location) {
+    private fun drawMe(l: Location, lat: Double = l.latitude, lon: Double = l.longitude) {
         val ring = JSONArray()
-        for (pt in Geo.circle(l.latitude, l.longitude, max(l.accuracy.toDouble(), 5.0))) {
+        for (pt in Geo.circle(lat, lon, max(l.accuracy.toDouble(), 5.0))) {
             ring.put(JSONArray().put(pt[0]).put(pt[1]))
         }
         val acc = JSONObject().put("type", "Feature")
             .put("geometry", JSONObject().put("type", "Polygon").put("coordinates", JSONArray().put(ring)))
             .put("properties", JSONObject().put("kind", "accuracy"))
-        val dot = feature(l.longitude, l.latitude, JSONObject().put("kind", "dot"))
+        val dot = feature(lon, lat, JSONObject().put("kind", "dot"))
         setSource("me", collection(JSONArray().put(acc).put(dot)))
     }
 
@@ -2593,6 +2650,11 @@ class MainActivity : AppCompatActivity() {
                 startTrip()
             }
             "endtrip" -> endTrip()
+            // the look of the lanes row, whatever the road of the test has painted on it
+            "lanes" -> showLanes(listOf(
+                Router.Lane(Router.LEFT, 0, false), Router.Lane(Router.THROUGH, 0, false),
+                Router.Lane(Router.THROUGH or Router.RIGHT, Router.RIGHT, false), Router.Lane(Router.RIGHT, Router.RIGHT, true),
+            ))
         }
         if (intent.getStringExtra("demo") == "camera") {
             val c = map?.cameraPosition?.target
@@ -2758,19 +2820,38 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------- speed and its limit
 
     /** The speed badge: the limit of the road as a sign, the speed under it (red when over). */
+    /** The limit of the road and the speed of the car side by side in one card. */
     private fun showDrive(v: Drive.View?) {
         if (v == null) {
             speedBadge.visibility = View.GONE
             return
         }
         speedBadge.visibility = View.VISIBLE
-        limitSign.visibility = if (v.limit > 0) View.VISIBLE else View.INVISIBLE
+        limitBox.visibility = if (v.limit > 0) View.VISIBLE else View.GONE
         limitSign.text = v.limit.toString()
         speedNow.text = v.speed.toString()
+        val red = Color.parseColor("#E03131")
+        val ink = if (Palette.dark) Color.WHITE else Color.parseColor("#1B1B1B")
+        speedNow.setTextColor(if (v.over) red else ink)
+        speedUnit.setTextColor(if (v.over) red else if (Palette.dark) Color.parseColor("#B8C0CC") else Color.parseColor("#5F6672"))
         val bg = GradientDrawable()
-        bg.cornerRadius = dp(12).toFloat()
-        bg.setColor(Color.parseColor(if (v.over) "#E03131" else "#2B2F35"))
-        speedNow.background = bg
+        bg.cornerRadius = dp(16).toFloat()
+        bg.setColor(if (Palette.dark) Color.parseColor("#23272E") else Color.WHITE)
+        bg.setStroke(dp(if (v.over) 3 else 1), if (v.over) red else Color.parseColor(if (Palette.dark) "#3A414C" else "#D5D9DF"))
+        speedBadge.background = bg
+    }
+
+    /** The lanes before the next manoeuvre under its text, or none. */
+    private fun showLanes(lanes: List<Router.Lane>?) {
+        if (lanes === lanesShown) return
+        lanesShown = lanes
+        if (lanes == null) {
+            tripLanes.visibility = View.GONE
+            return
+        }
+        tripLanes.setImageBitmap(Icons.lanes(this, lanes))
+        tripLanes.visibility = View.VISIBLE
+        Log.i(TAG, "lanes shown: " + lanes.size + ", to follow " + lanes.count { it.use != 0 })
     }
 
     private fun engineOrNull(): Router? {
@@ -3014,24 +3095,25 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------- smooth trip movement
 
-    /** A fix on the route: the marker glides to where the car will be when the next fix comes. */
+    /**
+     * A fix on the route. The marker does not hop from fix to fix: it drives on at the speed of
+     * the last fix and is drawn towards where that puts it, every frame of the screen. Two fixes
+     * in a row, or a late one, change nothing in how evenly it moves.
+     */
     private fun glideTo(along: Double, speedMs: Float) {
         val t = trip ?: return
-        val now = SystemClock.elapsedRealtime()
-        val interval = if (lastFixAt == 0L) 1000L else (now - lastFixAt).coerceIn(300L, 2000L)
-        lastFixAt = now
-        val target = (along + speedMs * interval / 1000.0).coerceIn(0.0, t.total)
-        if (!gliding || abs(target - shownAlong) > 450.0 || target < shownAlong - 30.0) {
+        if (!gliding || abs(along - shownAlong) > 450.0 || along < shownAlong - 40.0) {
             // the first fix, or a jump: be there at once instead of flying over the map
             shownAlong = along
+            shownSpeed = speedMs.toDouble()
             shownBearing = t.pointAt(along)[2]
         }
-        glideFrom = shownAlong
-        glideEnd = max(target, shownAlong)
-        glideStart = now
-        glideMs = interval
+        fixAlong = along
+        fixSpeed = speedMs.toDouble()
+        fixAt = SystemClock.elapsedRealtime()
         if (!gliding) {
             gliding = true
+            lastGlideFrame = 0L
             Choreographer.getInstance().postFrameCallback(glideFrame)
         }
     }
@@ -3046,22 +3128,34 @@ class MainActivity : AppCompatActivity() {
     private fun glideStep() {
         val t = trip ?: return
         val now = SystemClock.elapsedRealtime()
-        if (now - lastGlideFrame < 30L) return
+        if (lastGlideFrame != 0L && now - lastGlideFrame < 12L) return
+        val dt = if (lastGlideFrame == 0L) 0.016 else (now - lastGlideFrame).coerceAtMost(120L) / 1000.0
         lastGlideFrame = now
-        val k = ((now - glideStart).toDouble() / glideMs).coerceIn(0.0, 1.0)
-        shownAlong = glideFrom + (glideEnd - glideFrom) * k
+        // with no new fix the car is taken to drive on for a little, then to stand
+        val since = now - fixAt
+        val wanted = min(fixAlong + fixSpeed * min(since, COAST_MS) / 1000.0, t.total)
+        shownSpeed += ((if (since < COAST_MS) fixSpeed else 0.0) - shownSpeed) * (1.0 - exp(-dt / 0.5))
+        val gap = wanted - shownAlong
+        var step = shownSpeed * dt + gap * (1.0 - exp(-dt / 0.7))
+        if (fixSpeed < 0.6 && abs(gap) < 6.0) step = 0.0       // standing: the noise of the fixes is not a movement
+        shownAlong = min(shownAlong + max(step, 0.0), t.total)
         val p = t.pointAt(shownAlong)
         // the map turns with the road, but not in a jerk at a corner
         val turn = ((p[2] - shownBearing + 540.0) % 360.0) - 180.0
-        shownBearing = (shownBearing + turn * 0.14 + 360.0) % 360.0
+        shownBearing = (shownBearing + turn * (1.0 - exp(-dt / 0.22)) + 360.0) % 360.0
         setSource("me", collection(JSONArray().put(feature(p[1], p[0], JSONObject().put("kind", "nav").put("brg", p[2])))))
         if (shownAlong >= redrawAt) {
             // a stretch is driven, or a sign is passed: what lies behind goes off the map
             if (shownAlong >= restFrom - 3.0) restFrom = (floor(shownAlong / HEAD_M) + 1.0) * HEAD_M
             drawRoute()
+            lastHeadAt = 0L
         }
-        val head = t.slice(shownAlong, min(restFrom, t.total))
-        setSource("routehead", if (head.size >= 4) collection(JSONArray().put(lineFeature(head, JSONObject()))) else EMPTY_FC)
+        if (now - lastHeadAt >= 70L) {
+            // the line starts under the marker: a dozen times a second is as often as it shows
+            lastHeadAt = now
+            val head = t.slice(shownAlong, min(restFrom, t.total))
+            setSource("routehead", if (head.size >= 4) collection(JSONArray().put(lineFeature(head, JSONObject()))) else EMPTY_FC)
+        }
         if (tripFollow) {
             val ahead = Geo.offset(p[0], p[1], shownBearing, 130.0)
             map?.moveCamera(
@@ -3070,6 +3164,56 @@ class MainActivity : AppCompatActivity() {
                 ),
             )
         }
+    }
+
+    /** A fix without a route: the dot is drawn towards it every frame instead of hopping there. */
+    private fun driftTo(l: Location) {
+        val now = SystemClock.elapsedRealtime()
+        val jump = freeFix == null || now - freeAt > 8000L || Geo.distanceM(freeLat, freeLon, l.latitude, l.longitude) > 150.0
+        freeFix = l
+        freeAt = now
+        if (jump) {
+            freeLat = l.latitude
+            freeLon = l.longitude
+            drawMe(l)
+            return
+        }
+        if (!freeRunning) {
+            freeRunning = true
+            freeFrameAt = 0L
+            Choreographer.getInstance().postFrameCallback(freeFrame)
+        }
+    }
+
+    private fun freeStep() {
+        val l = freeFix
+        if (l == null || trip != null) {
+            freeRunning = false
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (freeFrameAt != 0L && now - freeFrameAt < 14L) return
+        val dt = if (freeFrameAt == 0L) 0.016 else (now - freeFrameAt).coerceAtMost(120L) / 1000.0
+        freeFrameAt = now
+        val since = now - freeAt
+        var lat = l.latitude
+        var lon = l.longitude
+        if (l.hasSpeed() && l.speed >= 1.2f && l.hasBearing()) {
+            // on the move: where the fix puts the phone by now, and the dot keeps that pace
+            val there = Geo.offset(lat, lon, l.bearing.toDouble(), l.speed * min(since, 1800L) / 1000.0)
+            lat = there[0]
+            lon = there[1]
+            if (since < 1800L) {
+                val on = Geo.offset(freeLat, freeLon, l.bearing.toDouble(), l.speed * dt)
+                freeLat = on[0]
+                freeLon = on[1]
+            }
+        }
+        val k = 1.0 - exp(-dt / 0.55)
+        freeLat += (lat - freeLat) * k
+        freeLon += (lon - freeLon) * k
+        drawMe(l, freeLat, freeLon)
+        if (since > 2600L && Geo.distanceM(freeLat, freeLon, lat, lon) < 0.2) freeRunning = false
     }
 
     /** The next spot along the route where the far part of the line has to be drawn again. */
@@ -3162,10 +3306,12 @@ class MainActivity : AppCompatActivity() {
             roofsKey = ""
             return
         }
-        val key = floor(c.latitude * 900).toString() + "," + floor(c.longitude * 570)
+        // the houses are built for a wide circle, so a new look is needed once in 250 m, not on every move
+        val key = floor(c.latitude * 450).toString() + "," + floor(c.longitude * 285)
         if (key == roofsKey && !again) return
         if (key != roofsKey) ui.postDelayed({ if (roofsKey == key) refreshRoofs(again = true) }, 1500L)
         roofsKey = key
+        val asked = SystemClock.elapsedRealtime()
         val shapes: List<Feature> = try {
             m.queryRenderedFeatures(RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), "building-3d")
         } catch (e: Exception) {
@@ -3181,9 +3327,11 @@ class MainActivity : AppCompatActivity() {
                 else -> {}
             }
         }
+        val asking = SystemClock.elapsedRealtime() - asked
         artExec.execute {
+            val began = SystemClock.elapsedRealtime()
             val json = try {
-                Roofs.build(houses, c.latitude, c.longitude, 480.0, 700)
+                Roofs.build(houses, c.latitude, c.longitude, 640.0, 650)
             } catch (e: Exception) {
                 Log.w(TAG, "roofs: $e")
                 EMPTY_FC
@@ -3192,7 +3340,7 @@ class MainActivity : AppCompatActivity() {
                 if (roofsKey == key) {
                     setSource("roofs", json)
                     roofsShown = true
-                    Log.i(TAG, "roofs: " + houses.size + " low buildings on the screen, " + json.length / 1024 + " KB of roofs")
+                    Log.i(TAG, "roofs: " + houses.size + " low buildings on the screen, " + json.length / 1024 + " KB of roofs, asked in " + asking + " ms, built in " + (SystemClock.elapsedRealtime() - began) + " ms")
                 }
             }
         }
@@ -3204,39 +3352,107 @@ class MainActivity : AppCompatActivity() {
     private fun highlightBuilding(pt: PointF) {
         val m = map ?: return
         val layers = arrayOf("building-3d", "building-3d-lit", "building-flat", "building-hit")
-        val hit: Feature? = try {
-            m.queryRenderedFeatures(pt, *layers).firstOrNull { it.geometry() is Polygon || it.geometry() is MultiPolygon }
+        val hits: List<Feature> = try {
+            m.queryRenderedFeatures(pt, *layers).filter { it.geometry() is Polygon || it.geometry() is MultiPolygon }
         } catch (e: Exception) {
-            null
+            emptyList()
         }
-        if (hit == null) {
+        if (hits.isEmpty()) {
             if (buildingShown) setSource("bsel", EMPTY_FC)
             buildingShown = false
             return
         }
-        // a building cut by the edge of a map tile comes in pieces: take them all
-        val id = hit.id()
-        var pieces = listOf(hit)
-        if (id != null) {
-            try {
-                val all = m.queryRenderedFeatures(RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), *layers)
-                val same = all.filter { it.id() == id }.distinctBy { it.geometry()?.toJson() }
-                if (same.isNotEmpty()) pieces = same
-            } catch (e: Exception) {
+        // The map keeps the buildings of a tile that look alike as ONE shape of many parts, so
+        // the shape under the finger may be a whole district. The part that was tapped is the one
+        // whose walls, as drawn on the screen, are under the finger.
+        class Part(val ring: List<Point>, val height: Double, val base: Double)
+        val tilt = Math.toRadians(m.cameraPosition.tilt)
+        var best: Part? = null
+        var bestY = -1f
+        var nearest: Part? = null
+        var nearestD = Float.MAX_VALUE
+        var parts = 0
+        for (f in hits) {
+            val height = (f.getNumberProperty("render_height") ?: 5).toDouble()
+            val base = (f.getNumberProperty("render_min_height") ?: 0).toDouble()
+            val polys: List<List<List<Point>>> = when (val g = f.geometry()) {
+                is Polygon -> listOf(g.coordinates())
+                is MultiPolygon -> g.coordinates()
+                else -> emptyList()
+            }
+            for (poly in polys) {
+                val ring = poly.firstOrNull() ?: continue
+                if (ring.size < 4) continue
+                parts++
+                // a quick look first: far from the finger on the ground means far on the screen
+                val first = m.projection.toScreenLocation(LatLng(ring[0].latitude(), ring[0].longitude()))
+                if (abs(first.x - pt.x) > mapView.width * 0.6f || abs(first.y - pt.y) > mapView.height * 0.6f) continue
+                val xs = FloatArray(ring.size)
+                val ys = FloatArray(ring.size)
+                var cx = 0f
+                var cy = 0f
+                for (i in ring.indices) {
+                    val s = m.projection.toScreenLocation(LatLng(ring[i].latitude(), ring[i].longitude()))
+                    xs[i] = s.x
+                    ys[i] = s.y
+                    cx += s.x / ring.size
+                    cy += s.y / ring.size
+                }
+                // how many pixels a metre of height takes at this building
+                val a = LatLng(ring[0].latitude(), ring[0].longitude())
+                val side = Geo.offset(a.latitude, a.longitude, m.cameraPosition.bearing + 90.0, 10.0)
+                val sb = m.projection.toScreenLocation(LatLng(side[0], side[1]))
+                val perMetre = kotlin.math.hypot((sb.x - xs[0]).toDouble(), (sb.y - ys[0]).toDouble()) / 10.0
+                val lift = (height * perMetre * sin(tilt)).toFloat()
+                var under = false
+                for (q in 0..4) {
+                    // the outline at five heights from the ground to the roof
+                    val py = pt.y + lift * q / 4f
+                    var hit = false
+                    var j = ring.size - 1
+                    for (i in ring.indices) {
+                        if ((ys[i] > py) != (ys[j] > py) && pt.x < (xs[j] - xs[i]) * (py - ys[i]) / (ys[j] - ys[i]) + xs[i]) hit = !hit
+                        j = i
+                    }
+                    if (hit) {
+                        under = true
+                        break
+                    }
+                }
+                val part = Part(ring, height, base)
+                if (under && cy > bestY) {
+                    // of two under the finger the nearer one, the lower on the screen, is in front
+                    best = part
+                    bestY = cy
+                }
+                val d = abs(cx - pt.x) + abs(cy - lift / 2 - pt.y)
+                if (d < nearestD) {
+                    nearestD = d
+                    nearest = part
+                }
             }
         }
-        val height = (hit.getNumberProperty("render_height") ?: 5).toDouble()
-        val base = (hit.getNumberProperty("render_min_height") ?: 0).toDouble()
-        val features = JSONArray()
-        for (p in pieces) {
-            val g = p.geometry() ?: continue
-            features.put(JSONObject().put("type", "Feature")
-                .put("properties", JSONObject().put("h", height).put("b", base))
-                .put("geometry", JSONObject(g.toJson())))
+        val pick = best ?: nearest
+        if (pick == null) {
+            if (buildingShown) setSource("bsel", EMPTY_FC)
+            buildingShown = false
+            return
         }
+        // a little wider than the building itself: walls that lie in one plane flicker
+        val flatRing = DoubleArray(pick.ring.size * 2)
+        for (i in pick.ring.indices) {
+            flatRing[i * 2] = pick.ring[i].longitude()
+            flatRing[i * 2 + 1] = pick.ring[i].latitude()
+        }
+        val wide = Roofs.widen(flatRing, 0.45)
+        val coords = JSONArray()
+        for (i in 0 until wide.size / 2) coords.put(JSONArray().put(wide[i * 2]).put(wide[i * 2 + 1]))
+        val features = JSONArray().put(JSONObject().put("type", "Feature")
+            .put("properties", JSONObject().put("h", pick.height).put("b", pick.base))
+            .put("geometry", JSONObject().put("type", "Polygon").put("coordinates", JSONArray().put(coords))))
         setSource("bsel", collection(features))
         buildingShown = true
-        Log.i(TAG, "building outline: " + pieces.size + " piece(s), " + height + " m")
+        Log.i(TAG, "building outline: 1 of " + parts + " part(s), " + pick.height + " m" + (if (best == null) " (nearest)" else ""))
     }
 
     // ------------------------------------------------------ satellite view
@@ -3415,6 +3631,7 @@ class MainActivity : AppCompatActivity() {
         private const val INCIDENT_ID = -3L
         private const val CAMERA_ID = -4L
         private const val FOUND_MAX = 3000
+        private const val COAST_MS = 2500L      // how long the marker drives on without a new fix
         private const val HEAD_M = 1200.0         // the stretch of a trip's line that is redrawn as the car moves
         private const val DARK_BELOW_LX = 15f     // dusk; a lit street at night is about this bright
         private const val LIGHT_ABOVE_LX = 60f

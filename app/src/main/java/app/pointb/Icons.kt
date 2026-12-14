@@ -225,32 +225,72 @@ object Icons {
         return bmp
     }
 
-    /**
-     * Label of a route on the map: "12 мин" and the number of traffic lights. The chosen
-     * route gets the blue one. Not cached: the text differs every time.
-     */
-    fun routeLabel(context: Context, time: String, lights: Int?, chosen: Boolean): Bitmap {
-        val density = context.resources.displayMetrics.density
-        val text = Paint(Paint.ANTI_ALIAS_FLAG)
-        text.textSize = 14.5f * density
-        text.isFakeBoldText = true
-        text.color = if (chosen) Color.WHITE else Color.parseColor("#22211F")
-        val light = if (lights != null) trafficLight(context) else null
-        val lightH = 20f * density
-        val lightW = if (light != null) lightH * light.width / light.height else 0f
-        val count = lights?.toString() ?: ""
-        val padX = 10f * density
-        val gap = 6f * density
-        val w = padX * 2 + text.measureText(time) + (if (light != null) gap + lightW + 3f * density + text.measureText(count) else 0f)
-        val h = 32f * density
-        val rim = 1.5f * density
-        val bmp = Bitmap.createBitmap((w + 2 * rim).toInt(), (h + 2 * rim).toInt(), Bitmap.Config.ARGB_8888)
+    /** A small camera, for the count of the enforcement cameras of a route. */
+    fun cameraGlyph(context: Context, heightDp: Float, color: Int): Bitmap {
+        val key = "camglyph-$heightDp-$color"
+        cache[key]?.let { return it }
+        val h = heightDp * context.resources.displayMetrics.density
+        val w = h * 1.35f
+        val bmp = Bitmap.createBitmap(Math.ceil(w.toDouble()).toInt(), Math.ceil(h.toDouble()).toInt(), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = if (chosen) Color.WHITE else Color.parseColor("#8A94A6")
-        canvas.drawRoundRect(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat(), h / 2 + rim, h / 2 + rim, paint)
+        paint.color = color
+        // the body, the bump of the viewfinder, and the lens cut out with a dot left in it
+        canvas.drawRoundRect(0f, h * 0.22f, w, h, h * 0.16f, h * 0.16f, paint)
+        canvas.drawRoundRect(w * 0.3f, 0f, w * 0.7f, h * 0.4f, h * 0.1f, h * 0.1f, paint)
+        paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+        canvas.drawCircle(w / 2, h * 0.61f, h * 0.25f, paint)
+        paint.xfermode = null
+        canvas.drawCircle(w / 2, h * 0.61f, h * 0.12f, paint)
+        cache[key] = bmp
+        return bmp
+    }
+
+    /**
+     * The time of a route in a bubble with a pointer down to its line, the way maps show the
+     * ways to choose from; with the traffic lights and the enforcement cameras on the way.
+     */
+    fun routeLabel(context: Context, time: String, lights: Int?, cams: Int, chosen: Boolean): Bitmap {
+        val density = context.resources.displayMetrics.density
+        val ink = if (chosen) Color.WHITE else Color.parseColor("#22211F")
+        val text = Paint(Paint.ANTI_ALIAS_FLAG)
+        text.textSize = 15.5f * density
+        text.isFakeBoldText = true
+        text.color = ink
+        val small = Paint(text)
+        small.textSize = 13.5f * density
+        val light = if (lights != null) trafficLight(context) else null
+        val lightH = 18f * density
+        val lightW = if (light != null) lightH * light.width / light.height else 0f
+        val cam = if (cams > 0) cameraGlyph(context, 12f, ink) else null
+        val padX = 11f * density
+        val gap = 8f * density
+        val near = 3f * density
+        var w = padX * 2 + text.measureText(time)
+        if (light != null) w += gap + lightW + near + small.measureText(lights.toString())
+        if (cam != null) w += gap + cam.width + near + small.measureText(cams.toString())
+        val h = 34f * density
+        val tail = 9f * density
+        val rim = 1.6f * density
+        val bmp = Bitmap.createBitmap((w + 2 * rim).toInt(), (h + 2 * rim + tail).toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val cx = bmp.width / 2f
+        fun bubble(inset: Float) {
+            val r = 11f * density - inset
+            canvas.drawRoundRect(inset, inset, bmp.width - inset, h + 2 * rim - inset, r, r, paint)
+            val half = 8f * density - inset
+            val path = Path()
+            path.moveTo(cx - half, h + 2 * rim - inset - density)
+            path.lineTo(cx, bmp.height - inset * 1.7f)
+            path.lineTo(cx + half, h + 2 * rim - inset - density)
+            path.close()
+            canvas.drawPath(path, paint)
+        }
+        paint.color = if (chosen) Color.WHITE else Color.parseColor("#7C8799")
+        bubble(0f)
         paint.color = if (chosen) Color.parseColor("#2D5BFF") else Color.WHITE
-        canvas.drawRoundRect(rim, rim, rim + w, rim + h, h / 2, h / 2, paint)
+        bubble(rim)
         val baseline = rim + h / 2 - (text.descent() + text.ascent()) / 2
         var x = rim + padX
         canvas.drawText(time, x, baseline, text)
@@ -259,10 +299,117 @@ object Icons {
             x += gap
             val top = rim + (h - lightH) / 2
             canvas.drawBitmap(light, null, android.graphics.RectF(x, top, x + lightW, top + lightH), paint)
-            x += lightW + 3f * density
-            canvas.drawText(count, x, baseline, text)
+            x += lightW + near
+            canvas.drawText(lights.toString(), x, baseline, small)
+            x += small.measureText(lights.toString())
+        }
+        if (cam != null) {
+            x += gap
+            canvas.drawBitmap(cam, x, rim + (h - cam.height) / 2, paint)
+            x += cam.width + near
+            canvas.drawText(cams.toString(), x, baseline, small)
         }
         return bmp
+    }
+
+    /**
+     * The lanes before a manoeuvre, from left to right. The arrows to follow are white, the
+     * other arrows and the lanes that do not lead there are dim.
+     */
+    fun lanes(context: Context, lanes: List<Router.Lane>): Bitmap {
+        val d = context.resources.displayMetrics.density
+        val n = lanes.size.coerceAtMost(8)
+        val cell = 34f * d
+        val h = 40f * d
+        val bmp = Bitmap.createBitmap((cell * n).toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val line = Paint(Paint.ANTI_ALIAS_FLAG)
+        line.style = Paint.Style.STROKE
+        line.strokeWidth = 3.4f * d
+        line.strokeCap = Paint.Cap.ROUND
+        line.strokeJoin = Paint.Join.ROUND
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val edge = Paint(Paint.ANTI_ALIAS_FLAG)
+        edge.color = 0x59FFFFFF
+        edge.strokeWidth = 1.2f * d
+        val dim = 0x6BFFFFFF
+        for (i in 0 until n) {
+            val lane = lanes[i]
+            val cx = cell * i + cell / 2
+            if (i > 0) canvas.drawLine(cell * i, h * 0.14f, cell * i, h * 0.86f, edge)
+            if (lane.directions and 0x7FE == 0) {
+                // nothing is painted on this lane: it goes straight on
+                laneArrow(canvas, cx, h, d, Router.THROUGH, if (lane.use != 0) Color.WHITE else dim, line, fill)
+                continue
+            }
+            // the dim arrows first, the one to follow over them
+            for (pass in 0..1) {
+                var bit = 2
+                while (bit <= 1024) {
+                    val lead = lane.use and bit != 0
+                    if (lane.directions and bit != 0 && lead == (pass == 1)) {
+                        laneArrow(canvas, cx, h, d, bit, if (lead) Color.WHITE else dim, line, fill)
+                    }
+                    bit = bit shl 1
+                }
+            }
+        }
+        return bmp
+    }
+
+    private fun laneArrow(canvas: Canvas, cx: Float, h: Float, d: Float, bit: Int, color: Int, line: Paint, fill: Paint) {
+        line.color = color
+        fill.color = color
+        val bottom = h - 5f * d
+        val head = 7f * d
+        val path = Path()
+        val tipX: Float
+        val tipY: Float
+        val dirX: Float
+        val dirY: Float
+        if (bit == Router.REVERSE) {
+            // up, round to the left and back down
+            val r = 5f * d
+            path.moveTo(cx + r, bottom)
+            path.lineTo(cx + r, 13f * d)
+            path.arcTo(android.graphics.RectF(cx - r, 8f * d, cx + r, 18f * d), 0f, -180f, false)
+            path.lineTo(cx - r, 20f * d)
+            tipX = cx - r
+            tipY = 20f * d + head
+            dirX = 0f
+            dirY = 1f
+        } else {
+            val angle = when (bit) {
+                Router.THROUGH -> 0.0
+                Router.SLIGHT_LEFT, Router.MERGE_LEFT -> -42.0
+                Router.LEFT -> -90.0
+                Router.SHARP_LEFT -> -135.0
+                Router.SLIGHT_RIGHT, Router.MERGE_RIGHT -> 42.0
+                Router.RIGHT -> 90.0
+                Router.SHARP_RIGHT -> 135.0
+                else -> return
+            }
+            dirX = Math.sin(Math.toRadians(angle)).toFloat()
+            dirY = -Math.cos(Math.toRadians(angle)).toFloat()
+            // straight on, the arrow is the whole height; a turn bends off half-way up
+            val bendY = if (bit == Router.THROUGH) bottom else h * 0.5f
+            val shaft = if (bit == Router.THROUGH) bottom - 5f * d - head else 5f * d
+            path.moveTo(cx, bottom)
+            path.lineTo(cx, bendY)
+            path.lineTo(cx + dirX * shaft, bendY + dirY * shaft)
+            tipX = cx + dirX * (shaft + head)
+            tipY = bendY + dirY * (shaft + head)
+        }
+        canvas.drawPath(path, line)
+        val baseX = tipX - dirX * head
+        val baseY = tipY - dirY * head
+        val wing = 5f * d
+        val arrow = Path()
+        arrow.moveTo(tipX, tipY)
+        arrow.lineTo(baseX - dirY * wing, baseY + dirX * wing)
+        arrow.lineTo(baseX + dirY * wing, baseY - dirX * wing)
+        arrow.close()
+        canvas.drawPath(arrow, fill)
     }
 
     /** Arrow that points up; the map rotates it towards the door. Its tip is the top edge. */

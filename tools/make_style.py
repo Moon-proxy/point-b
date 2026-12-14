@@ -309,8 +309,38 @@ add(id="building-roof", type="fill-extrusion", source_layer="building", minzoom=
            "fill-extrusion-opacity": 1})
 # Pitched roofs of houses: the app builds each as a few steps over the walls (a ridge along the
 # longer side, or hipped), in one of the usual shingle colours.
-add(id="roofs-3d", type="fill-extrusion", source="roofs", minzoom=15.6,
-    paint={"fill-extrusion-color": ["match", ["get", "c"], 0, "#7d756c", 1, "#8a7566", 2, "#74777b", "#8f6a5c"],
+# Houses near the middle of the screen are built by the app (Roofs.kt): walls of their own
+# colour and a roof of narrow strips. "p" is the paint: 0..7 a wall, 10 + colour * 3 + shade a
+# slope of a roof (shade 0 in the sun, 1 across it, 2 away from it).
+HOUSE_WALLS = ["#ece4d4", "#dccfb8", "#cfcdc8", "#a3a19d", "#74726f", "#d8a091", "#a0705a", "#bcc8cd"]
+HOUSE_ROOFS = ["#5b5d61", "#a6a9ad", "#7b6250", "#3c4f70", "#7b2e36", "#3f6049"]
+
+
+def tint(colour, k):
+    """Towards white for k > 0, towards black for k < 0."""
+    rgb = [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
+    rgb = [round(c + (255 - c) * k) if k > 0 else round(c * (1 + k)) for c in rgb]
+    return "#%02x%02x%02x" % tuple(rgb)
+
+
+def house_colours(dark):
+    out = ["match", ["get", "p"]]
+    for i, colour in enumerate(HOUSE_WALLS):
+        out += [i, tint(colour, -0.5) if dark else colour]
+    for i, colour in enumerate(HOUSE_ROOFS):
+        for shade, k in enumerate((0.12, 0.0, -0.14)):
+            toned = tint(colour, k)
+            out += [10 + i * 3 + shade, tint(toned, -0.42) if dark else toned]
+    out.append("#444444" if dark else "#888888")
+    return out
+
+
+add(id="houses-3d", type="fill-extrusion", source="roofs", minzoom=15.6, filter=["<", ["get", "p"], 10],
+    paint={"fill-extrusion-color": house_colours(False),
+           "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
+           "fill-extrusion-opacity": 1})
+add(id="roofs-3d", type="fill-extrusion", source="roofs", minzoom=15.6, filter=[">=", ["get", "p"], 10],
+    paint={"fill-extrusion-color": house_colours(False),
            "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
            "fill-extrusion-vertical-gradient": False, "fill-extrusion-opacity": 1})
 add(id="bsel-3d", type="fill-extrusion", source="bsel",
@@ -511,7 +541,7 @@ add(id="route-end", type="circle", source="route", filter=IS_ROUTE_END,
 # time and traffic lights of every offered route, next to its line (images drawn by the app)
 add(id="route-label", type="symbol", source="route", filter=["==", ["get", "kind"], "label"],
     layout={"icon-image": ["get", "img"], "icon-allow-overlap": True, "icon-ignore-placement": True,
-            "symbol-sort-key": ["get", "order"]})
+            "icon-anchor": "bottom", "symbol-sort-key": ["get", "order"]})
 add(id="route-end-label", type="symbol", source="route", filter=IS_ROUTE_END,
     layout={"text-field": ["match", ["get", "kind"], "a", "A", "B"], "text-font": MED, "text-size": 13,
             "text-allow-overlap": True, "text-ignore-placement": True},
@@ -556,7 +586,7 @@ style = {
     "name": "Point B",
     "glyphs": "__GLYPHS__",
     # soft, even light: building walls only slightly darker than the roofs
-    "light": {"anchor": "viewport", "color": "#ffffff", "intensity": 0.18},
+    "light": {"anchor": "viewport", "color": "#ffffff", "intensity": 0.1, "position": [3, 205, 55]},
     "sources": {
         "omt": {"type": "vector", "url": "__TILES__"},
         "pois": {"type": "geojson", "data": EMPTY},
@@ -625,6 +655,9 @@ def dark_style():
             # the tall ones are drawn by the lit layer
             layer["filter"] = ["all", ["!=", ["get", "hide_3d"], True], ["<", HEIGHT, LIT_FROM]]
     for layer in out["layers"]:
+        if layer["id"] in ("houses-3d", "roofs-3d"):
+            layer["paint"]["fill-extrusion-color"] = house_colours(True)
+            continue
         base = layer.get("source", "omt") in ("omt", "hnum", "trees", "treepts", "roofs") or layer["type"] == "background"
         paint = layer.get("paint", {})
         for key in list(paint):

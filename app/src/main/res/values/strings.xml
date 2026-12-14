@@ -54,6 +54,10 @@
     <string name="entrance_line_many">Вход показан стрелкой · всего входов: %1$d</string>
     <string name="route_signals">Светофоров: %1$d</string>
     <string name="lights_caption">светофоров</string>
+    <string name="cams_caption">камер</string>
+    <string name="kmh">км/ч</string>
+    <string name="route_cams_speed">камер на скорость: %1$d</string>
+    <string name="trip_cams_left">камер: %1$d</string>
     <string name="trip_go">Поехали</string>
     <string name="trip_stop">Завершить</string>
     <string name="trip_eta">прибытие %1$s</string>

@@ -19,6 +19,7 @@ class LocationTracker(private val context: Context, private val onLocation: (Loc
 
     private val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private var running = false
+    private var gpsAt = 0L
     var last: Location? = null
         private set
 
@@ -46,6 +47,13 @@ class LocationTracker(private val context: Context, private val onLocation: (Loc
     }
 
     private fun accept(l: Location) {
+        // The satellite receiver is the one to drive by. While it reports, the other sources only
+        // repeat the same moment a little differently, which made the marker move in jerks.
+        if (l.provider == LocationManager.GPS_PROVIDER) {
+            gpsAt = android.os.SystemClock.elapsedRealtime()
+        } else if (android.os.SystemClock.elapsedRealtime() - gpsAt < 3500L) {
+            return
+        }
         val prev = last
         // Keep a clearly better recent fix over a much worse fresh one.
         if (prev != null && l.time - prev.time < 10_000 && l.accuracy > prev.accuracy * 3 && prev.accuracy < 60f) return
@@ -69,7 +77,7 @@ class LocationTracker(private val context: Context, private val onLocation: (Loc
         for (p in providers) {
             try {
                 lm.getLastKnownLocation(p)?.let { if (System.currentTimeMillis() - it.time < 10 * 60_000) accept(it) }
-                lm.requestLocationUpdates(p, 1500L, 1f, listener, Looper.getMainLooper())
+                lm.requestLocationUpdates(p, 1000L, 0f, listener, Looper.getMainLooper())
             } catch (e: Exception) {
                 android.util.Log.w("PointB", "location provider $p: $e")
             }

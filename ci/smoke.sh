@@ -78,7 +78,8 @@ launch "--es key511 TEST --es base511 '$MOCK' --es cam '51.0500,-114.1200,9.6,0'
 launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";         sleep 12
 launch "--es demo trip";                         sleep 7;  shot 24-trip-start
 sleep 9;  shot 25-trip-later
-sleep 30; shot 26-trip-further
+launch "--es demo lanes";                        sleep 3;  shot 25b-trip-lanes
+sleep 25; shot 26-trip-further
 launch "--es demo endtrip";                      sleep 4;  shot 27-trip-ended
 
 # every place of a name on the map; the compass sits under the quick searches
@@ -148,6 +149,10 @@ launch "--es demo tapcentre";                    sleep 6;  shot 56-building-outl
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 # a residential street: pitched roofs and the city's trees in 3D, the same trees as dots on the flat map
 launch "--es cam '51.0375,-114.1310,17.6,60'";   sleep 13; shot 57-roofs-and-trees-3d
+# a tap on a house among houses that the map keeps as one shape: only that house is outlined
+launch "--es demo tapcentre";                    sleep 4;  shot 57b-house-outline-3d
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+launch "--es cam '51.0375,-114.1310,16.6,60'";   sleep 12; shot 57c-roofs-trip-zoom
 launch "--es cam '51.0375,-114.1310,17.4,0'";    sleep 9;  shot 58-trees-flat-map
 # aerial imagery with the roads and labels over it
 launch "--es sat on --es cam '51.0466,-114.0649,16.6,0'";               sleep 18; shot 59-satellite-streets
@@ -209,6 +214,11 @@ grep -q -E "building of .*: [0-9]+ organisations" work/report/logcat.txt || { ec
 grep -q -E "trees: .* [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no trees were planted"; exit 1; }
 grep -q -E "trees: [1-9][0-9]* of the city" work/report/logcat.txt || echo "WARNING: the data pack has no city trees yet"
 grep -h -o "roofs: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -4
+grep -h -o "route cameras: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -6
+grep -h -o "lanes shown: .*" work/report/logcat.txt | sort | uniq -c | head -4
+grep -h -o "building outline: .*" work/report/logcat.txt | head -6
+grep -q "lanes shown: 4, to follow 2" work/report/logcat.txt || { echo "ERROR: the lanes row was not shown"; exit 1; }
+grep -q "route cameras: [1-9]" work/report/logcat.txt || { echo "ERROR: no route counted its enforcement cameras"; exit 1; }
 grep -h -o "building outline: .*" work/report/logcat.txt | tail -3
 grep -q -E "roofs: [0-9]+ low buildings on the screen, [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no pitched roofs were built over a residential street"; exit 1; }
 grep -q "building outline:" work/report/logcat.txt || { echo "ERROR: a tapped building was not outlined"; exit 1; }

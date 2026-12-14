@@ -32,33 +32,63 @@
         android:layout_height="wrap_content"
         android:layout_gravity="start|center_vertical"
         android:layout_marginStart="12dp"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="7dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/limitSign"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:elevation="4dp"
+        <LinearLayout
+            android:id="@+id/limitBox"
+            android:layout_width="46dp"
+            android:layout_height="54dp"
+            android:layout_marginEnd="9dp"
             android:gravity="center"
-            android:textColor="#FF1B1B1B"
-            android:textSize="19sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/speedNow"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="MAX"
+                android:textColor="#FF1B1B1B"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/limitSign"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="#FF1B1B1B"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:elevation="4dp"
-            android:gravity="center"
-            android:minWidth="52dp"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="5dp"
-            android:textColor="#FFFFFFFF"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:gravity="center_horizontal"
+            android:minWidth="50dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="3dp">
+
+            <TextView
+                android:id="@+id/speedNow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/speedUnit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="@string/kmh"
+                android:textSize="11.5sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
@@ -640,6 +670,46 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/routeCams"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="14dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/routeCamsIcon"
+                            android:layout_width="wrap_content"
+                            android:layout_height="31dp"
+                            android:importantForAccessibility="no"
+                            android:scaleType="center" />
+
+                        <TextView
+                            android:id="@+id/routeCamsCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="26sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/cams_caption"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/routeLights"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -755,6 +825,16 @@
                     android:maxLines="3"
                     android:textColor="@android:color/white"
                     android:textSize="16.5sp" />
+
+                <ImageView
+                    android:id="@+id/tripLanes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="6dp"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitStart"
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
