@@ -186,11 +186,16 @@ class MainActivity : AppCompatActivity() {
     private var fixSpeed = 0.0
     private var fixAt = 0L
     private var shownSpeed = 0.0
+    private var drawnAlong = -1.0       // what the last frame of a trip showed
+    private var drawnBearing = -1.0
+    private var drawnFollow = false
     private var lastHeadAt = 0L
     private var freeFix: Location? = null   // the same without a route
     private var freeAt = 0L
     private var freeLat = 0.0
     private var freeLon = 0.0
+    private var freeEast = 0.0          // its pace, metres a second
+    private var freeNorth = 0.0
     private var freeRunning = false
     private var freeFrameAt = 0L
     private val freeFrame = object : Choreographer.FrameCallback {
@@ -3115,6 +3120,7 @@ class MainActivity : AppCompatActivity() {
         if (!gliding || abs(along - shownAlong) > 450.0 || along < shownAlong - 40.0) {
             // the first fix, or a jump: be there at once instead of flying over the map
             shownAlong = along
+            drawnAlong = -1.0
             shownSpeed = speedMs.toDouble()
             shownBearing = t.pointAt(along)[2]
         }
@@ -3144,15 +3150,22 @@ class MainActivity : AppCompatActivity() {
         // with no new fix the car is taken to drive on for a little, then to stand
         val since = now - fixAt
         val wanted = min(fixAlong + fixSpeed * min(since, COAST_MS) / 1000.0, t.total)
-        shownSpeed += ((if (since < COAST_MS) fixSpeed else 0.0) - shownSpeed) * (1.0 - exp(-dt / 0.5))
         val gap = wanted - shownAlong
-        var step = shownSpeed * dt + gap * (1.0 - exp(-dt / 0.7))
-        if (fixSpeed < 0.6 && abs(gap) < 6.0) step = 0.0       // standing: the noise of the fixes is not a movement
-        shownAlong = min(shownAlong + max(step, 0.0), t.total)
+        // The marker is pulled to that place as by a damped spring: its speed never changes at
+        // once, so a fix that lands a few metres off (they all do) bends the pace, not the place.
+        val pull = FOLLOW * FOLLOW * gap + 2.0 * FOLLOW * ((if (since < COAST_MS) fixSpeed else 0.0) - shownSpeed)
+        shownSpeed = max(shownSpeed + pull * dt, 0.0)
+        if (fixSpeed < 0.6 && abs(gap) < 6.0) shownSpeed = 0.0  // standing: the noise of the fixes is not a movement
+        shownAlong = min(shownAlong + shownSpeed * dt, t.total)
         val p = t.pointAt(shownAlong)
         // the map turns with the road, but not in a jerk at a corner
         val turn = ((p[2] - shownBearing + 540.0) % 360.0) - 180.0
         shownBearing = (shownBearing + turn * (1.0 - exp(-dt / 0.22)) + 360.0) % 360.0
+        // standing at a light: the picture is the same, nothing to redraw
+        if (abs(shownAlong - drawnAlong) < 0.01 && abs(shownBearing - drawnBearing) < 0.02 && drawnFollow == tripFollow && shownAlong < redrawAt) return
+        drawnAlong = shownAlong
+        drawnBearing = shownBearing
+        drawnFollow = tripFollow
         setSource("me", collection(JSONArray().put(feature(p[1], p[0], JSONObject().put("kind", "nav").put("brg", p[2])))))
         if (shownAlong >= redrawAt) {
             // a stretch is driven, or a sign is passed: what lies behind goes off the map
@@ -3185,6 +3198,8 @@ class MainActivity : AppCompatActivity() {
         if (jump) {
             freeLat = l.latitude
             freeLon = l.longitude
+            freeEast = 0.0
+            freeNorth = 0.0
             drawMe(l)
             return
         }
@@ -3208,22 +3223,29 @@ class MainActivity : AppCompatActivity() {
         val since = now - freeAt
         var lat = l.latitude
         var lon = l.longitude
+        var east = 0.0
+        var north = 0.0
         if (l.hasSpeed() && l.speed >= 1.2f && l.hasBearing()) {
-            // on the move: where the fix puts the phone by now, and the dot keeps that pace
+            // on the move: where the fix puts the phone by now, and the pace to keep
             val there = Geo.offset(lat, lon, l.bearing.toDouble(), l.speed * min(since, 1800L) / 1000.0)
             lat = there[0]
             lon = there[1]
             if (since < 1800L) {
-                val on = Geo.offset(freeLat, freeLon, l.bearing.toDouble(), l.speed * dt)
-                freeLat = on[0]
-                freeLon = on[1]
+                east = l.speed * sin(Math.toRadians(l.bearing.toDouble()))
+                north = l.speed * cos(Math.toRadians(l.bearing.toDouble()))
             }
         }
-        val k = 1.0 - exp(-dt / 0.55)
-        freeLat += (lat - freeLat) * k
-        freeLon += (lon - freeLon) * k
+        // the same damped spring as on a route, here on the ground: metres to the east and north
+        val perLon = 111_320.0 * cos(Math.toRadians(freeLat))
+        val gapEast = (lon - freeLon) * perLon
+        val gapNorth = (lat - freeLat) * 111_320.0
+        freeEast += (FREE_FOLLOW * FREE_FOLLOW * gapEast + 2.0 * FREE_FOLLOW * (east - freeEast)) * dt
+        freeNorth += (FREE_FOLLOW * FREE_FOLLOW * gapNorth + 2.0 * FREE_FOLLOW * (north - freeNorth)) * dt
+        freeLon += freeEast * dt / perLon
+        freeLat += freeNorth * dt / 111_320.0
         drawMe(l, freeLat, freeLon)
-        if (since > 2600L && Geo.distanceM(freeLat, freeLon, lat, lon) < 0.2) freeRunning = false
+        // arrived and at rest: nothing to draw until the next fix
+        if (east == 0.0 && north == 0.0 && abs(gapEast) + abs(gapNorth) < 0.2 && abs(freeEast) + abs(freeNorth) < 0.08) freeRunning = false
     }
 
     /** The next spot along the route where the far part of the line has to be drawn again. */
@@ -3641,6 +3663,8 @@ class MainActivity : AppCompatActivity() {
         private const val INCIDENT_ID = -3L
         private const val CAMERA_ID = -4L
         private const val FOUND_MAX = 3000
+        private const val FOLLOW = 1.0            // how stiffly the marker follows the fixes on a route (1/s)
+        private const val FREE_FOLLOW = 1.3       // and without a route, where walking needs a quicker answer
         private const val COAST_MS = 2500L      // how long the marker drives on without a new fix
         private const val HEAD_M = 1200.0         // the stretch of a trip's line that is redrawn as the car moves
         private const val DARK_BELOW_LX = 15f     // dusk; a lit street at night is about this bright
