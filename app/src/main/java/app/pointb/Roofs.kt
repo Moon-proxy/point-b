@@ -333,7 +333,7 @@ object Roofs {
             val half = (maxV - minV) / 2
             val rise = (spanV * 0.3).coerceIn(1.2, 3.4)
             // the nearest houses get the finest slopes
-            val steps = if (rank < 60) 8 else if (rank < 200) 5 else if (rank < 450) 3 else 2
+            val steps = if (rank < 50) 8 else if (rank < 170) 5 else if (rank < 380) 3 else 2
             val w = half / steps
             val base = wallTop - 0.25
             for (i in 0 until steps) {

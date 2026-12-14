@@ -586,7 +586,7 @@ style = {
     "name": "Point B",
     "glyphs": "__GLYPHS__",
     # soft, even light: building walls only slightly darker than the roofs
-    "light": {"anchor": "viewport", "color": "#ffffff", "intensity": 0.1, "position": [3, 205, 55]},
+    "light": {"anchor": "viewport", "color": "#ffffff", "intensity": 0.06, "position": [6, 205, 55]},
     "sources": {
         "omt": {"type": "vector", "url": "__TILES__"},
         "pois": {"type": "geojson", "data": EMPTY},

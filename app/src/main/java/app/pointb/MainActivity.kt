@@ -153,6 +153,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var routeCamsIcon: ImageView
     private lateinit var routeCamsCount: TextView
     private var lanesShown: List<Router.Lane>? = null
+    private var lanesHeldUntil = 0L
     private lateinit var speedNow: TextView
     private lateinit var settings: Settings
     private lateinit var assistant: Assistant
@@ -2159,7 +2160,8 @@ class MainActivity : AppCompatActivity() {
             val side = dp(48)
             val top = topPanel.bottom + dp(28)
             val bottom = (if (routeCard.height > 0) routeCard.height else dp(250)) + dp(56)
-            m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), 0.0, 0.0, side, top, side, bottom), 900)
+            // room at the sides and above for the time bubbles of the routes, clear of the buttons on the right
+            m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), 0.0, 0.0, side + dp(16), top + dp(34), side + dp(70), bottom), 900)
         } catch (e: Exception) {
             Log.w(TAG, "fit route: $e")
         }
@@ -2256,9 +2258,15 @@ class MainActivity : AppCompatActivity() {
         tripLeft.text = formatDuration(st.leftSeconds) + " · " + Geo.formatDistance(st.leftMeters)
         val eta = android.text.format.DateFormat.getTimeFormat(this)
             .format(Date(System.currentTimeMillis() + (st.leftSeconds * 1000).toLong()))
-        tripEta.text = getString(R.string.trip_eta, eta) +
-            (st.lightsLeft?.let { " · " + getString(R.string.trip_lights_left, it) } ?: "") +
-            (if (routeCams.isEmpty()) "" else " · " + getString(R.string.trip_cams_left, routeCams.count { it.along > t.along + 5.0 }))
+        val counts = listOfNotNull(
+            st.lightsLeft?.let { getString(R.string.trip_lights_left, it) },
+            if (routeCams.isEmpty()) null else getString(R.string.trip_cams_left, routeCams.count { it.along > t.along + 5.0 }),
+        )
+        tripEta.text = getString(R.string.trip_eta, eta) + when (counts.size) {
+            0 -> ""
+            1 -> " · " + counts[0]
+            else -> "\n" + counts.joinToString(" · ")
+        }
 
         // on the route the marker rides the line, gliding from fix to fix; off it, it shows where the phone really is
         val heading = if (l.hasBearing() && l.speed > 1.5f) l.bearing.toDouble() else st.bearing
@@ -2654,7 +2662,7 @@ class MainActivity : AppCompatActivity() {
             "lanes" -> showLanes(listOf(
                 Router.Lane(Router.LEFT, 0, false), Router.Lane(Router.THROUGH, 0, false),
                 Router.Lane(Router.THROUGH or Router.RIGHT, Router.RIGHT, false), Router.Lane(Router.RIGHT, Router.RIGHT, true),
-            ))
+            ), hold = true)
         }
         if (intent.getStringExtra("demo") == "camera") {
             val c = map?.cameraPosition?.target
@@ -2842,7 +2850,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** The lanes before the next manoeuvre under its text, or none. */
-    private fun showLanes(lanes: List<Router.Lane>?) {
+    private fun showLanes(lanes: List<Router.Lane>?, hold: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        if (hold) lanesHeldUntil = now + 8000L else if (now < lanesHeldUntil) return
         if (lanes === lanesShown) return
         lanesShown = lanes
         if (lanes == null) {
@@ -3313,7 +3323,7 @@ class MainActivity : AppCompatActivity() {
         roofsKey = key
         val asked = SystemClock.elapsedRealtime()
         val shapes: List<Feature> = try {
-            m.queryRenderedFeatures(RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), "building-3d")
+            m.queryRenderedFeatures(RectF(0f, mapView.height * (if (pos.tilt > 30.0) 0.12f else 0f), mapView.width.toFloat(), mapView.height.toFloat()), "building-3d")
         } catch (e: Exception) {
             emptyList()
         }
@@ -3331,7 +3341,7 @@ class MainActivity : AppCompatActivity() {
         artExec.execute {
             val began = SystemClock.elapsedRealtime()
             val json = try {
-                Roofs.build(houses, c.latitude, c.longitude, 640.0, 650)
+                Roofs.build(houses, c.latitude, c.longitude, 600.0, 520)
             } catch (e: Exception) {
                 Log.w(TAG, "roofs: $e")
                 EMPTY_FC
