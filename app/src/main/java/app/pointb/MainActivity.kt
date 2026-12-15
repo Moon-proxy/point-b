@@ -149,6 +149,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var limitBox: View
     private lateinit var speedUnit: TextView
     private lateinit var tripLanes: ImageView
+    private lateinit var tripPuck: ImageView
+    private var puckOn = false
+    private var puckLogAt = 0L
     private lateinit var routeCamsBadge: View
     private lateinit var routeCamsIcon: ImageView
     private lateinit var routeCamsCount: TextView
@@ -432,6 +435,9 @@ class MainActivity : AppCompatActivity() {
         limitBox = findViewById(R.id.limitBox)
         speedUnit = findViewById(R.id.speedUnit)
         tripLanes = findViewById(R.id.tripLanes)
+        tripPuck = findViewById(R.id.tripPuck)
+        tripPuck.setImageBitmap(Icons.navigationPuck(this))
+        tripPuck.cameraDistance = 9000f * resources.displayMetrics.density
         routeCamsBadge = findViewById(R.id.routeCams)
         routeCamsIcon = findViewById(R.id.routeCamsIcon)
         routeCamsCount = findViewById(R.id.routeCamsCount)
@@ -3301,6 +3307,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun stopGlide() {
+        unpinPuck()
         gliding = false
         lastFixAt = 0L
         Choreographer.getInstance().removeFrameCallback(glideFrame)
@@ -3332,7 +3339,6 @@ class MainActivity : AppCompatActivity() {
         drawnAlong = shownAlong
         drawnBearing = shownBearing
         drawnFollow = tripFollow
-        setSource("me", collection(JSONArray().put(feature(p[1], p[0], JSONObject().put("kind", "nav").put("brg", p[2])))))
         if (shownAlong >= redrawAt) {
             // a stretch is driven, or a sign is passed: what lies behind goes off the map
             if (shownAlong >= restFrom - 3.0) restFrom = (floor(shownAlong / HEAD_M) + 1.0) * HEAD_M
@@ -3345,14 +3351,52 @@ class MainActivity : AppCompatActivity() {
             val head = t.slice(shownAlong, min(restFrom, t.total))
             setSource("routehead", if (head.size >= 4) collection(JSONArray().put(lineFeature(head, JSONObject()))) else EMPTY_FC)
         }
-        if (tripFollow) {
-            map?.moveCamera(
+        val m = map
+        if (tripFollow && m != null) {
+            val pad = followPadding(true)
+            m.moveCamera(
                 CameraUpdateFactory.newCameraPosition(
                     CameraPosition.Builder().target(LatLng(p[0], p[1])).zoom(16.6).tilt(TILT_3D).bearing(shownBearing)
-                        .padding(followPadding(true)).build(),
+                        .padding(pad).build(),
                 ),
             )
+            // The car stays put on the screen and the map moves under it. Drawn on the map, it
+            // would come a frame or more after the map has moved, and shake.
+            pinPuck(pad, p[2] - shownBearing, m.cameraPosition.tilt)
+        } else {
+            unpinPuck()
+            setSource("me", collection(JSONArray().put(feature(p[1], p[0], JSONObject().put("kind", "nav").put("brg", p[2])))))
         }
+    }
+
+    /** The car over the map at the point the camera follows: [pad] is the camera's padding. */
+    private fun pinPuck(pad: DoubleArray, turn: Double, tilt: Double) {
+        if (!puckOn) {
+            puckOn = true
+            setSource("me", EMPTY_FC)
+            tripPuck.visibility = View.VISIBLE
+        }
+        val w = mapView.width.toDouble()
+        val h = mapView.height.toDouble()
+        val pw = (if (tripPuck.width > 0) tripPuck.width else tripPuck.drawable?.intrinsicWidth ?: 0).toDouble()
+        val ph = (if (tripPuck.height > 0) tripPuck.height else tripPuck.drawable?.intrinsicHeight ?: 0).toDouble()
+        val y = (pad[1] + h - pad[3]) / 2.0
+        tripPuck.translationX = (w / 2.0 - pw / 2.0).toFloat()
+        tripPuck.translationY = (y - ph / 2.0).toFloat()
+        tripPuck.rotation = turn.toFloat()
+        // lying on the road like the map's own pictures
+        tripPuck.rotationX = tilt.toFloat()
+        if (SystemClock.elapsedRealtime() - puckLogAt > 4000L) {
+            puckLogAt = SystemClock.elapsedRealtime()
+            val at = map?.projection?.toScreenLocation(map?.cameraPosition?.target ?: return)
+            Log.i(TAG, "trip camera: car at " + y.toInt() + " of " + h.toInt() + " (map target at " + at?.y?.toInt() + "), banner to " + pad.joinToString(",") { it.toInt().toString() })
+        }
+    }
+
+    private fun unpinPuck() {
+        if (!puckOn) return
+        puckOn = false
+        tripPuck.visibility = View.GONE
     }
 
     /** A fix without a route: the dot is drawn towards it every frame instead of hopping there. */

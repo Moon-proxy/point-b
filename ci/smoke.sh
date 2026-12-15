@@ -169,6 +169,7 @@ sleep 14; shot 62-route-home
 # A window half as tall, as in a split screen: the position stays in the free part of the map.
 size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
 w=${size%x*}; h=${size#*x}
+adb shell input keyevent KEYCODE_BACK;           sleep 2
 launch "--es demo locate";                       sleep 6;  shot 63-locate-full
 adb shell wm size "${w}x$((h / 2))";             sleep 5
 adb emu geo fix -114.0652 51.0461 >/dev/null 2>&1 || true
@@ -230,7 +231,7 @@ grep -h -o "trees: .*" work/report/logcat.txt | tail -3
 grep -h -o "neural voice: .*" work/report/logcat.txt | tail -6
 grep -h -o "voice download: .*\|voice pack.*" work/report/logcat.txt | tail -3
 grep -q "favourites: 1" work/report/logcat.txt || { echo "ERROR: a place was not added to favourites"; exit 1; }
-grep -h -o "home: .*\|locate: .*" work/report/logcat.txt | head -8
+grep -h -o "home: .*\|locate: .*\|trip camera: .*" work/report/logcat.txt | sort | uniq -c | head -20
 grep -q "home: set" work/report/logcat.txt || { echo "ERROR: a place was not made the home"; exit 1; }
 grep -q "home: route asked" work/report/logcat.txt || { echo "ERROR: the home button did not ask for a route"; exit 1; }
 grep -q -E "building of .*: [0-9]+ organisations" work/report/logcat.txt || { echo "ERROR: no organisations were found for a downtown address"; exit 1; }
