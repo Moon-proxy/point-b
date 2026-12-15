@@ -284,7 +284,7 @@ HEIGHT = ["coalesce", ["get", "render_height"], 5]
 add(id="building-3d", type="fill-extrusion", source_layer="building", minzoom=15,
     filter=["!=", ["get", "hide_3d"], True],
     paint={"fill-extrusion-color": ["interpolate", ["linear"], HEIGHT,
-                                    0, BUILDING_3D, 40, "#ece7de", 150, "#e6e0d6"],
+                                    0, "#c3baae", 12, "#d3ccc1", 40, "#e6e1d8", 150, "#e6e0d6"],
            "fill-extrusion-height": zlin(15, 0, 15.6, HEIGHT),
            "fill-extrusion-base": zlin(15, 0, 15.6, ["coalesce", ["get", "render_min_height"], 0]),
            "fill-extrusion-opacity": 0.88})
@@ -302,7 +302,7 @@ add(id="building-3d-lit", type="fill-extrusion", source_layer="building", minzoo
 # houses with roofs and not as boxes. Costs one more extrusion per building, nothing else.
 add(id="building-roof", type="fill-extrusion", source_layer="building", minzoom=15.6,
     filter=["!=", ["get", "hide_3d"], True],
-    paint={"fill-extrusion-color": ["step", HEIGHT, "#857c72", 9, "#d9d3c8", 30, "#cfd3d6"],
+    paint={"fill-extrusion-color": ["step", HEIGHT, "#d2ccc3", 9, "#e2ddd4", 30, "#cfd3d6"],
            "fill-extrusion-height": ["+", HEIGHT, ["step", HEIGHT, 0.9, 9, 0.7, 30, 1.2]],
            "fill-extrusion-base": HEIGHT,
            "fill-extrusion-vertical-gradient": False,
@@ -312,8 +312,8 @@ add(id="building-roof", type="fill-extrusion", source_layer="building", minzoom=
 # Houses near the middle of the screen are built by the app (Roofs.kt): walls of their own
 # colour and a roof of narrow strips. "p" is the paint: 0..7 a wall, 10 + colour * 3 + shade a
 # slope of a roof (shade 0 in the sun, 1 across it, 2 away from it).
-HOUSE_WALLS = ["#ece4d4", "#dccfb8", "#cfcdc8", "#a3a19d", "#74726f", "#d8a091", "#a0705a", "#bcc8cd"]
-HOUSE_ROOFS = ["#5b5d61", "#a6a9ad", "#7b6250", "#3c4f70", "#7b2e36", "#3f6049"]
+HOUSE_WALLS = ["#efe9dc", "#e4dac7", "#dbd9d4", "#bdbbb7", "#a2a09c", "#e3b9ad", "#bc9684", "#ccd5d9"]
+HOUSE_ROOFS = ["#7e8084", "#b9bbbe", "#9a8574", "#62749a", "#9a585f", "#668570"]
 
 
 def tint(colour, k):
@@ -335,14 +335,14 @@ def house_colours(dark):
     return out
 
 
-add(id="houses-3d", type="fill-extrusion", source="roofs", minzoom=15.6, filter=["<", ["get", "p"], 10],
+add(id="houses-3d", type="fill-extrusion", source="roofs", minzoom=15.5, filter=["<", ["get", "p"], 10],
     paint={"fill-extrusion-color": house_colours(False),
            "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
-           "fill-extrusion-opacity": 1})
-add(id="roofs-3d", type="fill-extrusion", source="roofs", minzoom=15.6, filter=[">=", ["get", "p"], 10],
+           "fill-extrusion-opacity": zlin(15.5, 0, 15.9, 1)})
+add(id="roofs-3d", type="fill-extrusion", source="roofs", minzoom=15.5, filter=[">=", ["get", "p"], 10],
     paint={"fill-extrusion-color": house_colours(False),
            "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
-           "fill-extrusion-vertical-gradient": False, "fill-extrusion-opacity": 1})
+           "fill-extrusion-vertical-gradient": False, "fill-extrusion-opacity": zlin(15.5, 0, 15.9, 1)})
 add(id="bsel-3d", type="fill-extrusion", source="bsel",
     paint={"fill-extrusion-color": "#f57c00", "fill-extrusion-height": ["+", ["get", "h"], 1.4],
            "fill-extrusion-base": ["get", "b"], "fill-extrusion-opacity": 0.5})
@@ -586,7 +586,7 @@ style = {
     "name": "Point B",
     "glyphs": "__GLYPHS__",
     # soft, even light: building walls only slightly darker than the roofs
-    "light": {"anchor": "viewport", "color": "#ffffff", "intensity": 0.06, "position": [6, 205, 55]},
+    "light": {"anchor": "viewport", "color": "#ffffff", "intensity": 0.15, "position": [1.15, 210, 40]},
     "sources": {
         "omt": {"type": "vector", "url": "__TILES__"},
         "pois": {"type": "geojson", "data": EMPTY},
@@ -631,7 +631,7 @@ DARK = {
     "#5d574d": "#b9b3a8", "#3c3a36": "#e3e0da", "#7a7468": "#a39d92", "#3f7cab": "#6ea8d6",
     "#4d7f3c": "#78b064", "#8d8578": "#9a9488", "#7a5a1e": "#f1d38a", "#5a5f8a": "#9aa0d0",
     # roofs and trees
-    "#857c72": "#34312d", "#d9d3c8": "#353940", "#cfd3d6": "#2c3138",
+    "#857c72": "#34312d", "#d2ccc3": "#3d3f44", "#e2ddd4": "#3a3d43", "#c3baae": "#2c3036", "#d3ccc1": "#2e3238", "#e6e1d8": "#30343b", "#d9d3c8": "#353940", "#cfd3d6": "#2c3138",
     "#7d756c": "#302d2a", "#8a7566": "#3a302a", "#74777b": "#2c2f33", "#8f6a5c": "#3d2c27",
     "#7a5a3c": "#3a2f25", "#5f9a4e": "#234a2b", "#6fae5a": "#2a5631", "#4f8a47": "#1d4026", "#87bd6e": "#2f5f37",
 }

@@ -15,6 +15,44 @@ import kotlin.math.sin
 object Art {
 
     /** A starred place: a yellow disc with a white star. */
+    /**
+     * A house in a circle: blue and white for the home button and a home that is set, grey
+     * lines on white for a place that is not the home.
+     */
+    fun home(context: Context, on: Boolean = true, sizeDp: Float = 26f): Bitmap {
+        val d = context.resources.displayMetrics.density
+        val size = (sizeDp * d).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = size / 2f
+        val u = size / 26f
+        val ink: Int
+        if (on) {
+            p.color = Color.WHITE
+            c.drawCircle(r, r, r, p)
+            p.color = Color.parseColor("#2D5BFF")
+            c.drawCircle(r, r, r - 1.6f * u, p)
+            ink = Color.WHITE
+        } else {
+            ink = Color.parseColor("#6B7280")
+        }
+        p.color = ink
+        p.style = Paint.Style.FILL
+        // the roof, the walls with a door cut out of them
+        val roof = Path()
+        roof.moveTo(r, 5.2f * u)
+        roof.lineTo(r + 8.4f * u, 12.6f * u)
+        roof.lineTo(r - 8.4f * u, 12.6f * u)
+        roof.close()
+        c.drawPath(roof, p)
+        c.drawRect(r - 6f * u, 11.8f * u, r + 6f * u, 20.6f * u, p)
+        p.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+        c.drawRect(r - 1.8f * u, 15f * u, r + 1.8f * u, 20.7f * u, p)
+        p.xfermode = null
+        return bmp
+    }
+
     fun star(context: Context): Bitmap {
         val d = context.resources.displayMetrics.density
         val size = (26 * d).toInt()

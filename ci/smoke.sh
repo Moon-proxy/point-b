@@ -157,6 +157,26 @@ launch "--es cam '51.0375,-114.1310,17.4,0'";    sleep 9;  shot 58-trees-flat-ma
 # aerial imagery with the roads and labels over it
 launch "--es sat on --es cam '51.0466,-114.0649,16.6,0'";               sleep 18; shot 59-satellite-streets
 launch "--es cam '51.0440,-114.0900,12.0,0'";    sleep 14; shot 60-satellite-city
+
+# The home: a place becomes the home from its card, and the "Дом" button routes there at once.
+launch "--es sat off --es theme light --es pin '51.0375,-114.1310'";       sleep 6
+launch "--es demo sethome";                      sleep 3;  shot 61-home-set
+adb emu geo fix -114.0652 51.0461 >/dev/null 2>&1 || true
+launch "--es demo home";                         sleep 4
+adb emu geo fix -114.0652 51.0462 >/dev/null 2>&1 || true
+sleep 14; shot 62-route-home
+
+# A window half as tall, as in a split screen: the position stays in the free part of the map.
+size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
+w=${size%x*}; h=${size#*x}
+launch "--es demo locate";                       sleep 6;  shot 63-locate-full
+adb shell wm size "${w}x$((h / 2))";             sleep 5
+adb emu geo fix -114.0652 51.0461 >/dev/null 2>&1 || true
+launch "--es demo locate";                       sleep 6;  shot 64-locate-half
+launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";          sleep 14
+launch "--es demo trip";                         sleep 9;  shot 65-trip-half
+launch "--es demo endtrip";                      sleep 3;  shot 66-after-trip-half
+adb shell wm size reset;                         sleep 4
 launch "--es sat off";                           sleep 8
 # the offline voice: download the model, load the engine, say a phrase
 launch "--es demo voice";                        sleep 100; shot 52-after-voice
@@ -210,6 +230,9 @@ grep -h -o "trees: .*" work/report/logcat.txt | tail -3
 grep -h -o "neural voice: .*" work/report/logcat.txt | tail -6
 grep -h -o "voice download: .*\|voice pack.*" work/report/logcat.txt | tail -3
 grep -q "favourites: 1" work/report/logcat.txt || { echo "ERROR: a place was not added to favourites"; exit 1; }
+grep -h -o "home: .*\|locate: .*" work/report/logcat.txt | head -8
+grep -q "home: set" work/report/logcat.txt || { echo "ERROR: a place was not made the home"; exit 1; }
+grep -q "home: route asked" work/report/logcat.txt || { echo "ERROR: the home button did not ask for a route"; exit 1; }
 grep -q -E "building of .*: [0-9]+ organisations" work/report/logcat.txt || { echo "ERROR: no organisations were found for a downtown address"; exit 1; }
 grep -q -E "trees: .* [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no trees were planted"; exit 1; }
 grep -q -E "trees: [1-9][0-9]* of the city" work/report/logcat.txt || echo "WARNING: the data pack has no city trees yet"
@@ -220,7 +243,7 @@ grep -h -o "building outline: .*" work/report/logcat.txt | head -6
 grep -q "lanes shown: 4, to follow 2" work/report/logcat.txt || { echo "ERROR: the lanes row was not shown"; exit 1; }
 grep -q "route cameras: [1-9]" work/report/logcat.txt || { echo "ERROR: no route counted its enforcement cameras"; exit 1; }
 grep -h -o "building outline: .*" work/report/logcat.txt | tail -3
-grep -q -E "roofs: [0-9]+ low buildings on the screen, [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no pitched roofs were built over a residential street"; exit 1; }
+grep -q -E "roofs: [0-9]+ low buildings on the screen, [1-9][0-9]* houses held, [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no pitched roofs were built over a residential street"; exit 1; }
 grep -q "building outline:" work/report/logcat.txt || { echo "ERROR: a tapped building was not outlined"; exit 1; }
 grep -q "satellite: true" work/report/logcat.txt || { echo "ERROR: the satellite view was not switched on"; exit 1; }
 if grep -q "voice pack installed" work/report/logcat.txt; then

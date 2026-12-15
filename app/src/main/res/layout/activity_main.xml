@@ -33,16 +33,19 @@
         android:layout_gravity="start|center_vertical"
         android:layout_marginStart="12dp"
         android:elevation="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="7dp"
+        android:gravity="center_horizontal"
+        android:minWidth="66dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="7dp"
+        android:paddingTop="7dp"
+        android:paddingBottom="6dp"
         android:visibility="gone">
 
         <LinearLayout
             android:id="@+id/limitBox"
-            android:layout_width="46dp"
+            android:layout_width="48dp"
             android:layout_height="54dp"
-            android:layout_marginEnd="9dp"
+            android:layout_marginBottom="4dp"
             android:gravity="center"
             android:orientation="vertical">
 
@@ -65,30 +68,21 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/speedNow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:minWidth="50dp"
-            android:orientation="vertical"
-            android:paddingHorizontal="3dp">
+            android:includeFontPadding="false"
+            android:textSize="28sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/speedNow"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:textSize="30sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/speedUnit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:includeFontPadding="false"
-                android:text="@string/kmh"
-                android:textSize="11.5sp" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/speedUnit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:text="@string/kmh"
+            android:textSize="11sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -342,6 +336,17 @@
                     android:textColor="@color/text_primary"
                     android:textSize="19sp"
                     android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/placeHome"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="@string/home_button"
+                    android:focusable="true"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter" />
 
                 <TextView
                     android:id="@+id/placeFav"

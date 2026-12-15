@@ -159,6 +159,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var assistant: Assistant
     private lateinit var drive: Drive
     private lateinit var placeFav: TextView
+    private lateinit var placeHome: ImageView
     private lateinit var placeOrgs: TextView
     private lateinit var listTitle: TextView
     private lateinit var placePhone: TextView
@@ -174,6 +175,7 @@ class MainActivity : AppCompatActivity() {
     private var orgsHere: List<Place> = emptyList()
     private var category: ChipDef? = null
     private val artExec: ExecutorService = Executors.newSingleThreadExecutor()
+    private val roofBuilder = Roofs.Builder()      // used on artExec only
 
     // what a route carries besides its lights
     private var decorated: Router.Route? = null
@@ -245,6 +247,10 @@ class MainActivity : AppCompatActivity() {
     private var searchGen = 0
     private var poiGen = 0
     private var followOnFirstFix = false
+    private var freeFollow = false          // the map keeps the dot in sight, from a tap on "my location" until a finger moves the map
+    private var followAfter = 0L            // ...once the flight to the dot is over
+    private var followAt: LatLng? = null    // where the following put the map last
+    private var paddingSet = false
     private var selected: Place? = null
     private var pendingIntent: Intent? = null
     private var suppressSearch = false
@@ -446,6 +452,8 @@ class MainActivity : AppCompatActivity() {
         placeOrgs = findViewById(R.id.placeOrgs)
         listTitle = findViewById(R.id.listTitle)
         placeFav.setOnClickListener { toggleFavorite() }
+        placeHome = findViewById(R.id.placeHome)
+        placeHome.setOnClickListener { toggleHome() }
         placePhone = findViewById(R.id.placePhone)
         placeEmail = findViewById(R.id.placeEmail)
         placePhone.setOnClickListener {
@@ -700,8 +708,8 @@ class MainActivity : AppCompatActivity() {
         })
         m.addOnCameraIdleListener(object : MapLibreMap.OnCameraIdleListener {
             override fun onCameraIdle() {
-                if (gliding) {
-                    // during a trip the camera moves every frame: look around once in a while
+                if (gliding || (freeFollow && freeRunning)) {
+                    // during a trip, or while the map follows the dot, the camera moves every frame: look around once in a while
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastIdleWork < 900L) return
                     lastIdleWork = now
@@ -732,6 +740,7 @@ class MainActivity : AppCompatActivity() {
                 // reason 1: a finger moves the map. During a trip the camera then stops
                 // following the car until the "my location" button is pressed.
                 if (reason == 1 && trip != null) tripFollow = false
+                if (reason == 1) freeFollow = false
             }
         })
         m.addOnMapLongClickListener(object : MapLibreMap.OnMapLongClickListener {
@@ -1230,6 +1239,24 @@ class MainActivity : AppCompatActivity() {
         val first = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         first.marginEnd = dp(8)
         chipsRow.addView(starred, first)
+        val home = Chip(this)
+        home.text = getString(R.string.chip_home)
+        home.isCheckable = false
+        home.chipBackgroundColor = ColorStateList.valueOf(Palette.card)
+        home.chipStrokeWidth = 0f
+        home.elevation = dp(3).toFloat()
+        home.setTextColor(Palette.text)
+        home.chipIcon = BitmapDrawable(resources, Art.home(this))
+        home.chipIconSize = dp(22).toFloat()
+        home.isChipIconVisible = true
+        home.setOnClickListener { goHome() }
+        home.setOnLongClickListener {
+            askHome()
+            true
+        }
+        val second = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        second.marginEnd = dp(8)
+        chipsRow.addView(home, second)
         for (def in chipDefs) {
             val chip = Chip(this)
             chip.text = getString(def.label)
@@ -1292,6 +1319,8 @@ class MainActivity : AppCompatActivity() {
         val starable = p.id != INCIDENT_ID && p.id != CAMERA_ID
         placeFav.visibility = if (starable) View.VISIBLE else View.GONE
         placeFav.text = if (starable && favorites.has(p)) "★" else "☆"
+        placeHome.visibility = placeFav.visibility
+        placeHome.setImageBitmap(Art.home(this, favorites.isHome(p), 26f))
         if (!again || orgsHere.isEmpty()) findOrgs(p)
         val g = db?.groups?.get(p.grp)
         placeTitle.text = p.name
@@ -1409,6 +1438,7 @@ class MainActivity : AppCompatActivity() {
 
     /** The compass sits under the row of quick searches; under the manoeuvre banner during a trip. */
     private fun placeCompass() {
+        if (!paddingSet && trip == null && map != null) resetPadding()
         val anchor = if (trip != null) tripTop else chipsScroll
         anchor.post {
             val a = IntArray(2)
@@ -2235,6 +2265,7 @@ class MainActivity : AppCompatActivity() {
         showDrive(null)
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         updateBottom()
+        resetPadding()
         drawRoute()
         tracker.last?.let { drawMe(it) }
         Log.i(TAG, "trip ended")
@@ -2286,11 +2317,11 @@ class MainActivity : AppCompatActivity() {
         if (tripFollow && st.lost) {
             val m = map
             if (m != null) {
-                // look a little ahead so that the marker sits in the lower part of the screen
-                val ahead = Geo.offset(lat, lon, heading, 130.0)
+                // the marker in the lower part of the room between the banner and the card
                 m.animateCamera(
                     CameraUpdateFactory.newCameraPosition(
-                        CameraPosition.Builder().target(LatLng(ahead[0], ahead[1])).zoom(16.6).tilt(TILT_3D).bearing(heading).build(),
+                        CameraPosition.Builder().target(LatLng(lat, lon)).zoom(16.6).tilt(TILT_3D).bearing(heading)
+                            .padding(followPadding(true)).build(),
                     ),
                     1000,
                 )
@@ -2568,13 +2599,63 @@ class MainActivity : AppCompatActivity() {
     private fun moveTo(l: Location) {
         val m = map ?: return
         val cur = m.cameraPosition
+        // the middle of what is left of the map under the search bar, whatever the size of the window
         m.animateCamera(
             CameraUpdateFactory.newCameraPosition(
                 CameraPosition.Builder().target(LatLng(l.latitude, l.longitude))
-                    .zoom(max(cur.zoom, 16.0)).tilt(cur.tilt).bearing(cur.bearing).build(),
+                    .zoom(max(cur.zoom, 16.0)).tilt(cur.tilt).bearing(cur.bearing).padding(followPadding(false)).build(),
             ),
             800,
         )
+        paddingSet = true
+        // and then the map goes along with the dot
+        freeFollow = true
+        followAt = null
+        followAfter = SystemClock.elapsedRealtime() + 850L
+        Log.i(TAG, "locate: following, padding " + followPadding(false).joinToString(",") { it.toInt().toString() } + " of " + mapView.width + "x" + mapView.height)
+    }
+
+    /**
+     * Padding of the camera, in pixels, that puts the followed point where it should be on
+     * the screen: in a trip low in the room between the banner and the card, otherwise in the
+     * middle of the map under the search bar. It is worked out from where the panels are, so
+     * a window of any size - half of a split screen too - keeps the point in sight.
+     */
+    private fun followPadding(trip: Boolean): DoubleArray {
+        val h = mapView.height.toDouble()
+        if (h <= 0.0) return doubleArrayOf(0.0, 0.0, 0.0, 0.0)
+        val origin = IntArray(2)
+        mapView.getLocationInWindow(origin)
+        fun bottomOf(v: View): Double {
+            if (v.visibility != View.VISIBLE || v.height == 0) return 0.0
+            val a = IntArray(2)
+            v.getLocationInWindow(a)
+            return (a[1] - origin[1] + v.height).toDouble().coerceIn(0.0, h * 0.6)
+        }
+        fun topOf(v: View): Double {
+            if (v.visibility != View.VISIBLE || v.height == 0) return h
+            val a = IntArray(2)
+            v.getLocationInWindow(a)
+            return (a[1] - origin[1]).toDouble().coerceIn(h * 0.4, h)
+        }
+        if (trip) {
+            val top = bottomOf(tripTop)
+            val bottom = topOf(tripBottom)
+            val y = top + (bottom - top) * 0.74
+            return if (y * 2 >= h) doubleArrayOf(0.0, y * 2 - h, 0.0, 0.0) else doubleArrayOf(0.0, 0.0, 0.0, h - y * 2)
+        }
+        val top = if (topPanel.visibility != View.VISIBLE) 0.0 else max(bottomOf(chipsScroll), bottomOf(searchCard))
+        return doubleArrayOf(0.0, top, 0.0, 0.0)
+    }
+
+    /** After a trip, or once the screen is laid out: the middle of the map is under the search bar again. */
+    private fun resetPadding() {
+        mapView.post {
+            val m = map ?: return@post
+            if (trip != null) return@post
+            m.moveCamera(CameraUpdateFactory.paddingTo(followPadding(false)))
+            paddingSet = true
+        }
     }
 
     // ---------------------------------------------------------------- misc
@@ -2663,6 +2744,9 @@ class MainActivity : AppCompatActivity() {
                 startTrip()
             }
             "endtrip" -> endTrip()
+            "sethome" -> if (selected != null && !favorites.isHome(selected!!)) toggleHome()
+            "home" -> goHome()
+            "locate" -> locate()
             // the look of the lanes row, whatever the road of the test has painted on it
             "lanes" -> showLanes(listOf(
                 Router.Lane(Router.LEFT, 0, false), Router.Lane(Router.THROUGH, 0, false),
@@ -2961,6 +3045,88 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------ favourites
 
+    /** The route home from where the user is, at once; or how to set the home when there is none. */
+    private fun goHome() {
+        val h = favorites.home
+        if (h == null) {
+            askHome()
+            return
+        }
+        hideKeyboard()
+        hideResults()
+        clearRoute()
+        if (selected != null) hidePlace()
+        routeTo = Endpoint(getString(R.string.home_name), h.lat, h.lon, false)
+        routeFrom = Endpoint(getString(R.string.route_me), 0.0, 0.0, true)
+        routeOn = true
+        Log.i(TAG, "home: route asked")
+        requestRoute()
+    }
+
+    /** With no home: how to set one. With a home: the route there, or forget it. */
+    private fun askHome() {
+        val h = favorites.home
+        val b = AlertDialog.Builder(dialogContext())
+        if (h == null) {
+            b.setTitle(R.string.home_none_title)
+                .setMessage(R.string.home_none_text)
+                .setPositiveButton(R.string.home_here) { _, _ -> homeHere() }
+                .setNegativeButton(R.string.home_later, null)
+        } else {
+            val name = if (h.addr.isNotEmpty() && h.addr != h.name) h.name + ", " + h.addr else h.name
+            b.setTitle(getString(R.string.home_change_title, name))
+                .setMessage(R.string.home_none_text)
+                .setPositiveButton(R.string.home_route) { _, _ -> goHome() }
+                .setNegativeButton(R.string.home_forget) { _, _ ->
+                    favorites.setHome(null)
+                    selected?.let { placeHome.setImageBitmap(Art.home(this, false, 26f)) }
+                    toast(getString(R.string.home_cleared))
+                    Log.i(TAG, "home: forgotten")
+                }
+        }
+        b.show()
+    }
+
+    /** The home is where the phone is now: the nearest address names it. */
+    private fun homeHere() {
+        val l = tracker.last
+        if (l == null) {
+            toast(getString(R.string.home_no_fix))
+            locate()
+            return
+        }
+        val d = db
+        val lat = l.latitude
+        val lon = l.longitude
+        dbExec.execute {
+            val near = try {
+                d?.nearestAddress(lat, lon, 60.0)
+            } catch (e: Exception) {
+                null
+            }
+            ui.post {
+                val p = Place(-2, true, near?.name ?: getString(R.string.home_name), "pin", "", near?.addr ?: "", "", "", "", lat, lon, 0)
+                favorites.setHome(p)
+                toast(getString(R.string.home_set))
+                Log.i(TAG, "home: set where the phone is")
+            }
+        }
+    }
+
+    /** The shown place becomes the home, or stops being it. */
+    private fun toggleHome() {
+        val p = selected ?: return
+        if (favorites.isHome(p)) {
+            favorites.setHome(null)
+            toast(getString(R.string.home_cleared))
+        } else {
+            favorites.setHome(p)
+            toast(getString(R.string.home_set))
+        }
+        placeHome.setImageBitmap(Art.home(this, favorites.isHome(p), 26f))
+        Log.i(TAG, "home: " + (if (favorites.home != null) "set" else "none"))
+    }
+
     private fun toggleFavorite() {
         val p = selected ?: return
         val on = favorites.toggle(p)
@@ -3180,10 +3346,10 @@ class MainActivity : AppCompatActivity() {
             setSource("routehead", if (head.size >= 4) collection(JSONArray().put(lineFeature(head, JSONObject()))) else EMPTY_FC)
         }
         if (tripFollow) {
-            val ahead = Geo.offset(p[0], p[1], shownBearing, 130.0)
             map?.moveCamera(
                 CameraUpdateFactory.newCameraPosition(
-                    CameraPosition.Builder().target(LatLng(ahead[0], ahead[1])).zoom(16.6).tilt(TILT_3D).bearing(shownBearing).build(),
+                    CameraPosition.Builder().target(LatLng(p[0], p[1])).zoom(16.6).tilt(TILT_3D).bearing(shownBearing)
+                        .padding(followPadding(true)).build(),
                 ),
             )
         }
@@ -3201,6 +3367,7 @@ class MainActivity : AppCompatActivity() {
             freeEast = 0.0
             freeNorth = 0.0
             drawMe(l)
+            follow()
             return
         }
         if (!freeRunning) {
@@ -3208,6 +3375,25 @@ class MainActivity : AppCompatActivity() {
             freeFrameAt = 0L
             Choreographer.getInstance().postFrameCallback(freeFrame)
         }
+    }
+
+    /** Keeps the dot in the middle of the map while the user wants it so. */
+    private fun follow() {
+        if (!freeFollow || trip != null || SystemClock.elapsedRealtime() < followAfter) return
+        val m = map ?: return
+        val t = m.cameraPosition.target ?: return
+        val last = followAt
+        if (last != null && (abs(t.latitude - last.latitude) > 2e-6 || abs(t.longitude - last.longitude) > 3e-6)) {
+            // something else has moved the map - a finger, a search, a route: it stays where it was put
+            freeFollow = false
+            followAt = null
+            Log.i(TAG, "locate: following ended")
+            return
+        }
+        if (abs(t.latitude - freeLat) > 1e-7 || abs(t.longitude - freeLon) > 1e-7) {
+            m.moveCamera(CameraUpdateFactory.newLatLng(LatLng(freeLat, freeLon)))
+        }
+        followAt = m.cameraPosition.target
     }
 
     private fun freeStep() {
@@ -3244,6 +3430,7 @@ class MainActivity : AppCompatActivity() {
         freeLon += freeEast * dt / perLon
         freeLat += freeNorth * dt / 111_320.0
         drawMe(l, freeLat, freeLon)
+        follow()
         // arrived and at rest: nothing to draw until the next fix
         if (east == 0.0 && north == 0.0 && abs(gapEast) + abs(gapNorth) < 0.2 && abs(freeEast) + abs(freeNorth) < 0.08) freeRunning = false
     }
@@ -3332,14 +3519,17 @@ class MainActivity : AppCompatActivity() {
         if (style == null) return
         val pos = m.cameraPosition
         val c = pos.target
-        if (c == null || flatBuildings != false || settings.satellite || pos.zoom < 16.0) {
+        if (c == null || flatBuildings != false || settings.satellite) {
             if (roofsShown) setSource("roofs", EMPTY_FC)
             roofsShown = false
             roofsKey = ""
             return
         }
-        // the houses are built for a wide circle, so a new look is needed once in 250 m, not on every move
-        val key = floor(c.latitude * 450).toString() + "," + floor(c.longitude * 285)
+        // Zoomed out the houses that are built stay as they are: the style fades them out
+        // below 15.6, and there are too many new ones on the screen to build.
+        if (pos.zoom < 15.8) return
+        // a new look around once in 250 m, or once the map is turned by a quarter
+        val key = floor(c.latitude * 450).toString() + "," + floor(c.longitude * 285) + "," + floor(((pos.bearing + 45.0) % 360.0) / 90.0)
         if (key == roofsKey && !again) return
         if (key != roofsKey) ui.postDelayed({ if (roofsKey == key) refreshRoofs(again = true) }, 1500L)
         roofsKey = key
@@ -3363,16 +3553,18 @@ class MainActivity : AppCompatActivity() {
         artExec.execute {
             val began = SystemClock.elapsedRealtime()
             val json = try {
-                Roofs.build(houses, c.latitude, c.longitude, 600.0, 520)
+                // a house once built keeps its look; the ones left far behind are let go
+                roofBuilder.update(houses, c.latitude, c.longitude, 600.0, 900.0, 1000)
             } catch (e: Exception) {
                 Log.w(TAG, "roofs: $e")
                 EMPTY_FC
             }
+            val held = roofBuilder.size
             ui.post {
                 if (roofsKey == key) {
                     setSource("roofs", json)
                     roofsShown = true
-                    Log.i(TAG, "roofs: " + houses.size + " low buildings on the screen, " + json.length / 1024 + " KB of roofs, asked in " + asking + " ms, built in " + (SystemClock.elapsedRealtime() - began) + " ms")
+                    Log.i(TAG, "roofs: " + houses.size + " low buildings on the screen, " + held + " houses held, " + json.length / 1024 + " KB of roofs, asked in " + asking + " ms, built in " + (SystemClock.elapsedRealtime() - began) + " ms")
                 }
             }
         }

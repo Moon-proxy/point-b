@@ -13,6 +13,10 @@ class Favorites(context: Context) {
     private val prefs = context.getSharedPreferences("pointb", Context.MODE_PRIVATE)
     private val list = ArrayList<Place>()
 
+    /** The user's home, for the route home in one tap. */
+    var home: Place? = null
+        private set
+
     init {
         try {
             val a = JSONArray(prefs.getString("favorites", "[]"))
@@ -26,6 +30,30 @@ class Favorites(context: Context) {
             }
         } catch (e: Exception) {
             list.clear()
+        }
+        home = try {
+            prefs.getString("home", null)?.let { text ->
+                val o = JSONObject(text)
+                Place(
+                    HOME_ID, o.optBoolean("address"), o.optString("name"), o.optString("grp", "pin"),
+                    o.optString("cat"), o.optString("addr"), "", "", "", o.getDouble("lat"), o.getDouble("lon"), 0,
+                )
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun isHome(p: Place): Boolean = home?.let { same(it, p) } == true
+
+    /** Makes the place the home, or forgets the home when [p] is null. */
+    fun setHome(p: Place?) {
+        home = p?.copy(id = HOME_ID)
+        if (p == null) {
+            prefs.edit().remove("home").apply()
+        } else {
+            prefs.edit().putString("home", JSONObject().put("address", p.isAddress).put("name", p.name).put("grp", p.grp)
+                .put("cat", p.cat).put("addr", p.addr).put("lat", p.lat).put("lon", p.lon).toString()).apply()
         }
     }
 
@@ -57,5 +85,6 @@ class Favorites(context: Context) {
     companion object {
         /** Ids of favourites read from the store are negative and far from every other special id. */
         const val FAVORITE_ID = -1000L
+        const val HOME_ID = -999L
     }
 }
