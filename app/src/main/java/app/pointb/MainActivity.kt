@@ -2644,7 +2644,7 @@ class MainActivity : AppCompatActivity() {
             val y = top + (bottom - top) * 0.74
             return if (y * 2 >= h) doubleArrayOf(0.0, y * 2 - h, 0.0, 0.0) else doubleArrayOf(0.0, 0.0, 0.0, h - y * 2)
         }
-        val top = if (topPanel.visibility != View.VISIBLE) 0.0 else max(bottomOf(chipsScroll), bottomOf(searchCard))
+        val top = if (topPanel.visibility != View.VISIBLE) 0.0 else max(bottomOf(chipsScroll), bottomOf(findViewById(R.id.searchCard)))
         return doubleArrayOf(0.0, top, 0.0, 0.0)
     }
 

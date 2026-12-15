@@ -326,11 +326,11 @@ def tint(colour, k):
 def house_colours(dark):
     out = ["match", ["get", "p"]]
     for i, colour in enumerate(HOUSE_WALLS):
-        out += [i, tint(colour, -0.5) if dark else colour]
+        out += [i, tint(colour, -0.6) if dark else colour]
     for i, colour in enumerate(HOUSE_ROOFS):
         for shade, k in enumerate((0.12, 0.0, -0.14)):
             toned = tint(colour, k)
-            out += [10 + i * 3 + shade, tint(toned, -0.42) if dark else toned]
+            out += [10 + i * 3 + shade, tint(toned, -0.5) if dark else toned]
     out.append("#444444" if dark else "#888888")
     return out
 
