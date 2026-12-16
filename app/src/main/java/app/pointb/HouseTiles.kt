@@ -20,8 +20,11 @@ class HouseTiles(file: File) {
 
     /** The houses whose middle lies in a tile of [zoom], by tile; the latest few. */
     private val cache = object : LinkedHashMap<Long, List<Roofs.Plan>>(32, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, List<Roofs.Plan>>?): Boolean = size > 20
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, List<Roofs.Plan>>?): Boolean = size > 12
     }
+
+    /** One lock for each tile being read, so that the map's threads read a tile once, not each for itself. */
+    private val reading = java.util.concurrent.ConcurrentHashMap<Long, Any>()
 
     private fun lon(x: Double, z: Int): Double = x / (1 shl z) * 360.0 - 180.0
 
@@ -38,6 +41,17 @@ class HouseTiles(file: File) {
     fun plans(x: Int, y: Int): List<Roofs.Plan> {
         val key = x.toLong() shl 32 or (y.toLong() and 0xffffffffL)
         synchronized(cache) { cache[key] }?.let { return it }
+        val lock = reading.getOrPut(key) { Any() }
+        synchronized(lock) {
+            synchronized(cache) { cache[key] }?.let { return it }
+            val list = read(x, y)
+            synchronized(cache) { cache[key] = list }
+            reading.remove(key)
+            return list
+        }
+    }
+
+    private fun read(x: Int, y: Int): List<Roofs.Plan> {
         val list = ArrayList<Roofs.Plan>()
         val bytes = try {
             archive.tile(zoom, x, y)
@@ -67,7 +81,6 @@ class HouseTiles(file: File) {
                 list.add(p)
             }
         }
-        synchronized(cache) { cache[key] = list }
         return list
     }
 
