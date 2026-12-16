@@ -18,8 +18,8 @@ import kotlin.math.sin
  *
  * Everything about a house - the kind of roof, the colours, how fine the slopes are - follows
  * from the house alone: where it stands and its outline. Where the screen happens to be has
- * no say, so a house looks the same from anywhere and at any zoom. [Builder] keeps the houses
- * it has built while the map moves around them.
+ * no say, so a house looks the same from anywhere and at any zoom. [HouseTiles] cuts the
+ * houses into the tiles the map asks for.
  */
 object Roofs {
     private const val M = 111_320.0
@@ -36,11 +36,20 @@ object Roofs {
     /** [ring]: the outline as lon, lat, lon, lat, ... [height]: the top of the walls, metres. */
     class House(val ring: DoubleArray, val height: Double)
 
-    /** A house in metres around its own middle ([lat], [lon]); [k] turns metres east into longitude. */
-    private class Plan(
+    /**
+     * A house in metres around its own middle ([lat], [lon]); [k] turns metres east into
+     * longitude. [west] to [north]: the box the house and its roof take on the ground.
+     */
+    class Plan(
         val x: DoubleArray, val y: DoubleArray, val height: Double,
         val lat: Double, val lon: Double, val k: Double, val area: Double,
+        val west: Double, val south: Double, val east: Double, val north: Double,
     )
+
+    /** Takes the parts of a house: [ring] as lon, lat, lon, lat, ... (not closed), from [base] to [top] metres, in paint [paint]. */
+    fun interface Sink {
+        fun part(ring: DoubleArray, base: Double, top: Double, paint: Int)
+    }
 
     private fun hash(a: Long, b: Long): Long {
         var h = a * 73856093L xor b * 19349663L
@@ -152,7 +161,7 @@ object Roofs {
     }
 
     /** The outline of a house in metres around its middle, or null if it is not a house to build. */
-    private fun plan(hs: House): Plan? {
+    fun plan(hs: House): Plan? {
         var n = hs.ring.size / 2
         if (n >= 2 && hs.ring[0] == hs.ring[n * 2 - 2] && hs.ring[1] == hs.ring[n * 2 - 1]) n--
         if (n < 3 || n > 24 || hs.height > 11.0) return null
@@ -190,12 +199,28 @@ object Roofs {
         }
         val a = abs(twice) / 2
         if (a < 35.0 || a > 420.0) return null          // a shed, or not a house any more
-        return Plan(x, y, hs.height, lat, lon, k, a)
+        var minX = 0.0
+        var maxX = 0.0
+        var minY = 0.0
+        var maxY = 0.0
+        for (i in 0 until n) {
+            minX = minOf(minX, x[i])
+            maxX = maxOf(maxX, x[i])
+            minY = minOf(minY, y[i])
+            maxY = maxOf(maxY, y[i])
+        }
+        val m = OVERHANG + 0.6
+        return Plan(
+            x, y, hs.height, lat, lon, k, a,
+            lon + (minX - m) / (k * M), lat + (minY - m) / M, lon + (maxX + m) / (k * M), lat + (maxY + m) / M,
+        )
     }
 
-    /** The walls and the roof of one house: GeoJSON features joined by commas, or "" if there is nothing to build. */
-    private fun features(p: Plan): String {
-        val sb = StringBuilder(3600)
+    /**
+     * The walls and the roof of one house, part by part, to [out]. [maxSteps] caps the strips
+     * of a slope: fewer when the map is far out.
+     */
+    fun parts(p: Plan, maxSteps: Int, out: Sink) {
         val n = p.x.size
         var ux = 1.0
         var uy = 0.0
@@ -205,19 +230,14 @@ object Roofs {
         fun emit(q: DoubleArray, base: Double, top: Double, paint: Int) {
             val m = q.size / 2
             if (m < 3 || area(q) < 0.05) return
-            if (sb.isNotEmpty()) sb.append(',')
-            sb.append("{\"type\":\"Feature\",\"properties\":{\"b\":").append(Math.round(base * 100) / 100.0)
-                .append(",\"h\":").append(Math.round(top * 100) / 100.0).append(",\"p\":").append(paint)
-                .append("},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[")
-            for (i in 0..m) {
-                val r = i % m
-                val px = q[r * 2] * ux + q[r * 2 + 1] * vx
-                val py = q[r * 2] * uy + q[r * 2 + 1] * vy
-                if (i > 0) sb.append(',')
-                sb.append('[').append(Math.round((p.lon + px / (p.k * M)) * 1e6) / 1e6).append(',')
-                    .append(Math.round((p.lat + py / M) * 1e6) / 1e6).append(']')
+            val ring = DoubleArray(m * 2)
+            for (i in 0 until m) {
+                val px = q[i * 2] * ux + q[i * 2 + 1] * vx
+                val py = q[i * 2] * uy + q[i * 2 + 1] * vy
+                ring[i * 2] = p.lon + px / (p.k * M)
+                ring[i * 2 + 1] = p.lat + py / M
             }
-            sb.append("]]}}")
+            out.part(ring, Math.round(base * 100) / 100.0, Math.round(top * 100) / 100.0, paint)
         }
 
         /** How a slope that faces (nx, ny) is lit: 0 in the sun, 1 across it, 2 in the shade. */
@@ -270,7 +290,7 @@ object Roofs {
                 break
             }
         }
-        if (spanV < 3.0) return ""
+        if (spanV < 3.0) return
 
         // the same house looks the same every time: its place on the ground decides
         val seed = hash(Math.floorDiv(Math.round(p.lon * 1e6), 90L), Math.floorDiv(Math.round(p.lat * 1e6), 60L))
@@ -300,7 +320,7 @@ object Roofs {
         if (roll >= 92) {
             // a flat roof now and then
             emit(frame(grow(p.x, p.y, SKIN + 0.1)), wallTop - 0.1, wallTop + 0.35, 10 + colour * 3 + 1)
-            return sb.toString()
+            return
         }
         val hip = roll >= 58
         val roof = frame(grow(p.x, p.y, OVERHANG))
@@ -317,7 +337,7 @@ object Roofs {
         val half = (maxV - minV) / 2
         val rise = (spanV * 0.3).coerceIn(1.2, 3.4)
         // strips about 0.8 m wide: the size of the house decides, not how near it is
-        val steps = Math.round(half / 0.8).toInt().coerceIn(3, 6)
+        val steps = Math.round(half / 0.8).toInt().coerceIn(3, 6).coerceAtMost(maxSteps.coerceAtLeast(2))
         val w = half / steps
         val base = wallTop - 0.25
         for (i in 0 until steps) {
@@ -340,107 +360,6 @@ object Roofs {
                 q = clip(clip(q, 1.0, 1.0, maxU + minV), 1.0, -1.0, maxU - maxV)
                 emit(q, base, top, 10 + colour * 3 + shade(ux, uy))
             }
-        }
-        return sb.toString()
-    }
-
-    /**
-     * The houses built so far. A house once built stays as it is while the map moves around it;
-     * the ones that come into sight are added, the ones left far behind are dropped. Used from
-     * one thread at a time.
-     */
-    class Builder {
-        private class Built(val plan: Plan, val json: String)
-
-        private val cells = HashMap<Long, ArrayList<Built>>()   // squares of about 50 m
-        private var count = 0
-
-        private fun cell(lat: Double, lon: Double): Long =
-            Math.floorDiv(Math.round(lat * 1e6), 450L) * 1_000_003L + Math.floorDiv(Math.round(lon * 1e6), 700L)
-
-        val size: Int get() = count
-
-        fun clear() {
-            cells.clear()
-            count = 0
-        }
-
-        /** Does a house of the plan already stand there (built before, or a piece of the same house)? */
-        private fun taken(p: Plan): Boolean {
-            val cy = Math.floorDiv(Math.round(p.lat * 1e6), 450L)
-            val cx = Math.floorDiv(Math.round(p.lon * 1e6), 700L)
-            for (dy in -1L..1L) for (dx in -1L..1L) {
-                val list = cells[(cy + dy) * 1_000_003L + cx + dx] ?: continue
-                for (b in list) {
-                    val o = b.plan
-                    // each middle in metres around the other house
-                    val ox = (p.lon - o.lon) * o.k * M
-                    val oy = (p.lat - o.lat) * M
-                    if (abs(ox) > 30.0 || abs(oy) > 30.0) continue
-                    if (inside(ox, oy, o.x, o.y) || inside(-ox, -oy, p.x, p.y)) return true
-                }
-            }
-            return false
-        }
-
-        /**
-         * Adds the [houses] within [radius] metres of a point, drops the built ones farther than
-         * [keep] metres, never holds more than [cap]. Gives the GeoJSON of all the houses held.
-         */
-        fun update(houses: List<House>, lat: Double, lon: Double, radius: Double, keep: Double, cap: Int): String {
-            val k = cos(Math.toRadians(lat))
-            fun far(p: Plan): Double = hypot((p.lon - lon) * k * M, (p.lat - lat) * M)
-            if (count > 0) {
-                val it = cells.values.iterator()
-                while (it.hasNext()) {
-                    val list = it.next()
-                    val before = list.size
-                    list.removeAll { far(it.plan) > keep }
-                    count -= before - list.size
-                    if (list.isEmpty()) it.remove()
-                }
-            }
-            val fresh = ArrayList<Pair<Plan, Double>>()
-            for (h in houses) {
-                val p = plan(h) ?: continue
-                val d = far(p)
-                if (d <= radius) fresh.add(p to d)
-            }
-            fresh.sortBy { it.second }
-            // the map hands a house out once per tile it touches, sometimes cut: the biggest piece first
-            val batch = ArrayList<Plan>()
-            for ((p, _) in fresh) {
-                var twin = -1
-                for (i in batch.indices) {
-                    val o = batch[i]
-                    val ox = (p.lon - o.lon) * o.k * M
-                    val oy = (p.lat - o.lat) * M
-                    if (abs(ox) > 30.0 || abs(oy) > 30.0) continue
-                    if (inside(ox, oy, o.x, o.y) || inside(-ox, -oy, p.x, p.y)) {
-                        twin = i
-                        break
-                    }
-                }
-                if (twin < 0) batch.add(p) else if (p.area > batch[twin].area * 1.05) batch[twin] = p
-            }
-            for (p in batch) {
-                if (count >= cap) break
-                if (taken(p)) continue
-                val json = features(p)
-                if (json.isEmpty()) continue
-                cells.getOrPut(cell(p.lat, p.lon)) { ArrayList() }.add(Built(p, json))
-                count++
-            }
-            val sb = StringBuilder(count * 3400 + 64)
-            sb.append("{\"type\":\"FeatureCollection\",\"features\":[")
-            var first = true
-            for (list in cells.values) for (b in list) {
-                if (!first) sb.append(',')
-                first = false
-                sb.append(b.json)
-            }
-            sb.append("]}")
-            return sb.toString()
         }
     }
 }

@@ -68,15 +68,22 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.OnMapReadyCallback
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.FillExtrusionLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.CustomGeometrySource
+import org.maplibre.android.style.sources.CustomGeometrySourceOptions
 import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.android.style.sources.GeometryTileProvider
 import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.MultiPolygon
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import java.util.Date
 import java.util.Locale
+import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -168,8 +175,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var placePhone: TextView
     private lateinit var placeEmail: TextView
     private var tallList = false
-    private var roofsKey = ""
-    private var roofsShown = false
+    @Volatile private var houseTiles: HouseTiles? = null
+    private var houseTilesOf: File? = null
+    private val houseTilesMade = java.util.concurrent.atomic.AtomicInteger()
     private var buildingShown = false
     private lateinit var favorites: Favorites
     private lateinit var voicePack: VoicePack
@@ -178,7 +186,39 @@ class MainActivity : AppCompatActivity() {
     private var orgsHere: List<Place> = emptyList()
     private var category: ChipDef? = null
     private val artExec: ExecutorService = Executors.newSingleThreadExecutor()
-    private val roofBuilder = Roofs.Builder()      // used on artExec only
+    /**
+     * The houses with their own walls and roofs, made by the map's worker threads for each
+     * tile it is about to draw - never on the screen's thread, and never waiting for the map
+     * to stand still.
+     */
+    private val houseProvider = object : GeometryTileProvider {
+        override fun getFeaturesForBounds(bounds: LatLngBounds, zoomLevel: Int): FeatureCollection {
+            val ht = houseTiles ?: return FeatureCollection.fromFeatures(ArrayList<Feature>())
+            val began = SystemClock.elapsedRealtime()
+            val list = ArrayList<Feature>(2048)
+            val houses = try {
+                ht.parts(bounds.longitudeWest, bounds.latitudeSouth, bounds.longitudeEast, bounds.latitudeNorth, if (zoomLevel >= 16) 6 else 3) { ring, b, h, paint ->
+                    val n = ring.size / 2
+                    val pts = ArrayList<Point>(n + 1)
+                    for (i in 0 until n) pts.add(Point.fromLngLat(ring[i * 2], ring[i * 2 + 1]))
+                    pts.add(pts[0])
+                    val f = Feature.fromGeometry(Polygon.fromLngLats(listOf<List<Point>>(pts)))
+                    f.addNumberProperty("b", b)
+                    f.addNumberProperty("h", h)
+                    f.addNumberProperty("p", paint)
+                    list.add(f)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "houses: $e")
+                0
+            }
+            val made = houseTilesMade.incrementAndGet()
+            if (houses > 0 && (made <= 6 || made % 40 == 0)) {
+                Log.i(TAG, "houses: tile at zoom " + zoomLevel + ", " + houses + " houses, " + list.size + " parts, " + (SystemClock.elapsedRealtime() - began) + " ms")
+            }
+            return FeatureCollection.fromFeatures(list)
+        }
+    }
 
     // what a route carries besides its lights
     private var decorated: Router.Route? = null
@@ -724,7 +764,6 @@ class MainActivity : AppCompatActivity() {
                 refreshPois()
                 refreshHouseNumbers()
                 refreshTrees()
-                refreshRoofs()
                 if (category != null) refreshCategory(showList = false)
                 update3dLabel()
             }
@@ -763,11 +802,26 @@ class MainActivity : AppCompatActivity() {
         val dark = Palette.dark
         styleDark = dark
         val json = StyleLoader.load(this, pk.tiles, dark, settings.satellite)
+        if (houseTilesOf != pk.tiles) {
+            houseTilesOf = pk.tiles
+            houseTiles = try {
+                HouseTiles(pk.tiles)
+            } catch (e: Exception) {
+                Log.w(TAG, "houses: no tiles to read: $e")
+                null
+            }
+        }
+        val houseLayers = try {
+            JSONObject(json).optJSONObject("metadata")?.optJSONObject("pointb:houses")
+        } catch (e: Exception) {
+            null
+        }
         showMapKind()
         m.setStyle(Style.Builder().fromJson(json), object : Style.OnStyleLoaded {
             override fun onStyleLoaded(loaded: Style) {
                 style = loaded
                 addMarkerImages(loaded)
+                houseLayers?.let { addHouses(loaded, it) }
                 flatBuildings = null
                 applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
                 Log.i(TAG, "map ready, data " + pk.version + (if (dark) ", dark" else ", light"))
@@ -780,9 +834,6 @@ class MainActivity : AppCompatActivity() {
                 treesKey = ""
                 treesShown = false
                 refreshTrees()
-                roofsKey = ""
-                roofsShown = false
-                refreshRoofs()
                 buildingShown = false
                 selected?.let { showPlace(it, moveCamera = false) }
                 if (routeOn) drawRoute()
@@ -853,7 +904,7 @@ class MainActivity : AppCompatActivity() {
         val st = style ?: return
         if (flatBuildings == flat) return
         flatBuildings = flat
-        for (id in arrayOf("building-3d", "building-3d-lit", "building-roof", "trees-3d", "roofs-3d", "bsel-3d")) {
+        for (id in arrayOf("building-3d", "building-3d-lit", "building-roof", "trees-3d", "houses-3d", "roofs-3d", "bsel-3d")) {
             st.getLayer(id)?.setProperties(PropertyFactory.visibility(if (flat) Property.NONE else Property.VISIBLE))
         }
         // over a photograph there are no drawn buildings: a tapped one is always shown by its outline
@@ -863,6 +914,46 @@ class MainActivity : AppCompatActivity() {
         }
         for (id in arrayOf("bsel-fill", "bsel-line")) {
             st.getLayer(id)?.setProperties(PropertyFactory.visibility(if (plan) Property.VISIBLE else Property.NONE))
+        }
+    }
+
+    /** The source of the houses, and their layers as the style describes them in its metadata. */
+    private fun addHouses(st: Style, meta: JSONObject) {
+        if (houseTiles == null) return
+        try {
+            st.addSource(
+                CustomGeometrySource(
+                    "houses",
+                    // tiles of zoom 15 and 16, the latter stretched for closer looks
+                    CustomGeometrySourceOptions().withMinZoom(15).withMaxZoom(16).withClip(true).withBuffer(32).withTolerance(0.1f),
+                    houseProvider,
+                ),
+            )
+            val before = meta.optString("before")
+            val defs = meta.getJSONArray("layers")
+            for (i in 0 until defs.length()) {
+                val d = defs.getJSONObject(i)
+                val paint = d.getJSONObject("paint")
+                val layer = FillExtrusionLayer(d.getString("id"), "houses")
+                d.optJSONArray("filter")?.let { layer.setFilter(Expression.raw(it.toString())) }
+                if (d.has("minzoom")) layer.minZoom = d.getDouble("minzoom").toFloat()
+                val props = ArrayList<org.maplibre.android.style.layers.PropertyValue<*>>()
+                props.add(PropertyFactory.fillExtrusionColor(Expression.raw(paint.getJSONArray("fill-extrusion-color").toString())))
+                props.add(PropertyFactory.fillExtrusionHeight(Expression.raw(paint.getJSONArray("fill-extrusion-height").toString())))
+                props.add(PropertyFactory.fillExtrusionBase(Expression.raw(paint.getJSONArray("fill-extrusion-base").toString())))
+                when (val o = paint.opt("fill-extrusion-opacity")) {
+                    is org.json.JSONArray -> props.add(PropertyFactory.fillExtrusionOpacity(Expression.raw(o.toString())))
+                    is Number -> props.add(PropertyFactory.fillExtrusionOpacity(o.toFloat()))
+                }
+                if (paint.has("fill-extrusion-vertical-gradient")) {
+                    props.add(PropertyFactory.fillExtrusionVerticalGradient(paint.getBoolean("fill-extrusion-vertical-gradient")))
+                }
+                layer.setProperties(*props.toTypedArray())
+                if (before.isNotEmpty() && st.getLayer(before) != null) st.addLayerBelow(layer, before) else st.addLayer(layer)
+            }
+            Log.i(TAG, "houses: source and " + defs.length() + " layers added")
+        } catch (e: Exception) {
+            Log.w(TAG, "houses: $e")
         }
     }
 
@@ -3558,62 +3649,6 @@ class MainActivity : AppCompatActivity() {
     // ---------------------------------------------------------- house roofs
 
     /** Builds pitched roofs over the houses around the middle of the screen when the map is tilted and close. */
-    private fun refreshRoofs(again: Boolean = false) {
-        val m = map ?: return
-        if (style == null) return
-        val pos = m.cameraPosition
-        val c = pos.target
-        if (c == null || flatBuildings != false || settings.satellite) {
-            if (roofsShown) setSource("roofs", EMPTY_FC)
-            roofsShown = false
-            roofsKey = ""
-            return
-        }
-        // Zoomed out the houses that are built stay as they are: the style fades them out
-        // below 15.6, and there are too many new ones on the screen to build.
-        if (pos.zoom < 15.8) return
-        // a new look around once in 250 m, or once the map is turned by a quarter
-        val key = floor(c.latitude * 450).toString() + "," + floor(c.longitude * 285) + "," + floor(((pos.bearing + 45.0) % 360.0) / 90.0)
-        if (key == roofsKey && !again) return
-        if (key != roofsKey) ui.postDelayed({ if (roofsKey == key) refreshRoofs(again = true) }, 1500L)
-        roofsKey = key
-        val asked = SystemClock.elapsedRealtime()
-        val shapes: List<Feature> = try {
-            m.queryRenderedFeatures(RectF(0f, mapView.height * (if (pos.tilt > 30.0) 0.12f else 0f), mapView.width.toFloat(), mapView.height.toFloat()), "building-3d")
-        } catch (e: Exception) {
-            emptyList()
-        }
-        val houses = ArrayList<Roofs.House>()
-        for (f in shapes) {
-            val height = (f.getNumberProperty("render_height") ?: 5).toDouble()
-            if (height > 11.0) continue
-            when (val g = f.geometry()) {
-                is Polygon -> g.coordinates().firstOrNull()?.let { houses.add(Roofs.House(flat(it), height)) }
-                is MultiPolygon -> for (poly in g.coordinates()) poly.firstOrNull()?.let { houses.add(Roofs.House(flat(it), height)) }
-                else -> {}
-            }
-        }
-        val asking = SystemClock.elapsedRealtime() - asked
-        artExec.execute {
-            val began = SystemClock.elapsedRealtime()
-            val json = try {
-                // a house once built keeps its look; the ones left far behind are let go
-                roofBuilder.update(houses, c.latitude, c.longitude, 600.0, 900.0, 1000)
-            } catch (e: Exception) {
-                Log.w(TAG, "roofs: $e")
-                EMPTY_FC
-            }
-            val held = roofBuilder.size
-            ui.post {
-                if (roofsKey == key) {
-                    setSource("roofs", json)
-                    roofsShown = true
-                    Log.i(TAG, "roofs: " + houses.size + " low buildings on the screen, " + held + " houses held, " + json.length / 1024 + " KB of roofs, asked in " + asking + " ms, built in " + (SystemClock.elapsedRealtime() - began) + " ms")
-                }
-            }
-        }
-    }
-
     // ------------------------------------------------- the tapped building
 
     /** Shows the outline of the building under a tap (a glowing block when the map is tilted). */

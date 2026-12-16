@@ -237,14 +237,15 @@ grep -q "home: route asked" work/report/logcat.txt || { echo "ERROR: the home bu
 grep -q -E "building of .*: [0-9]+ organisations" work/report/logcat.txt || { echo "ERROR: no organisations were found for a downtown address"; exit 1; }
 grep -q -E "trees: .* [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no trees were planted"; exit 1; }
 grep -q -E "trees: [1-9][0-9]* of the city" work/report/logcat.txt || echo "WARNING: the data pack has no city trees yet"
-grep -h -o "roofs: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -4
+grep -h -o "houses: .*" work/report/logcat.txt | head -12
 grep -h -o "route cameras: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -6
 grep -h -o "lanes shown: .*" work/report/logcat.txt | sort | uniq -c | head -4
 grep -h -o "building outline: .*" work/report/logcat.txt | head -6
 grep -q "lanes shown: 4, to follow 2" work/report/logcat.txt || { echo "ERROR: the lanes row was not shown"; exit 1; }
 grep -q "route cameras: [1-9]" work/report/logcat.txt || { echo "ERROR: no route counted its enforcement cameras"; exit 1; }
 grep -h -o "building outline: .*" work/report/logcat.txt | tail -3
-grep -q -E "roofs: [0-9]+ low buildings on the screen, [1-9][0-9]* houses held, [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no pitched roofs were built over a residential street"; exit 1; }
+grep -q "houses: source and 2 layers added" work/report/logcat.txt || { echo "ERROR: the houses source was not added"; exit 1; }
+grep -q -E "houses: tile at zoom 1[56], [1-9][0-9]* houses" work/report/logcat.txt || { echo "ERROR: no houses were built for the tiles of a residential street"; exit 1; }
 grep -q "building outline:" work/report/logcat.txt || { echo "ERROR: a tapped building was not outlined"; exit 1; }
 grep -q "satellite: true" work/report/logcat.txt || { echo "ERROR: the satellite view was not switched on"; exit 1; }
 if grep -q "voice pack installed" work/report/logcat.txt; then

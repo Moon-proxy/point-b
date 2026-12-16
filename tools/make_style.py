@@ -335,11 +335,11 @@ def house_colours(dark):
     return out
 
 
-add(id="houses-3d", type="fill-extrusion", source="roofs", minzoom=15.5, filter=["<", ["get", "p"], 10],
+add(id="houses-3d", type="fill-extrusion", source="houses", minzoom=15.5, filter=["<", ["get", "p"], 10],
     paint={"fill-extrusion-color": house_colours(False),
            "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
            "fill-extrusion-opacity": zlin(15.5, 0, 15.9, 1)})
-add(id="roofs-3d", type="fill-extrusion", source="roofs", minzoom=15.5, filter=[">=", ["get", "p"], 10],
+add(id="roofs-3d", type="fill-extrusion", source="houses", minzoom=15.5, filter=[">=", ["get", "p"], 10],
     paint={"fill-extrusion-color": house_colours(False),
            "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
            "fill-extrusion-vertical-gradient": False, "fill-extrusion-opacity": zlin(15.5, 0, 15.9, 1)})
@@ -603,7 +603,6 @@ style = {
         "routehead": {"type": "geojson", "data": EMPTY},
         "trees": {"type": "geojson", "data": EMPTY},
         "treepts": {"type": "geojson", "data": EMPTY},
-        "roofs": {"type": "geojson", "data": EMPTY},
         "bsel": {"type": "geojson", "data": EMPTY},
     },
     "layers": layers,
@@ -658,7 +657,7 @@ def dark_style():
         if layer["id"] in ("houses-3d", "roofs-3d"):
             layer["paint"]["fill-extrusion-color"] = house_colours(True)
             continue
-        base = layer.get("source", "omt") in ("omt", "hnum", "trees", "treepts", "roofs") or layer["type"] == "background"
+        base = layer.get("source", "omt") in ("omt", "hnum", "trees", "treepts", "houses") or layer["type"] == "background"
         paint = layer.get("paint", {})
         for key in list(paint):
             if key == "text-halo-color":
@@ -697,7 +696,7 @@ def sat_style():
                "paint": {"fill-color": "#000000", "fill-opacity": 0.01}}]
     for layer in out["layers"]:
         src = layer.get("source", "omt")
-        if layer["type"] == "background" or src in ("trees", "treepts", "roofs") or layer["id"] == "bsel-3d":
+        if layer["type"] == "background" or src in ("trees", "treepts", "houses") or layer["id"] == "bsel-3d":
             continue
         if src != "omt":
             layers.append(layer)
@@ -717,6 +716,21 @@ def sat_style():
     return out
 
 
+HOUSE_LAYERS = ("houses-3d", "roofs-3d")
+
+
+def detach_houses(st):
+    """The houses come from a source the app makes at run time (it builds them tile by tile
+    from the building outlines), so their layers travel in the style's metadata: the app adds
+    them under the layer named "before" once its source is there."""
+    ids = [l["id"] for l in st["layers"]]
+    last = max(ids.index(i) for i in HOUSE_LAYERS)
+    before = next(i for i in ids[last + 1:] if i not in HOUSE_LAYERS)
+    defs = [l for l in st["layers"] if l["id"] in HOUSE_LAYERS]
+    st["layers"] = [l for l in st["layers"] if l["id"] not in HOUSE_LAYERS]
+    st.setdefault("metadata", {})["pointb:houses"] = {"before": before, "layers": defs}
+
+
 def write(path, what):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
@@ -733,6 +747,8 @@ def main():
     photo_style = sat_style()
     # windows are lit at night only
     style["layers"] = [l for l in style["layers"] if l["id"] != "building-3d-lit"]
+    detach_houses(style)
+    detach_houses(night_style)
     write(out, style)
     night = out[:-5] + "-dark.json" if out.endswith(".json") else out + "-dark"
     write(night, night_style)
