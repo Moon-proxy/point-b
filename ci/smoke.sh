@@ -232,6 +232,8 @@ grep -h -o "neural voice: .*" work/report/logcat.txt | tail -6
 grep -h -o "voice download: .*\|voice pack.*" work/report/logcat.txt | tail -3
 grep -q "favourites: 1" work/report/logcat.txt || { echo "ERROR: a place was not added to favourites"; exit 1; }
 grep -h -o "home: .*\|locate: .*\|trip camera: .*" work/report/logcat.txt | sort | uniq -c | head -20
+grep -h -o "window [0-9x]* dp: .*" work/report/logcat.txt | uniq | head -6
+grep -q "dp: compact panels" work/report/logcat.txt || { echo "ERROR: a half-height window did not get the compact panels"; exit 1; }
 grep -q "home: set" work/report/logcat.txt || { echo "ERROR: a place was not made the home"; exit 1; }
 grep -q "home: route asked" work/report/logcat.txt || { echo "ERROR: the home button did not ask for a route"; exit 1; }
 grep -q -E "building of .*: [0-9]+ organisations" work/report/logcat.txt || { echo "ERROR: no organisations were found for a downtown address"; exit 1; }

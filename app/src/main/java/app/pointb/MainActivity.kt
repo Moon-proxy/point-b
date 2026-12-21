@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PointF
@@ -417,6 +418,80 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------ lifecycle
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyCompact()
+    }
+
+    private var compact: Boolean? = null
+
+    /**
+     * In a short window - half of a split screen, or the phone on its side - the panels of a
+     * trip are made small and slim, so that most of the window is left to the map.
+     */
+    private fun applyCompact() {
+        val small = resources.configuration.screenHeightDp in 1..599
+        if (compact == small) return
+        compact = small
+        fun margins(v: View, l: Int, t: Int, r: Int, b: Int) {
+            val lp = v.layoutParams as ViewGroup.MarginLayoutParams
+            lp.setMargins(dp(l), dp(t), dp(r), dp(b))
+            v.layoutParams = lp
+        }
+        fun size(v: View, w: Int, h: Int) {
+            val lp = v.layoutParams
+            if (w > 0) lp.width = dp(w)
+            lp.height = dp(h)
+            v.layoutParams = lp
+        }
+        // the banner with the next turn
+        if (small) margins(tripTop, 8, 6, 8, 0) else margins(tripTop, 12, 12, 12, 0)
+        (tripTop as ViewGroup).getChildAt(0)?.let {
+            if (small) it.setPadding(dp(10), dp(6), dp(10), dp(7)) else it.setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        if (small) size(tripArrow, 40, 40) else size(tripArrow, 56, 56)
+        tripDistance.textSize = if (small) 20f else 27f
+        tripInstruction.textSize = if (small) 14f else 16.5f
+        tripInstruction.maxLines = if (small) 2 else 3
+        size(tripLanes, 0, if (small) 28 else 40)
+        (tripLanes.layoutParams as ViewGroup.MarginLayoutParams).topMargin = dp(if (small) 3 else 6)
+        // the card with the time left, on the bottom edge
+        (tripBottom as ViewGroup).getChildAt(0)?.let {
+            if (small) it.setPadding(dp(14), dp(6), dp(8), dp(6)) else it.setPadding(dp(18), dp(10), dp(12), dp(10))
+        }
+        tripLeft.textSize = if (small) 17f else 21f
+        tripEta.textSize = if (small) 12.5f else 14f
+        findViewById<MaterialButton>(R.id.tripStop)?.let { b ->
+            b.insetTop = if (small) 0 else dp(6)
+            b.insetBottom = if (small) 0 else dp(6)
+            b.minHeight = dp(if (small) 36 else 48)
+            b.minimumHeight = dp(if (small) 36 else 48)
+            b.textSize = if (small) 13f else 14f
+        }
+        // the speed: across and low on the left, clear of the banner
+        val badge = speedBadge as LinearLayout
+        badge.orientation = if (small) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        badge.gravity = if (small) Gravity.CENTER_VERTICAL else Gravity.CENTER_HORIZONTAL
+        badge.minimumWidth = if (small) 0 else dp(66)
+        (badge.layoutParams as FrameLayout.LayoutParams).let {
+            it.gravity = if (small) Gravity.BOTTOM or Gravity.START else Gravity.CENTER_VERTICAL or Gravity.START
+            it.bottomMargin = dp(if (small) 62 else 0)
+            badge.layoutParams = it
+        }
+        if (small) size(limitBox, 40, 46) else size(limitBox, 48, 54)
+        (limitBox.layoutParams as ViewGroup.MarginLayoutParams).let {
+            it.bottomMargin = dp(if (small) 0 else 4)
+            it.marginEnd = dp(if (small) 7 else 0)
+        }
+        limitSign.textSize = if (small) 19f else 23f
+        speedNow.textSize = if (small) 22f else 28f
+        speedUnit.textSize = if (small) 10f else 11f
+        (speedUnit.layoutParams as ViewGroup.MarginLayoutParams).marginStart = dp(if (small) 3 else 0)
+        tripTop.requestLayout()
+        tripBottom.requestLayout()
+        Log.i(TAG, "window " + resources.configuration.screenWidthDp + "x" + resources.configuration.screenHeightDp + " dp: " + (if (small) "compact" else "full") + " panels")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MapLibre.getInstance(this)
@@ -478,6 +553,12 @@ class MainActivity : AppCompatActivity() {
         tripPuck = findViewById(R.id.tripPuck)
         tripPuck.setImageBitmap(Icons.navigationPuck(this))
         tripPuck.cameraDistance = 9000f * resources.displayMetrics.density
+        // the trip card lies on the bottom edge: rounded at the top only
+        (tripBottom as com.google.android.material.card.MaterialCardView).let { card ->
+            card.shapeAppearanceModel = card.shapeAppearanceModel.toBuilder()
+                .setBottomLeftCornerSize(0f).setBottomRightCornerSize(0f).build()
+        }
+        applyCompact()
         routeCamsBadge = findViewById(R.id.routeCams)
         routeCamsIcon = findViewById(R.id.routeCamsIcon)
         routeCamsCount = findViewById(R.id.routeCamsCount)

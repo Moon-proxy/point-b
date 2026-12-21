@@ -858,8 +858,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginBottom="26dp"
         android:visibility="gone"
         app:cardBackgroundColor="@android:color/white"
         app:cardCornerRadius="20dp"
@@ -872,9 +870,9 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="18dp"
-            android:paddingTop="12dp"
+            android:paddingTop="10dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="12dp">
+            android:paddingBottom="10dp">
 
             <LinearLayout
                 android:layout_width="0dp"
