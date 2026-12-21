@@ -487,6 +487,20 @@ class MainActivity : AppCompatActivity() {
         speedNow.textSize = if (small) 22f else 28f
         speedUnit.textSize = if (small) 10f else 11f
         (speedUnit.layoutParams as ViewGroup.MarginLayoutParams).marginStart = dp(if (small) 3 else 0)
+        // the buttons on the right: smaller, and down by the trip card, clear of the banner
+        findViewById<View>(R.id.sideButtons)?.let { side ->
+            (side.layoutParams as FrameLayout.LayoutParams).let {
+                it.gravity = if (small) Gravity.END or Gravity.BOTTOM else Gravity.END or Gravity.CENTER_VERTICAL
+                it.bottomMargin = dp(if (small) 60 else 0)
+                side.layoutParams = it
+            }
+            side.scaleX = if (small) 0.75f else 1f
+            side.scaleY = side.scaleX
+            side.post {
+                side.pivotX = side.width.toFloat()
+                side.pivotY = if (small) side.height.toFloat() else side.height / 2f
+            }
+        }
         tripTop.requestLayout()
         tripBottom.requestLayout()
         Log.i(TAG, "window " + resources.configuration.screenWidthDp + "x" + resources.configuration.screenHeightDp + " dp: " + (if (small) "compact" else "full") + " panels")
