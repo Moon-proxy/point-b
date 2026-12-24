@@ -37,7 +37,8 @@ https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE); the sample cod
 TXT
 cp LICENSE MODEL-LICENSE.txt
 REPO="${GITHUB_REPOSITORY:-Moon-proxy/point-b}"
-gh release view voice -R "$REPO" >/dev/null 2>&1 || gh release create voice -R "$REPO" --title "Offline voice" --notes-file NOTES.md
+# never the "latest" release: the app looks for its own updates under that name
+gh release view voice -R "$REPO" >/dev/null 2>&1 || gh release create voice -R "$REPO" --title "Offline voice" --notes-file NOTES.md --latest=false
 gh release upload voice -R "$REPO" --clobber $FILES voice.json MODEL-LICENSE.txt
-gh release edit voice -R "$REPO" --notes-file NOTES.md >/dev/null
+gh release edit voice -R "$REPO" --notes-file NOTES.md --latest=false >/dev/null
 echo "voice pack published"

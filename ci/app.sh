@@ -68,9 +68,9 @@ print(json.dumps({"version": ver, "apk": os.path.basename(apk), "size": os.path.
 PYEOF
   cat work/update.json
   gh release create "v$VER" "work/point-b-$VER.apk" work/update.json --title "Point B $VER" --latest "${NOTES[@]}"
-  # keep the last 5 app releases
+  # keep the last 5 app releases (tags like v0.1.47 only: "voice" and "data" hold what the app downloads)
   gh release list --limit 100 --json tagName,createdAt \
-      --jq '[.[] | select(.tagName | startswith("v"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \
+      --jq '[.[] | select(.tagName | test("^v[0-9]"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \
     | while read -r old; do [ -n "$old" ] && gh release delete "$old" --yes --cleanup-tag || true; done
 fi
 echo "version=$VER" > work/report/version.txt
