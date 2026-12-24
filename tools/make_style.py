@@ -271,10 +271,13 @@ add(id="building-flat", type="fill", source_layer="building", minzoom=15,
     paint={"fill-color": BUILDING, "fill-outline-color": BUILDING_LINE,
            "fill-opacity": zlin(15.0, 0.0, 15.3, 1)})
 # A building the user has tapped: its outline on the flat map, a glowing block in 3D.
-add(id="bsel-fill", type="fill", source="bsel", layout={"visibility": "none"},
-    paint={"fill-color": "#f57c00", "fill-opacity": 0.22})
-add(id="bsel-line", type="line", source="bsel", layout={"visibility": "none", "line-join": "round"},
-    paint={"line-color": "#f57c00", "line-width": zlin(14, 2, 18, 4)})
+# A tapped building: its outline in dashes ("foot"); in 3D also a crown of dashes along the top
+# of its walls ("crown") and the dashed outline drawn over the buildings.
+FOOT = ["==", ["get", "kind"], "foot"]
+add(id="bsel-fill", type="fill", source="bsel", filter=FOOT, layout={"visibility": "none"},
+    paint={"fill-color": "#f57c00", "fill-opacity": 0.14})
+add(id="bsel-line", type="line", source="bsel", filter=FOOT, layout={"visibility": "none", "line-join": "round"},
+    paint={"line-color": "#f57c00", "line-width": zlin(14, 2, 18, 3.5), "line-dasharray": [2, 1.6]})
 # The city's own trees on the flat map: a green dot each, the size of a crown.
 add(id="trees-2d", type="circle", source="treepts", minzoom=15.5, layout={"visibility": "none"},
     paint={"circle-color": ["match", ["get", "c"], 1, "#5f9a4e", "#6fae5a"],
@@ -343,9 +346,10 @@ add(id="roofs-3d", type="fill-extrusion", source="houses", minzoom=15.5, filter=
     paint={"fill-extrusion-color": house_colours(False),
            "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
            "fill-extrusion-vertical-gradient": False, "fill-extrusion-opacity": zlin(15.5, 0, 15.9, 1)})
-add(id="bsel-3d", type="fill-extrusion", source="bsel",
-    paint={"fill-extrusion-color": "#f57c00", "fill-extrusion-height": ["+", ["get", "h"], 1.4],
-           "fill-extrusion-base": ["get", "b"], "fill-extrusion-opacity": 0.5})
+add(id="bsel-3d", type="fill-extrusion", source="bsel", filter=["==", ["get", "kind"], "crown"],
+    paint={"fill-extrusion-color": "#f57c00", "fill-extrusion-height": ["get", "h"],
+           "fill-extrusion-base": ["get", "b"], "fill-extrusion-opacity": 1,
+           "fill-extrusion-vertical-gradient": False})
 # Trees of the woods, raised by the app around the middle of the screen when the map is tilted.
 add(id="trees-3d", type="fill-extrusion", source="trees", minzoom=15.4,
     paint={"fill-extrusion-color": ["match", ["get", "c"], 0, "#7a5a3c", 1, "#5f9a4e", 2, "#6fae5a", 3, "#4f8a47",
@@ -360,6 +364,8 @@ path_and_rail("bridge")
 # --------------------------------------- road reports and routes of the app ---
 # Above roads and buildings, below every label, so street names along the way stay readable.
 # Winter road conditions and stretches of roadwork from 511 Alberta (only with the user's key).
+add(id="bsel-base", type="line", source="bsel", filter=FOOT, layout={"line-join": "round"},
+    paint={"line-color": "#f57c00", "line-width": zlin(14, 1.6, 18, 3), "line-dasharray": [2, 1.6], "line-opacity": 0.9})
 add(id="cond-line", type="line", source="roads511", filter=["==", ["get", "kind"], "cond"],
     layout={"line-cap": "round", "line-join": "round"},
     paint={"line-color": ["match", ["get", "level"], 0, "#2f9e44", 1, "#f08c00", 2, "#e03131", "#862e9c"],
@@ -696,7 +702,7 @@ def sat_style():
                "paint": {"fill-color": "#000000", "fill-opacity": 0.01}}]
     for layer in out["layers"]:
         src = layer.get("source", "omt")
-        if layer["type"] == "background" or src in ("trees", "treepts", "houses") or layer["id"] == "bsel-3d":
+        if layer["type"] == "background" or src in ("trees", "treepts", "houses") or layer["id"] in ("bsel-3d", "bsel-base"):
             continue
         if src != "omt":
             layers.append(layer)

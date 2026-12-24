@@ -386,6 +386,66 @@ class SearchDb(file: File) : Closeable {
         return if (Geo.distanceM(lat, lon, p.lat, p.lon) <= maxM) p else null
     }
 
+    private fun inside(lon: Double, lat: Double, ring: DoubleArray): Boolean {
+        var hit = false
+        val n = ring.size / 2
+        var j = n - 1
+        for (i in 0 until n) {
+            val xi = ring[i * 2]
+            val yi = ring[i * 2 + 1]
+            val xj = ring[j * 2]
+            val yj = ring[j * 2 + 1]
+            if ((yi > lat) != (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) hit = !hit
+            j = i
+        }
+        return hit
+    }
+
+    private fun box(ring: DoubleArray, margin: Double): Array<String> {
+        var w = 180.0
+        var e = -180.0
+        var s = 90.0
+        var n = -90.0
+        for (i in 0 until ring.size / 2) {
+            w = minOf(w, ring[i * 2])
+            e = maxOf(e, ring[i * 2])
+            s = minOf(s, ring[i * 2 + 1])
+            n = maxOf(n, ring[i * 2 + 1])
+        }
+        return arrayOf((s - margin).toString(), (n + margin).toString(), (w - margin * 1.6).toString(), (e + margin * 1.6).toString())
+    }
+
+    /** The address inside a building's outline ([ring]: lon, lat, ...) nearest its middle, or null. */
+    fun addressIn(ring: DoubleArray, lat: Double, lon: Double): Place? {
+        val sql = "SELECT $addrCols FROM addr a WHERE a.lat BETWEEN ? AND ? AND a.lon BETWEEN ? AND ? LIMIT 400"
+        var best: Place? = null
+        var bestD = Double.MAX_VALUE
+        db.rawQuery(sql, box(ring, 0.00002)).use { c ->
+            while (c.moveToNext()) {
+                val p = readAddress(c)
+                if (!inside(p.lon, p.lat, ring)) continue
+                val d = Geo.distanceM(lat, lon, p.lat, p.lon)
+                if (d < bestD) {
+                    bestD = d
+                    best = p
+                }
+            }
+        }
+        return best
+    }
+
+    /** The places that stand inside a building's outline ([ring]: lon, lat, ...). */
+    fun placesIn(ring: DoubleArray, limit: Int = 400): List<Place> {
+        val out = ArrayList<Place>()
+        db.rawQuery("SELECT $poiCols FROM poi p WHERE p.lat BETWEEN ? AND ? AND p.lon BETWEEN ? AND ? LIMIT 2000", box(ring, 0.00002)).use { c ->
+            while (c.moveToNext() && out.size < limit) {
+                val p = readPoi(c)
+                if (inside(p.lon, p.lat, ring)) out.add(p)
+            }
+        }
+        return out
+    }
+
     /** A well-known place with a mapped entrance near a point (used by the automated test). */
     fun withEntranceNear(lat: Double, lon: Double): Place? {
         if (!hasBuildings) return null

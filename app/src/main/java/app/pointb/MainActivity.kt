@@ -999,7 +999,7 @@ class MainActivity : AppCompatActivity() {
         val st = style ?: return
         if (flatBuildings == flat) return
         flatBuildings = flat
-        for (id in arrayOf("building-3d", "building-3d-lit", "building-roof", "trees-3d", "houses-3d", "roofs-3d", "bsel-3d")) {
+        for (id in arrayOf("building-3d", "building-3d-lit", "building-roof", "trees-3d", "houses-3d", "roofs-3d", "bsel-3d", "bsel-base")) {
             st.getLayer(id)?.setProperties(PropertyFactory.visibility(if (flat) Property.NONE else Property.VISIBLE))
         }
         // over a photograph there are no drawn buildings: a tapped one is always shown by its outline
@@ -1154,7 +1154,7 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             emptyList()
         }
-        highlightBuilding(pt)
+        val bld = highlightBuilding(pt)
         val star = marks.firstOrNull { it.hasProperty("f") }
         if (star != null) {
             favorites.all().getOrNull(star.getNumberProperty("f").toInt())?.let { showPlace(it, moveCamera = false) }
@@ -1241,6 +1241,11 @@ class MainActivity : AppCompatActivity() {
                 ?.let { conditions511.getOrNull(it.getNumberProperty("i").toInt()) }
             if (condition != null) {
                 showPlace(conditionPlace(condition, point), moveCamera = false)
+                return
+            }
+            if (bld != null) {
+                // a building: what can be done with it
+                showBuilding(bld)
                 return
             }
             hidePlace()
@@ -1517,7 +1522,7 @@ class MainActivity : AppCompatActivity() {
         val g = db?.groups?.get(p.grp)
         placeTitle.text = p.name
         val subtitle = when {
-            p.id == INCIDENT_ID || p.id == CAMERA_ID -> p.cat
+            p.id == INCIDENT_ID || p.id == CAMERA_ID || p.id == BUILDING_ID -> p.cat
             p.isAddress && p.id < 0 && p.name == getString(R.string.point_on_map) -> ""
             p.isAddress -> getString(R.string.kind_address)
             else -> {
@@ -3361,6 +3366,15 @@ class MainActivity : AppCompatActivity() {
         placeOrgs.visibility = View.GONE
         val d = db ?: return
         if (p.id == INCIDENT_ID || p.id == CAMERA_ID) return
+        if (p.id == BUILDING_ID) {
+            val list = buildingOrgs.orEmpty()
+            if (list.isNotEmpty()) {
+                orgsHere = list
+                placeOrgs.text = getString(R.string.orgs_in_building, list.size)
+                placeOrgs.visibility = View.VISIBLE
+            }
+            return
+        }
         dbExec.execute {
             val list = try {
                 d.inBuilding(p)
@@ -3747,8 +3761,14 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------- the tapped building
 
     /** Shows the outline of the building under a tap (a glowing block when the map is tilted). */
-    private fun highlightBuilding(pt: PointF) {
-        val m = map ?: return
+    /** A tapped building: its outline as lon, lat, ... (closed), its height, and its middle. */
+    private class Bld(val ring: DoubleArray, val height: Double, val lat: Double, val lon: Double)
+
+    private var buildingOrgs: List<Place>? = null
+    private var buildingGen = 0
+
+    private fun highlightBuilding(pt: PointF): Bld? {
+        val m = map ?: return null
         val layers = arrayOf("building-3d", "building-3d-lit", "building-flat", "building-hit")
         val hits: List<Feature> = try {
             m.queryRenderedFeatures(pt, *layers).filter { it.geometry() is Polygon || it.geometry() is MultiPolygon }
@@ -3758,7 +3778,7 @@ class MainActivity : AppCompatActivity() {
         if (hits.isEmpty()) {
             if (buildingShown) setSource("bsel", EMPTY_FC)
             buildingShown = false
-            return
+            return null
         }
         // The map keeps the buildings of a tile that look alike as ONE shape of many parts, so
         // the shape under the finger may be a whole district. The part that was tapped is the one
@@ -3834,23 +3854,131 @@ class MainActivity : AppCompatActivity() {
         if (pick == null) {
             if (buildingShown) setSource("bsel", EMPTY_FC)
             buildingShown = false
-            return
+            return null
         }
-        // a little wider than the building itself: walls that lie in one plane flicker
         val flatRing = DoubleArray(pick.ring.size * 2)
+        var clat = 0.0
+        var clon = 0.0
         for (i in pick.ring.indices) {
             flatRing[i * 2] = pick.ring[i].longitude()
             flatRing[i * 2 + 1] = pick.ring[i].latitude()
+            if (i < pick.ring.size - 1) {
+                clon += pick.ring[i].longitude() / (pick.ring.size - 1)
+                clat += pick.ring[i].latitude() / (pick.ring.size - 1)
+            }
         }
+        // the outline a little wider than the building: lines and walls that lie in one plane flicker
         val wide = Roofs.widen(flatRing, 0.45)
         val coords = JSONArray()
         for (i in 0 until wide.size / 2) coords.put(JSONArray().put(wide[i * 2]).put(wide[i * 2 + 1]))
         val features = JSONArray().put(JSONObject().put("type", "Feature")
-            .put("properties", JSONObject().put("h", pick.height).put("b", pick.base))
+            .put("properties", JSONObject().put("kind", "foot").put("h", pick.height).put("b", pick.base))
             .put("geometry", JSONObject().put("type", "Polygon").put("coordinates", JSONArray().put(coords))))
+        // a house with its own roof wears the crown at its eaves, out of reach of the overhang
+        val house = Roofs.plan(Roofs.House(flatRing, pick.height)) != null
+        val crownTop = pick.height + (if (house) 0.9 else 0.0)
+        for (dash in crown(Roofs.widen(flatRing, if (house) 0.95 else 0.35))) {
+            val ring = JSONArray()
+            for (i in 0 until dash.size / 2) ring.put(JSONArray().put(dash[i * 2]).put(dash[i * 2 + 1]))
+            ring.put(JSONArray().put(dash[0]).put(dash[1]))
+            features.put(JSONObject().put("type", "Feature")
+                .put("properties", JSONObject().put("kind", "crown").put("h", crownTop + 0.55).put("b", crownTop - 0.25))
+                .put("geometry", JSONObject().put("type", "Polygon").put("coordinates", JSONArray().put(ring))))
+        }
         setSource("bsel", collection(features))
         buildingShown = true
-        Log.i(TAG, "building outline: 1 of " + parts + " part(s), " + pick.height + " m" + (if (best == null) " (nearest)" else ""))
+        Log.i(TAG, "building outline: 1 of " + parts + " part(s), " + pick.height + " m, " + (features.length() - 1) + " dashes" + (if (best == null) " (nearest)" else ""))
+        return Bld(flatRing, pick.height, clat, clon)
+    }
+
+    /**
+     * Dashes along an outline (lon, lat, ..., closed), each a thin band to raise on the map: as
+     * lon, lat, ... of its four corners. Longer dashes for bigger buildings.
+     */
+    private fun crown(ring: DoubleArray): List<DoubleArray> {
+        val n = ring.size / 2 - 1
+        if (n < 3) return emptyList()
+        val k = cos(Math.toRadians(ring[1]))
+        val x = DoubleArray(n + 1) { (ring[it * 2] - ring[0]) * k * 111_320.0 }
+        val y = DoubleArray(n + 1) { (ring[it * 2 + 1] - ring[1]) * 111_320.0 }
+        var perimeter = 0.0
+        var twice = 0.0
+        for (i in 0 until n) {
+            perimeter += kotlin.math.hypot(x[i + 1] - x[i], y[i + 1] - y[i])
+            twice += x[i] * y[i + 1] - x[i + 1] * y[i]
+        }
+        val dash = (perimeter / 40.0).coerceIn(1.1, 6.0)
+        val gap = dash * 0.75
+        val w = (perimeter / 170.0).coerceIn(0.35, 1.3)
+        val side = if (twice >= 0) 1.0 else -1.0
+        val out = ArrayList<DoubleArray>()
+        var phase = 0.0
+        for (i in 0 until n) {
+            val len = kotlin.math.hypot(x[i + 1] - x[i], y[i + 1] - y[i])
+            if (len < 0.01) continue
+            val dx = (x[i + 1] - x[i]) / len
+            val dy = (y[i + 1] - y[i]) / len
+            // half the band out of the outline, half in
+            val nx = dy * side * w / 2
+            val ny = -dx * side * w / 2
+            var s = 0.0
+            while (s < len - 1e-6) {
+                val pos = phase % (dash + gap)
+                val run = if (pos < dash) min(dash - pos, len - s) else min(dash + gap - pos, len - s)
+                if (pos < dash && run > 0.05) {
+                    val ax = x[i] + dx * s
+                    val ay = y[i] + dy * s
+                    val bx = x[i] + dx * (s + run)
+                    val by = y[i] + dy * (s + run)
+                    val q = doubleArrayOf(ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, ax - nx, ay - ny)
+                    out.add(DoubleArray(8) { if (it % 2 == 0) ring[0] + q[it] / (k * 111_320.0) else ring[1] + q[it] / 111_320.0 })
+                }
+                s += run
+                phase += run
+            }
+            if (out.size > 400) break
+        }
+        return out
+    }
+
+    /** A tapped building that is not a place: its card with its address, what is inside and the routes. */
+    private fun showBuilding(b: Bld) {
+        val gen = ++buildingGen
+        val floors = Math.round(b.height / 3.3).toInt()
+        val kind = if (b.height >= 9.5 && floors >= 3) getString(R.string.kind_building_floors, floors) else getString(R.string.kind_building)
+        val bare = Place(BUILDING_ID, true, getString(R.string.kind_building), "pin", kind, "", "", "", "", b.lat, b.lon, 0)
+        val d = db
+        if (d == null) {
+            buildingOrgs = emptyList()
+            showPlace(bare, moveCamera = false)
+            return
+        }
+        dbExec.execute {
+            val address = try {
+                d.addressIn(b.ring, b.lat, b.lon) ?: d.nearestAddress(b.lat, b.lon, 18.0)
+            } catch (e: Exception) {
+                null
+            }
+            val p = if (address != null) {
+                bare.copy(name = address.name, addr = address.addr, lat = address.lat, lon = address.lon)
+            } else {
+                bare
+            }
+            val found = LinkedHashMap<Long, Place>()
+            try {
+                for (q in d.placesIn(b.ring)) found[q.id] = q
+                if (address != null) for (q in d.inBuilding(p)) found[q.id] = q
+            } catch (e: Exception) {
+                Log.w(TAG, "building: $e")
+            }
+            val orgs = found.values.sortedBy { it.name.lowercase(Locale.ROOT) }
+            ui.post {
+                if (gen != buildingGen || isDestroyed) return@post
+                buildingOrgs = orgs
+                showPlace(p, moveCamera = false)
+                Log.i(TAG, "building card: '" + p.name + "', " + orgs.size + " organisations")
+            }
+        }
     }
 
     // ------------------------------------------------------ satellite view
@@ -4028,6 +4156,7 @@ class MainActivity : AppCompatActivity() {
         private const val ENTRANCE_ANIM_MS = 30_000L
         private const val INCIDENT_ID = -3L
         private const val CAMERA_ID = -4L
+        private const val BUILDING_ID = -5L
         private const val FOUND_MAX = 3000
         private const val FOLLOW = 1.0            // how stiffly the marker follows the fixes on a route (1/s)
         private const val FREE_FOLLOW = 1.3       // and without a route, where walking needs a quicker answer

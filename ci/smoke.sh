@@ -242,7 +242,8 @@ grep -q -E "trees: [1-9][0-9]* of the city" work/report/logcat.txt || echo "WARN
 grep -h -o "houses: .*" work/report/logcat.txt | head -12
 grep -h -o "route cameras: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -6
 grep -h -o "lanes shown: .*" work/report/logcat.txt | sort | uniq -c | head -4
-grep -h -o "building outline: .*" work/report/logcat.txt | head -6
+grep -h -o "building outline: .*\|building card: .*" work/report/logcat.txt | head -8
+grep -q "building card: " work/report/logcat.txt || { echo "ERROR: a tapped house did not get its card"; exit 1; }
 grep -q "lanes shown: 4, to follow 2" work/report/logcat.txt || { echo "ERROR: the lanes row was not shown"; exit 1; }
 grep -q "route cameras: [1-9]" work/report/logcat.txt || { echo "ERROR: no route counted its enforcement cameras"; exit 1; }
 grep -h -o "building outline: .*" work/report/logcat.txt | tail -3
