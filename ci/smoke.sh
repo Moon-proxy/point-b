@@ -150,7 +150,8 @@ adb shell input keyevent KEYCODE_BACK;           sleep 2
 # a residential street: pitched roofs and the city's trees in 3D, the same trees as dots on the flat map
 launch "--es cam '51.0375,-114.1310,17.6,60'";   sleep 13; shot 57-roofs-and-trees-3d
 # a tap on a house among houses that the map keeps as one shape: only that house is outlined
-launch "--es demo tapcentre";                    sleep 4;  shot 57b-house-outline-3d
+launch "--es cam '51.03738,-114.13162,17.8,45'"; sleep 9
+launch "--es demo tapcentre";                    sleep 6;  shot 57b-house-card-3d
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 launch "--es cam '51.0375,-114.1310,16.6,60'";   sleep 12; shot 57c-roofs-trip-zoom
 launch "--es cam '51.0375,-114.1310,17.4,0'";    sleep 9;  shot 58-trees-flat-map
