@@ -21,6 +21,8 @@ Output: a SQLite file with
   stop(id, lat, lon, brg)        stop signs; brg = the direction of travel that has to stop
   tree(lat, lon, k)              the city's public trees, in millionths of a degree;
                          k = 0..2 a small, medium, large leafy tree, 3..5 the same for a conifer
+  bldg(id, lat, lon, kind, name, floors)    what a building is: a point inside it, the OSM kind
+                         (apartments, retail...), its name and floors (0 = not known)
   cam(id, lat, lon, kind, dir, name, src)   enforcement cameras; kind red | red+speed | speed,
                          dir = the direction of travel they watch, -1 = unknown
   grp(id, label, color, rank, map)
@@ -760,6 +762,75 @@ def attach_entrances(places, buildings, stats):
 
 # -------------------------------------------------------------- output ------
 
+# Kinds of building that say nothing worth showing ("yes"), or that the app tells by itself (a house
+# by its size and shape): such a building is kept only when it has a name or a number of floors.
+PLAIN_BUILDINGS = frozenset((
+    "yes", "house", "detached", "residential", "semidetached_house", "bungalow", "garage", "garages",
+    "shed", "roof", "carport", "hut", "cabin", "static_caravan", "outbuilding",
+))
+
+
+def inner_point(pts):
+    """A point inside the ring [(lat, lon), ...]: its middle, or the middle of its widest stretch there."""
+    n = len(pts)
+    lat = sum(q[0] for q in pts) / n
+    lon = sum(q[1] for q in pts) / n
+    xs = []
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        if (a[0] > lat) != (b[0] > lat):
+            xs.append(a[1] + (lat - a[0]) / (b[0] - a[0]) * (b[1] - a[1]))
+    xs.sort()
+    best = None
+    for i in range(0, len(xs) - 1, 2):
+        if xs[i] <= lon <= xs[i + 1]:
+            return lat, lon
+        if best is None or xs[i + 1] - xs[i] > best[1] - best[0]:
+            best = (xs[i], xs[i + 1])
+    return (lat, (best[0] + best[1]) / 2) if best else (lat, lon)
+
+
+def read_building_info(path, bbox, stats):
+    """What a building is: [(lat, lon, kind, name, floors)] for the buildings that have a name, a
+    telling kind (apartments, retail, school...) or a number of floors. The point lies inside the
+    building; the app finds the building a tap fell on by it."""
+    import osmium
+
+    out = []
+
+    class H(osmium.SimpleHandler):
+        def area(self, a):
+            kind = a.tags.get("building")
+            if not kind:
+                return
+            name = clean(a.tags.get("name") or "", 80)
+            floors = 0
+            m = re.match(r"\s*(\d{1,3})", a.tags.get("building:levels") or "")
+            if m:
+                floors = int(m.group(1))
+            if not name and kind in PLAIN_BUILDINGS and floors < 3:
+                return
+            try:
+                for outer in a.outer_rings():
+                    pts = [(n.location.lat, n.location.lon) for n in outer]
+                    if len(pts) < 4:
+                        continue
+                    lat, lon = inner_point(pts[:-1] if pts[0] == pts[-1] else pts)
+                    if bbox.has(lat, lon):
+                        out.append((lat, lon, clean(kind, 30), name, floors))
+            except Exception:
+                return
+
+    H().apply_file(str(path), locations=True)
+    stats["buildings_described"] = len(out)
+    stats["buildings_named"] = sum(1 for b in out if b[3])
+    kinds = defaultdict(int)
+    for b in out:
+        kinds[b[2]] += 1
+    stats["buildings_by_kind"] = dict(sorted(kinds.items(), key=lambda kv: -kv[1])[:25])
+    return out
+
+
 def read_trees(path, bbox, stats):
     """The city's inventory of public trees: (lat, lon, kind). Stumps and empty planting sites are left out."""
     out = []
@@ -786,7 +857,8 @@ def read_trees(path, bbox, stats):
     return out
 
 
-def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, version, stats, trees=(), indoor=()):
+def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, version, stats, trees=(), indoor=(),
+             described=()):
     if os.path.exists(out):
         os.remove(out)
     db = sqlite3.connect(out)
@@ -870,6 +942,12 @@ def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, versi
          ",".join(f"{q[1]:.6f} {q[0]:.6f}" for q in f[7]))
         for i, f in enumerate(indoor, start=1)))
     db.execute("CREATE INDEX indoor_lat ON indoor(lat)")
+    # what a building is: a point inside it, its kind, name and floors (0 = not known)
+    db.execute("CREATE TABLE bldg (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, "
+               "kind TEXT NOT NULL, name TEXT NOT NULL, floors INTEGER NOT NULL)")
+    db.executemany("INSERT INTO bldg VALUES (?,?,?,?,?,?)", (
+        (i, round(b[0], 6), round(b[1], 6), b[2], b[3], b[4]) for i, b in enumerate(described, start=1)))
+    db.execute("CREATE INDEX bldg_lat ON bldg(lat)")
 
     meta = {
         "version": version,
@@ -970,9 +1048,19 @@ def main():
     log(f"Entrances: {stats['entrances']} doors on {stats['entrance_buildings']} buildings, "
         f"{stats['poi_with_entrance']} places inside them")
 
+    try:
+        described = read_building_info(a.pbf, bbox, stats)
+    except Exception as e:              # an extra as well
+        log(f"building names: FAILED: {e!r}")
+        stats["failed_sources"] = (stats.get("failed_sources") or []) + [f"building names: {e!r}"]
+        described = []
+    log(f"Buildings with a name, a telling kind or floors: {len(described)} "
+        f"({stats.get('buildings_named', 0)} named); kinds: {stats.get('buildings_by_kind')}")
+
     trees = read_trees(a.trees, bbox, stats)
     log(f"Public trees: {len(trees)}; records by type: {stats.get('tree_records_by_type')}")
-    write_db(a.out, places, book.rows(), buildings, lights, stops, cams, bbox, a.version, stats, trees, indoor)
+    write_db(a.out, places, book.rows(), buildings, lights, stops, cams, bbox, a.version, stats, trees, indoor,
+             described)
     log(f"wrote {a.out}: {stats['poi_total']} places, {stats['addr_total']} addresses, "
         f"{stats['db_bytes'] / 1e6:.1f} MB")
     if a.stats:
