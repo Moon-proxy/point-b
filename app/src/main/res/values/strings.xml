@@ -102,6 +102,14 @@
     <string name="ok">Понятно</string>
     <string name="kind_address">Адрес</string>
     <string name="kind_building">Здание</string>
+    <string name="plan_button">План этажей</string>
+    <string name="plan_floor">Этаж %1$s</string>
+    <string name="plan_basement">Подвал %1$s</string>
+    <string name="plan_shown">План: %1$s, этаж %2$s</string>
+    <string name="plan_close">Закрыть план</string>
+    <string name="plan_room">Помещение</string>
+    <string name="floor_unknown">Этаж не указан</string>
+    <string name="floor_about">Этаж %1$d (по номеру помещения)</string>
     <string name="kind_building_floors">Здание · около %1$d этажей</string>
     <string name="hours_prefix">Часы: %1$s</string>
     <string name="no_dialer">Нет приложения для звонков</string>

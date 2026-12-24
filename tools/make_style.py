@@ -271,6 +271,23 @@ add(id="building-flat", type="fill", source_layer="building", minzoom=15,
     paint={"fill-color": BUILDING, "fill-outline-color": BUILDING_LINE,
            "fill-opacity": zlin(15.0, 0.0, 15.3, 1)})
 # A building the user has tapped: its outline on the flat map, a glowing block in 3D.
+# The plan of a floor, drawn by the app for the building whose plan is open: rooms, halls and
+# corridors ("room", "area", "corridor"), walls ("wall") and the names and unit numbers ("label").
+ROOMS = ["match", ["get", "kind"], ["room", "area", "corridor"], True, False]
+add(id="indoor-fill", type="fill", source="indoor", filter=ROOMS,
+    paint={"fill-color": ["match", ["get", "kind"],
+                          "corridor", "#f6f3ec",
+                          "area", "#efe9de",
+                          ["match", ["get", "c"], "food", "#f8d7cc", "service", "#d6e4f2", "shop", "#fbe3c3", "#f3e6d2"]],
+           "fill-opacity": 0.96})
+add(id="indoor-line", type="line", source="indoor", filter=ROOMS, layout={"line-join": "round"},
+    paint={"line-color": "#a8957b", "line-width": zlin(16, 0.6, 20, 1.8)})
+add(id="indoor-wall", type="line", source="indoor", filter=["==", ["get", "kind"], "wall"], layout={"line-join": "round"},
+    paint={"line-color": "#7d6f5d", "line-width": zlin(16, 1, 20, 3)})
+add(id="indoor-label", type="symbol", source="indoor", filter=["==", ["get", "kind"], "label"], minzoom=16,
+    layout={"text-field": ["get", "t"], "text-font": REG, "text-size": zlin(16, 10, 20, 14), "text-max-width": 7,
+            "text-padding": 1, "text-line-height": 1.1},
+    paint={"text-color": "#3b2f20", "text-halo-color": "#fbf7f0", "text-halo-width": 1.2})
 # A tapped building: its outline in dashes ("foot"); in 3D also a crown of dashes along the top
 # of its walls ("crown") and the dashed outline drawn over the buildings.
 FOOT = ["==", ["get", "kind"], "foot"]
@@ -610,6 +627,7 @@ style = {
         "trees": {"type": "geojson", "data": EMPTY},
         "treepts": {"type": "geojson", "data": EMPTY},
         "bsel": {"type": "geojson", "data": EMPTY},
+        "indoor": {"type": "geojson", "data": EMPTY},
     },
     "layers": layers,
 }
@@ -618,6 +636,8 @@ style = {
 # --------------------------------------------------------- dark variant -----
 # The night style is the same set of layers with the base-map colours swapped.
 DARK = {
+    "#f6f3ec": "#2a2d33", "#efe9de": "#30333a", "#f8d7cc": "#4a3330", "#d6e4f2": "#2c3a4a", "#fbe3c3": "#4a3d2a",
+    "#f3e6d2": "#3d3830", "#a8957b": "#8a7c68", "#7d6f5d": "#b0a28c", "#3b2f20": "#efe6d6", "#fbf7f0": "#1a1d21",
     "#f4f0e8": "#1a1d21", "#f1ede4": "#1d2025", "#f3eae6": "#211f24", "#ebe8e2": "#1f2023",
     "#f1ebd9": "#22211d", "#f7e4e1": "#261e20", "#dbe5d2": "#1c231e", "#eef0dc": "#1d231c",
     "#d5e9c6": "#1c2a1f", "#cfe7bf": "#1a2c1f", "#c9e0b9": "#18291d", "#cfe3d8": "#19282a",

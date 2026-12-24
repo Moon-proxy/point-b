@@ -415,6 +415,72 @@ class SearchDb(file: File) : Closeable {
         return arrayOf((s - margin).toString(), (n + margin).toString(), (w - margin * 1.6).toString(), (e + margin * 1.6).toString())
     }
 
+    /** False for a data pack built before floors were collected. */
+    val hasIndoor: Boolean = columns("indoor").contains("geom")
+
+    /**
+     * A part of a floor: a room, a hall, a corridor or a wall. [levels]: the floors it is on
+     * (OpenStreetMap numbers them from 0, the ground floor). [pts]: lon, lat, lon, lat, ...
+     */
+    class Indoor(
+        val levels: List<Double>, val kind: String, val name: String, val ref: String, val cat: String,
+        val lat: Double, val lon: Double, val pts: DoubleArray,
+    )
+
+    private fun levelsOf(text: String): List<Double> {
+        val out = ArrayList<Double>()
+        for (part in text.split(';')) {
+            val t = part.trim()
+            val range = Regex("""^(-?\d+)\s*-\s*(-?\d+)$""").find(t)
+            if (range != null) {
+                val a = range.groupValues[1].toInt()
+                val b = range.groupValues[2].toInt()
+                if (b >= a && b - a < 40) for (l in a..b) out.add(l.toDouble())
+            } else {
+                t.toDoubleOrNull()?.let { out.add(it) }
+            }
+        }
+        return out
+    }
+
+    /** The parts of floors whose middle lies in a box. */
+    fun indoorIn(south: Double, west: Double, north: Double, east: Double, limit: Int = 8000): List<Indoor> {
+        if (!hasIndoor) return emptyList()
+        val out = ArrayList<Indoor>()
+        val args = arrayOf(south.toString(), north.toString(), west.toString(), east.toString())
+        db.rawQuery("SELECT lvl, kind, name, ref, cat, lat, lon, geom FROM indoor WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? LIMIT $limit", args).use { c ->
+            while (c.moveToNext()) {
+                val levels = levelsOf(c.getString(0))
+                if (levels.isEmpty()) continue
+                val parts = c.getString(7).split(',')
+                val pts = DoubleArray(parts.size * 2)
+                var ok = true
+                for ((i, q) in parts.withIndex()) {
+                    val sp = q.indexOf(' ')
+                    val lo = q.substring(0, maxOf(sp, 0)).toDoubleOrNull()
+                    val la = q.substring(sp + 1).toDoubleOrNull()
+                    if (sp < 0 || lo == null || la == null) {
+                        ok = false
+                        break
+                    }
+                    pts[i * 2] = lo
+                    pts[i * 2 + 1] = la
+                }
+                if (ok) out.add(Indoor(levels, c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getDouble(5), c.getDouble(6), pts))
+            }
+        }
+        return out
+    }
+
+    /** How many parts of floors have their middle in a box: 0 when the building has no plan. */
+    fun indoorCount(south: Double, west: Double, north: Double, east: Double): Int {
+        if (!hasIndoor) return 0
+        val args = arrayOf(south.toString(), north.toString(), west.toString(), east.toString())
+        return db.rawQuery("SELECT count(*) FROM indoor WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? AND kind != 'wall'", args).use { c ->
+            if (c.moveToFirst()) c.getInt(0) else 0
+        }
+    }
+
     /** The address inside a building's outline ([ring]: lon, lat, ...) nearest its middle, or null. */
     fun addressIn(ring: DoubleArray, lat: Double, lon: Double): Place? {
         val sql = "SELECT $addrCols FROM addr a WHERE a.lat BETWEEN ? AND ? AND a.lon BETWEEN ? AND ? LIMIT 400"

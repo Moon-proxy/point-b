@@ -171,6 +171,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var drive: Drive
     private lateinit var placeFav: TextView
     private lateinit var placeHome: ImageView
+    private lateinit var placePlan: TextView
+    private lateinit var planFloors: LinearLayout
+    private var lastBuilding: Bld? = null       // the building of the last tap on the map
+    private var planItems: List<SearchDb.Indoor> = emptyList()
+    private var planLevel = 0.0
+    private var planName = ""
+    private var planTiltBefore = 0.0
+    private var planCheckGen = 0
     private lateinit var placeOrgs: TextView
     private lateinit var listTitle: TextView
     private lateinit var placePhone: TextView
@@ -595,6 +603,9 @@ class MainActivity : AppCompatActivity() {
         placeFav.setOnClickListener { toggleFavorite() }
         placeHome = findViewById(R.id.placeHome)
         placeHome.setOnClickListener { toggleHome() }
+        placePlan = findViewById(R.id.placePlan)
+        placePlan.setOnClickListener { openPlan() }
+        planFloors = findViewById(R.id.planFloors)
         placePhone = findViewById(R.id.placePhone)
         placeEmail = findViewById(R.id.placeEmail)
         placePhone.setOnClickListener {
@@ -917,6 +928,7 @@ class MainActivity : AppCompatActivity() {
                 style = loaded
                 addMarkerImages(loaded)
                 houseLayers?.let { addHouses(loaded, it) }
+                if (planItems.isNotEmpty()) ui.post { drawPlan() }
                 flatBuildings = null
                 applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
                 Log.i(TAG, "map ready, data " + pk.version + (if (dark) ", dark" else ", light"))
@@ -1149,12 +1161,27 @@ class MainActivity : AppCompatActivity() {
         }
         val pt = m.projection.toScreenLocation(point)
         val r = dp(20).toFloat()
+        if (planItems.isNotEmpty()) {
+            // a shop or a room of the open plan
+            val rooms: List<Feature> = try {
+                m.queryRenderedFeatures(pt, "indoor-fill")
+            } catch (e: Exception) {
+                emptyList()
+            }
+            val item = rooms.mapNotNull { f -> if (f.hasProperty("i")) planItems.getOrNull(f.getNumberProperty("i").toInt()) else null }
+                .firstOrNull { it.kind != "corridor" && (it.name.isNotEmpty() || it.ref.isNotEmpty()) }
+            if (item != null) {
+                showRoom(item)
+                return
+            }
+        }
         val marks: List<Feature> = try {
             m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "enf-icon", "found-dot", "fav-icon")
         } catch (e: Exception) {
             emptyList()
         }
         val bld = highlightBuilding(pt)
+        lastBuilding = bld
         val star = marks.firstOrNull { it.hasProperty("f") }
         if (star != null) {
             favorites.all().getOrNull(star.getNumberProperty("f").toInt())?.let { showPlace(it, moveCamera = false) }
@@ -1519,10 +1546,11 @@ class MainActivity : AppCompatActivity() {
         placeHome.visibility = placeFav.visibility
         placeHome.setImageBitmap(Art.home(this, favorites.isHome(p), 26f))
         if (!again || orgsHere.isEmpty()) findOrgs(p)
+        if (!again) checkPlan(p)
         val g = db?.groups?.get(p.grp)
         placeTitle.text = p.name
         val subtitle = when {
-            p.id == INCIDENT_ID || p.id == CAMERA_ID || p.id == BUILDING_ID -> p.cat
+            p.id == INCIDENT_ID || p.id == CAMERA_ID || p.id == BUILDING_ID || p.id == ROOM_ID -> p.cat
             p.isAddress && p.id < 0 && p.name == getString(R.string.point_on_map) -> ""
             p.isAddress -> getString(R.string.kind_address)
             else -> {
@@ -2403,6 +2431,7 @@ class MainActivity : AppCompatActivity() {
 
     /** "Поехали": drive the chosen route from where the phone is. */
     private fun startTrip() {
+        if (planItems.isNotEmpty()) closePlan()
         if (routeTo == null) return
         tripPending = true
         val from = routeFrom
@@ -2944,6 +2973,16 @@ class MainActivity : AppCompatActivity() {
             "sethome" -> if (selected != null && !favorites.isHome(selected!!)) toggleHome()
             "home" -> goHome()
             "locate" -> locate()
+            "plan" -> openPlan()
+            "floorup" -> {
+                val levels = planItems.filter { it.kind != "wall" }.flatMap { it.levels }.distinct().sortedDescending()
+                levels.filter { it > planLevel }.minOrNull()?.let {
+                    planLevel = it
+                    buildFloors(levels)
+                    drawPlan()
+                }
+            }
+            "planclose" -> if (planItems.isNotEmpty()) closePlan()
             // the look of the lanes row, whatever the road of the test has painted on it
             "lanes" -> showLanes(listOf(
                 Router.Lane(Router.LEFT, 0, false), Router.Lane(Router.THROUGH, 0, false),
@@ -3399,9 +3438,275 @@ class MainActivity : AppCompatActivity() {
         val at = selected ?: return
         if (list.isEmpty()) return
         val gen = ++searchGen
+        // how high the building is, if the tap told: a unit number above that is not a floor
+        val b = lastBuilding?.takeIf { insideRing(at.lon, at.lat, it.ring) || at.id == BUILDING_ID }
+        val maxFloor = if (b != null) max(2, Math.ceil(b.height / 3.0).toInt() + 1) else 80
         dbExec.execute {
-            val rows = list.map { toRow(it, d, at.lat, at.lon) }
+            val floors = list.map { floorOf(it, maxFloor) }
+            val known = floors.count { it != null }
+            val rows = ArrayList<ResultsAdapter.Row>()
+            if (known == 0) {
+                for (q in list) rows.add(toRow(q, d, at.lat, at.lon))
+            } else {
+                // the floors in order, the places with no floor known at the end
+                val order = list.indices.sortedWith(compareBy<Int>({ floors[it]?.first ?: Int.MAX_VALUE }, { unitOf(list[it]) }, { list[it].name.lowercase(Locale.ROOT) }))
+                var last: Int? = Int.MIN_VALUE
+                for (i in order) {
+                    val f = floors[i]
+                    val group = f?.first
+                    if (group != last) {
+                        last = group
+                        val header = when {
+                            f == null -> getString(R.string.floor_unknown)
+                            f.first < 0 -> getString(R.string.plan_basement, f.first.toString())
+                            else -> getString(R.string.plan_floor, f.first.toString())
+                        }
+                        rows.add(ResultsAdapter.Row(list[i], "", "", null, header = header))
+                    }
+                    rows.add(toRow(list[i], d, at.lat, at.lon))
+                }
+            }
+            Log.i(TAG, "organisations by floor: " + known + " of " + list.size + " with a floor")
             ui.post { showRows(gen, rows, pickFirst = false, title = getString(R.string.orgs_title, list.size), tall = true) }
+        }
+    }
+
+    /**
+     * The floor of a place (counted from 1, the ground floor; below it -1) and whether it is a
+     * guess from the unit number: "#1210" is the 12th floor of an office tower. Null if unknown.
+     */
+    private fun floorOf(p: Place, maxFloor: Int): Pair<Int, Boolean>? {
+        Regex("""· этаж (\d+)""").find(p.addr)?.let { return it.groupValues[1].toInt() to false }
+        Regex("""· уровень (-\d+)""").find(p.addr)?.let { return it.groupValues[1].toInt() to false }
+        val unit = Regex("""#(\d{3,4})\b""").find(p.addr)?.groupValues?.get(1)?.toInt() ?: return null
+        val floor = unit / 100
+        return if (floor in 1..maxFloor) floor to true else null
+    }
+
+    private fun unitOf(p: Place): Int = Regex("""#(\d+)""").find(p.addr)?.groupValues?.get(1)?.toIntOrNull() ?: Int.MAX_VALUE
+
+    private fun insideRing(lon: Double, lat: Double, ring: DoubleArray): Boolean {
+        var hit = false
+        val n = ring.size / 2
+        var j = n - 1
+        for (i in 0 until n) {
+            val xi = ring[i * 2]
+            val yi = ring[i * 2 + 1]
+            val xj = ring[j * 2]
+            val yj = ring[j * 2 + 1]
+            if ((yi > lat) != (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) hit = !hit
+            j = i
+        }
+        return hit
+    }
+
+    // ------------------------------------------------------------ floor plans
+
+    /** South, west, north, east of an outline, widened by [m] metres. */
+    private fun boxOf(ring: DoubleArray, m: Double): DoubleArray {
+        var s = 90.0
+        var w = 180.0
+        var n = -90.0
+        var e = -180.0
+        for (i in 0 until ring.size / 2) {
+            w = min(w, ring[i * 2])
+            e = max(e, ring[i * 2])
+            s = min(s, ring[i * 2 + 1])
+            n = max(n, ring[i * 2 + 1])
+        }
+        val dLat = m / 111_320.0
+        val dLon = dLat / cos(Math.toRadians((s + n) / 2))
+        return doubleArrayOf(s - dLat, w - dLon, n + dLat, e + dLon)
+    }
+
+    /** Does the building of a place have floors mapped? Then its card offers the plan. */
+    private fun checkPlan(p: Place) {
+        placePlan.visibility = View.GONE
+        val d = db ?: return
+        if (!d.hasIndoor || p.id == INCIDENT_ID || p.id == CAMERA_ID || p.id == ROOM_ID) return
+        val gen = ++planCheckGen
+        val ring = lastBuilding?.takeIf { p.id == BUILDING_ID || insideRing(p.lon, p.lat, it.ring) }?.ring
+        val box = if (ring != null) boxOf(ring, 5.0) else doubleArrayOf(p.lat - 0.0004, p.lon - 0.0006, p.lat + 0.0004, p.lon + 0.0006)
+        dbExec.execute {
+            val n = try {
+                d.indoorCount(box[0], box[1], box[2], box[3])
+            } catch (e: Exception) {
+                0
+            }
+            ui.post {
+                if (gen != planCheckGen || selected !== p) return@post
+                if (n >= 3) {
+                    placePlan.text = getString(R.string.plan_button)
+                    placePlan.visibility = View.VISIBLE
+                    Log.i(TAG, "plan: '" + p.name + "' has " + n + " mapped rooms")
+                }
+            }
+        }
+    }
+
+    /** The plan of the building of the shown place: its floors over the map, one at a time. */
+    private fun openPlan() {
+        val p = selected ?: return
+        val m = map ?: return
+        val d = db ?: return
+        var ring = lastBuilding?.takeIf { p.id == BUILDING_ID || insideRing(p.lon, p.lat, it.ring) }?.ring
+        if (ring == null) {
+            // a place found by the search: the building drawn under it
+            ring = highlightBuilding(m.projection.toScreenLocation(LatLng(p.lat, p.lon)))?.ring
+        }
+        val box = if (ring != null) boxOf(ring, 20.0) else doubleArrayOf(p.lat - 0.0015, p.lon - 0.0024, p.lat + 0.0015, p.lon + 0.0024)
+        val name = p.name
+        dbExec.execute {
+            val items = try {
+                d.indoorIn(box[0], box[1], box[2], box[3])
+            } catch (e: Exception) {
+                Log.w(TAG, "plan: $e")
+                emptyList()
+            }
+            ui.post { if (!isDestroyed) startPlan(name, items) }
+        }
+    }
+
+    private fun startPlan(name: String, items: List<SearchDb.Indoor>) {
+        val m = map ?: return
+        val levels = items.filter { it.kind != "wall" }.flatMap { it.levels }.distinct().sortedDescending()
+        if (levels.isEmpty()) return
+        val reopened = planItems.isNotEmpty()
+        planItems = items
+        planName = name
+        planLevel = if (0.0 in levels) 0.0 else levels.filter { it >= 0.0 }.minOrNull() ?: levels.last()
+        if (!reopened) planTiltBefore = m.cameraPosition.tilt
+        // looked at from above, the whole building on the screen
+        val b = LatLngBounds.Builder()
+        for (it in items) b.include(LatLng(it.lat, it.lon))
+        try {
+            val top = findViewById<View>(R.id.topPanel).bottom + dp(16)
+            val bottom = (if (placeCard.visibility == View.VISIBLE && placeCard.height > 0) placeCard.height else 0) + dp(40)
+            m.animateCamera(CameraUpdateFactory.newLatLngBounds(b.build(), m.cameraPosition.bearing, 0.0, dp(76), top, dp(64), bottom), 700)
+        } catch (e: Exception) {
+            m.animateCamera(CameraUpdateFactory.tiltTo(0.0), 500)
+        }
+        buildFloors(levels)
+        drawPlan()
+        Log.i(TAG, "plan of '" + name + "': " + items.size + " parts on " + levels.size + " floors")
+    }
+
+    private fun floorLabel(level: Double): String {
+        val shown = if (level >= 0) level + 1 else level
+        return if (shown == Math.floor(shown)) shown.toInt().toString() else shown.toString()
+    }
+
+    /** The column of floor buttons, the top floor at the top, and a cross to close the plan. */
+    private fun buildFloors(levels: List<Double>) {
+        planFloors.removeAllViews()
+        val bg = GradientDrawable()
+        bg.cornerRadius = dp(22).toFloat()
+        bg.setColor(Palette.card)
+        planFloors.background = bg
+        fun button(text: String, chosen: Boolean, click: () -> Unit): TextView {
+            val t = TextView(this)
+            t.text = text
+            t.gravity = Gravity.CENTER
+            t.textSize = 15f
+            t.setTypeface(t.typeface, android.graphics.Typeface.BOLD)
+            val lp = LinearLayout.LayoutParams(dp(40), dp(40))
+            lp.topMargin = dp(2)
+            lp.bottomMargin = dp(2)
+            t.layoutParams = lp
+            val round = GradientDrawable()
+            round.shape = GradientDrawable.OVAL
+            round.setColor(if (chosen) Palette.accent else Color.TRANSPARENT)
+            t.background = round
+            t.setTextColor(if (chosen) Color.WHITE else Palette.text)
+            t.setOnClickListener { click() }
+            return t
+        }
+        planFloors.addView(button("✕", false) { closePlan() }.also { it.contentDescription = getString(R.string.plan_close) })
+        for (l in levels) {
+            planFloors.addView(button(floorLabel(l), l == planLevel) {
+                planLevel = l
+                buildFloors(levels)
+                drawPlan()
+            })
+        }
+        planFloors.visibility = View.VISIBLE
+    }
+
+    /** The rooms, the walls and the names of the chosen floor. */
+    private fun drawPlan() {
+        val feats = JSONArray()
+        var rooms = 0
+        for ((i, it) in planItems.withIndex()) {
+            if (planLevel !in it.levels) continue
+            val coords = JSONArray()
+            for (k in 0 until it.pts.size / 2) coords.put(JSONArray().put(it.pts[k * 2]).put(it.pts[k * 2 + 1]))
+            if (it.kind == "wall") {
+                if (coords.length() < 2) continue
+                feats.put(JSONObject().put("type", "Feature").put("properties", JSONObject().put("kind", "wall"))
+                    .put("geometry", JSONObject().put("type", "LineString").put("coordinates", coords)))
+                continue
+            }
+            if (coords.length() < 3) continue
+            if (it.pts[0] != it.pts[it.pts.size - 2] || it.pts[1] != it.pts[it.pts.size - 1]) {
+                coords.put(JSONArray().put(it.pts[0]).put(it.pts[1]))
+            }
+            val c = it.cat.lowercase(Locale.ROOT)
+            val cls = when {
+                c in FOOD -> "food"
+                c in SERVICE -> "service"
+                c.isNotEmpty() -> "shop"
+                else -> ""
+            }
+            feats.put(JSONObject().put("type", "Feature").put("properties", JSONObject().put("kind", it.kind).put("c", cls).put("i", i))
+                .put("geometry", JSONObject().put("type", "Polygon").put("coordinates", JSONArray().put(coords))))
+            rooms++
+            if (it.kind != "corridor" && (it.name.isNotEmpty() || it.ref.isNotEmpty())) {
+                val ref = if (it.ref.isNotEmpty() && it.ref[0].isDigit()) "#" + it.ref else it.ref
+                val t = listOf(it.name, ref).filter { s -> s.isNotEmpty() }.joinToString("\n")
+                feats.put(JSONObject().put("type", "Feature").put("properties", JSONObject().put("kind", "label").put("t", t))
+                    .put("geometry", JSONObject().put("type", "Point").put("coordinates", JSONArray().put(it.lon).put(it.lat))))
+            }
+        }
+        setSource("indoor", collection(feats))
+        toast(getString(R.string.plan_shown, planName, floorLabel(planLevel)))
+        Log.i(TAG, "plan floor " + floorLabel(planLevel) + ": " + rooms + " rooms and halls")
+    }
+
+    private fun closePlan() {
+        planItems = emptyList()
+        setSource("indoor", EMPTY_FC)
+        planFloors.visibility = View.GONE
+        planFloors.removeAllViews()
+        map?.animateCamera(CameraUpdateFactory.tiltTo(planTiltBefore), 500)
+        Log.i(TAG, "plan closed")
+    }
+
+    /** A tapped room of the plan: the place in it when the data pack knows one, or the room itself. */
+    private fun showRoom(item: SearchDb.Indoor) {
+        val d = db
+        val floor = getString(R.string.plan_floor, floorLabel(item.levels.firstOrNull { it == planLevel } ?: planLevel))
+        val ref = if (item.ref.isNotEmpty() && item.ref[0].isDigit()) "#" + item.ref else item.ref
+        val room = Place(
+            ROOM_ID, false, item.name.ifEmpty { getString(R.string.plan_room) + if (ref.isNotEmpty()) " $ref" else "" },
+            if (db?.groups?.containsKey("shop") == true) "shop" else "pin",
+            listOf(item.cat.replace('_', ' '), floor).filter { it.isNotEmpty() }.joinToString(" · "),
+            listOf(ref, floor).filter { it.isNotEmpty() }.joinToString(" · "), "", "", "", item.lat, item.lon, 0,
+        )
+        if (d == null || item.name.isEmpty()) {
+            showPlace(room, moveCamera = false)
+            return
+        }
+        dbExec.execute {
+            // the shop of the same name nearby: its phone, its hours
+            val same = try {
+                d.placesIn(doubleArrayOf(item.lon - 0.0012, item.lat - 0.0008, item.lon + 0.0012, item.lat - 0.0008,
+                    item.lon + 0.0012, item.lat + 0.0008, item.lon - 0.0012, item.lat + 0.0008), 2000)
+                    .filter { it.name.equals(item.name, ignoreCase = true) }
+                    .minByOrNull { Geo.distanceM(it.lat, it.lon, item.lat, item.lon) }
+            } catch (e: Exception) {
+                null
+            }
+            ui.post { if (!isDestroyed) showPlace(same ?: room, moveCamera = false) }
         }
     }
 
@@ -4161,6 +4466,15 @@ class MainActivity : AppCompatActivity() {
         private const val INCIDENT_ID = -3L
         private const val CAMERA_ID = -4L
         private const val BUILDING_ID = -5L
+        private const val ROOM_ID = -6L
+        private val FOOD = setOf(
+            "restaurant", "cafe", "fast_food", "food_court", "bar", "pub", "ice_cream", "bakery", "confectionery",
+            "coffee", "deli", "tea", "chocolate", "pastry",
+        )
+        private val SERVICE = setOf(
+            "toilets", "toilet", "atm", "bank", "information", "elevator", "stairs", "pharmacy", "chemist",
+            "post_office", "clinic", "doctors", "dentist", "lockers", "parking", "security", "reception",
+        )
         private const val FOUND_MAX = 3000
         private const val FOLLOW = 1.0            // how stiffly the marker follows the fixes on a route (1/s)
         private const val FREE_FOLLOW = 1.3       // and without a route, where walking needs a quicker answer

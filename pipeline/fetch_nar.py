@@ -32,9 +32,10 @@ def log(*a):
     print(*a, flush=True)
 
 
-def find_release():
-    """The newest published snapshot: files are named YYYYMM.zip."""
+def find_releases(most=3):
+    """The newest published snapshots, newest first: files are named YYYYMM.zip."""
     now = datetime.date.today()
+    found = []
     for ym in [f"{y}{m:02d}" for y in (now.year, now.year - 1, now.year - 2) for m in range(12, 0, -1)]:
         if ym > f"{now.year}{now.month:02d}":
             continue
@@ -42,10 +43,12 @@ def find_release():
         try:
             with urllib.request.urlopen(req, timeout=40) as r:
                 if r.status == 200:
-                    return ym, BASE + ym + ".zip", int(r.headers.get("Content-Length") or 0)
+                    found.append((ym, BASE + ym + ".zip", int(r.headers.get("Content-Length") or 0)))
+                    if len(found) >= most:
+                        break
         except Exception:
             continue
-    return None, None, 0
+    return found
 
 
 def open_zip(url, workdir):
@@ -88,21 +91,32 @@ def main():
     a = ap.parse_args()
     w, s, e, n = [float(x) for x in a.bbox.split(",")]
 
-    release, url, size = find_release()
-    if not url:
+    releases = find_releases()
+    if not releases:
         log("WARNING: no National Address Register release found")
         return 1
-    log(f"National Address Register {release}: {url} ({size / 1e9:.2f} GB)")
-
-    z = open_zip(url, a.workdir)
-    names = z.namelist()
     pat = re.compile(rf"_{re.escape(a.province)}(_part_\d+)?\.csv$", re.I)
-    loc_names = sorted(x for x in names if pat.search(x) and "location" in x.lower())
-    addr_names = sorted(x for x in names if pat.search(x) and "address" in x.lower())
-    log(f"  location files: {loc_names}")
-    log(f"  address files: {addr_names}")
-    if not loc_names or not addr_names:
-        log("WARNING: the expected province files are not in the zip; members: " + ", ".join(names[:60]))
+    z = None
+    # A new snapshot may come in a different shape (December 2026 had no location files):
+    # the newest one that has both kinds of files is used.
+    for release, url, size in releases:
+        log(f"National Address Register {release}: {url} ({size / 1e9:.2f} GB)")
+        try:
+            z = open_zip(url, a.workdir)
+        except Exception as e:
+            log(f"  cannot open it: {e!r}")
+            z = None
+            continue
+        names = z.namelist()
+        loc_names = sorted(x for x in names if pat.search(x) and "location" in x.lower())
+        addr_names = sorted(x for x in names if pat.search(x) and "address" in x.lower())
+        log(f"  location files: {loc_names}")
+        log(f"  address files: {addr_names}")
+        if loc_names and addr_names:
+            break
+        log("WARNING: the expected province files are not in this snapshot; members: " + ", ".join(names[:30]))
+        z = None
+    if z is None:
         return 1
 
     # 1. building locations inside the box

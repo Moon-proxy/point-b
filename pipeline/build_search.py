@@ -398,6 +398,22 @@ def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
                     continue
             if not pts:
                 return
+            ind = tags.get("indoor")
+            if ind and len(pts) >= 2 and len(indoor) < 60000:
+                # a floor of a building with no level of its own is its ground floor
+                lvl = (tags.get("level") or tags.get("repeat_on") or "0").strip()
+                closed = len(refs) >= 4 and refs[0] == refs[-1]
+                kind = ind if ind in INDOOR_KINDS else ("room" if closed and ind == "yes" else "")
+                ring = pts[:-1] if closed else pts
+                clat = sum(q[0] for q in ring) / len(ring)
+                clon = sum(q[1] for q in ring) / len(ring)
+                if kind and (closed or kind == "wall") and bbox.has(clat, clon):
+                    indoor.append((
+                        clean(lvl, 20), kind, clean(tags.get("name", ""), 80),
+                        clean(tags.get("ref") or tags.get("addr:unit") or "", 20),
+                        clean(tags.get("shop") or tags.get("amenity") or tags.get("room") or "", 30),
+                        clat, clon, pts,
+                    ))
             hw = tags.get("highway")
             name = tags.get("name")
             if hw and name and wanted_streets:
@@ -436,19 +452,6 @@ def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
                 return
             lat = sum(p[0] for p in pts) / len(pts)
             lon = sum(p[1] for p in pts) / len(pts)
-            ind = tags.get("indoor")
-            lvl = (tags.get("level") or tags.get("repeat_on") or "").strip()
-            if ind and lvl and len(pts) >= 2 and bbox.has(lat, lon) and len(indoor) < 60000:
-                closed = len(refs) >= 4 and refs[0] == refs[-1]
-                kind = ind if ind in INDOOR_KINDS else ("room" if closed and ind == "yes" else "")
-                if kind and (closed or kind == "wall"):
-                    ring = pts[:-1] if closed else pts
-                    indoor.append((
-                        clean(lvl, 20), kind, clean(tags.get("name", ""), 80),
-                        clean(tags.get("ref") or tags.get("addr:unit") or "", 20),
-                        clean(tags.get("shop") or tags.get("amenity") or tags.get("room") or "", 30),
-                        sum(q[0] for q in ring) / len(ring), sum(q[1] for q in ring) / len(ring), pts,
-                    ))
             handle(tags, lat, lon)
 
     h = H()

@@ -12,6 +12,19 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!-- the floors of the building whose plan is open, the top floor at the top -->
+    <LinearLayout
+        android:id="@+id/planFloors"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="start|center_vertical"
+        android:layout_marginStart="12dp"
+        android:elevation="6dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="4dp"
+        android:visibility="gone" />
+
     <!-- the car during a trip, pinned to the screen while the map moves under it -->
     <ImageView
         android:id="@+id/tripPuck"
@@ -460,6 +473,20 @@
                 android:paddingVertical="2dp"
                 android:textColor="@color/entrance"
                 android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/placePlan"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingVertical="4dp"
+                android:textColor="@color/brand"
+                android:textSize="15sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
 

@@ -154,6 +154,12 @@ launch "--es cam '51.03738,-114.13162,17.8,45'"; sleep 9
 launch "--es demo tapcentre";                    sleep 6;  shot 57b-house-card-3d
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 launch "--es cam '51.0375,-114.1310,16.6,60'";   sleep 12; shot 57c-roofs-trip-zoom
+# the floors of Chinook Centre, mapped room by room
+launch "--es cam '50.9982,-114.0735,17.2,0'";    sleep 10
+launch "--es pin '50.9982,-114.0735'";           sleep 5
+launch "--es demo plan";                         sleep 8;  shot 57d-floor-plan
+launch "--es demo floorup";                      sleep 4;  shot 57e-floor-plan-upper
+launch "--es demo planclose";                    sleep 4
 launch "--es cam '51.0375,-114.1310,17.4,0'";    sleep 9;  shot 58-trees-flat-map
 # aerial imagery with the roads and labels over it
 launch "--es sat on --es cam '51.0466,-114.0649,16.6,0'";               sleep 18; shot 59-satellite-streets
@@ -248,6 +254,9 @@ grep -h -o "route cameras: .*" work/report/logcat.txt | sort | uniq -c | sort -r
 grep -h -o "lanes shown: .*" work/report/logcat.txt | sort | uniq -c | head -4
 grep -h -o "building outline: .*\|building card: .*" work/report/logcat.txt | head -8
 grep -q "building card: " work/report/logcat.txt || { echo "ERROR: a tapped house did not get its card"; exit 1; }
+grep -h -o "plan: .*\|plan of .*\|plan floor .*\|organisations by floor: .*" work/report/logcat.txt | head -10
+grep -q -E "plan of '.*': [1-9][0-9]* parts on [1-9] floors" work/report/logcat.txt || { echo "ERROR: the floor plan of the mall did not open"; exit 1; }
+grep -q -E "plan floor [0-9.-]+: [1-9][0-9]* rooms" work/report/logcat.txt || { echo "ERROR: no rooms were drawn on the floor plan"; exit 1; }
 grep -q "lanes shown: 4, to follow 2" work/report/logcat.txt || { echo "ERROR: the lanes row was not shown"; exit 1; }
 grep -q "route cameras: [1-9]" work/report/logcat.txt || { echo "ERROR: no route counted its enforcement cameras"; exit 1; }
 grep -h -o "building outline: .*" work/report/logcat.txt | tail -3
