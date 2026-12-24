@@ -1,0 +1,99 @@
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+silero model: ru v5_turkic https://models.silero.ai/models/tts/ru/v5_turkic.pt
+silero model: ru v5_caucasian https://models.silero.ai/models/tts/ru/v5_caucasian.pt
+silero model: ru v5_cis_base https://models.silero.ai/models/tts/ru/v5_cis_base.pt
+silero model: ru v5_cis_base_nostress_jit https://models.silero.ai/models/tts/ru/v5_cis_base_nostress.jit
+silero model: ru v5_cis_base_nostress https://models.silero.ai/models/tts/ru/v5_cis_base_nostress.pt
+silero model: ru v5_cis_ext https://models.silero.ai/models/tts/ru/v5_cis_ext.pt
+silero model: ru v5_6_ru https://models.silero.ai/models/tts/ru/v5_6_ru.pt
+silero model: ru v5_5_ru https://models.silero.ai/models/tts/ru/v5_5_ru.pt
+silero model: ru v5_4_ru https://models.silero.ai/models/tts/ru/v5_4_ru.pt
+silero model: ru v5_3_ru https://models.silero.ai/models/tts/ru/v5_3_ru.pt
+silero model: ru v5_2_ru https://models.silero.ai/models/tts/ru/v5_2_ru.pt
+silero model: ru v5_1_ru https://models.silero.ai/models/tts/ru/v5_1_ru.pt
+silero model: ru v5_ru https://models.silero.ai/models/tts/ru/v5_ru.pt
+silero model: ru v4_ru https://models.silero.ai/models/tts/ru/v4_ru.pt
+silero model: ru v3_1_ru https://models.silero.ai/models/tts/ru/v3_1_ru.pt
+silero model: ru ru_v3 https://models.silero.ai/models/tts/ru/ru_v3.pt
+silero model: ru aidar_v2 https://models.silero.ai/models/tts/ru/v2_aidar.pt
+silero model: ru aidar_8khz 
+silero model: ru aidar_16khz 
+silero model: ru baya_v2 https://models.silero.ai/models/tts/ru/v2_baya.pt
+silero model: ru baya_8khz 
+silero model: ru baya_16khz 
+silero model: ru irina_v2 https://models.silero.ai/models/tts/ru/v2_irina.pt
+silero model: ru irina_8khz 
+silero model: ru irina_16khz 
+silero model: ru kseniya_v2 https://models.silero.ai/models/tts/ru/v2_kseniya.pt
+silero model: ru kseniya_8khz 
+silero model: ru kseniya_16khz 
+silero model: ru natasha_v2 https://models.silero.ai/models/tts/ru/v2_natasha.pt
+silero model: ru natasha_8khz 
+silero model: ru natasha_16khz 
+silero model: ru ruslan_v2 https://models.silero.ai/models/tts/ru/v2_ruslan.pt
+silero model: ru ruslan_8khz 
+silero model: ru ruslan_16khz 
+silero model: en v3_en https://models.silero.ai/models/tts/en/v3_en.pt
+silero model: en v3_en_indic https://models.silero.ai/models/tts/en/v3_en_indic.pt
+silero model: en lj_v2 https://models.silero.ai/models/tts/en/v2_lj.pt
+silero model: en lj_8khz 
+silero model: en lj_16khz 
+silero model: de v3_de https://models.silero.ai/models/tts/de/v3_de.pt
+silero model: de thorsten_v2 https://models.silero.ai/models/tts/de/v2_thorsten.pt
+silero model: de thorsten_8khz 
+silero model: de thorsten_16khz 
+silero model: es v3_es https://models.silero.ai/models/tts/es/v3_es.pt
+silero model: es tux_v2 https://models.silero.ai/models/tts/es/v2_tux.pt
+silero model: es tux_8khz 
+silero model: es tux_16khz 
+silero model: fr v3_fr https://models.silero.ai/models/tts/fr/v3_fr.pt
+silero model: fr gilles_v2 https://models.silero.ai/models/tts/fr/v2_gilles.pt
+silero model: fr gilles_8khz 
+silero model: fr gilles_16khz 
+silero model: ba aigul_v2 https://models.silero.ai/models/tts/ba/v2_aigul.pt
+silero model: xal v3_xal https://models.silero.ai/models/tts/xal/v3_xal.pt
+silero model: xal erdni_v2 https://models.silero.ai/models/tts/xal/v2_erdni.pt
+silero model: tt v3_tt https://models.silero.ai/models/tts/tt/v3_tt.pt
+silero model: tt dilyara_v2 https://models.silero.ai/models/tts/tt/v2_dilyara.pt
+silero model: uz v4_uz https://models.silero.ai/models/tts/uz/v4_uz.pt
+silero model: uz v3_uz https://models.silero.ai/models/tts/uz/v3_uz.pt
+silero model: uz dilnavoz_v2 https://models.silero.ai/models/tts/uz/v2_dilnavoz.pt
+silero model: ua v4_ua https://models.silero.ai/models/tts/ua/v4_ua.pt
+silero model: ua v3_ua https://models.silero.ai/models/tts/ua/v3_ua.pt
+silero model: ua mykyta_v2 https://models.silero.ai/models/tts/ua/v22_mykyta_48k.pt
+silero model: indic v4_indic https://models.silero.ai/models/tts/indic/v4_indic.pt
+silero model: indic v3_indic https://models.silero.ai/models/tts/indic/v3_indic.pt
+silero model: cyrillic v4_cyrillic https://models.silero.ai/models/tts/cyr/v4_cyrillic.pt
+silero model: multi multi_v2 https://models.silero.ai/models/tts/multi/v2_multi.pt
+<torch_package_0>.multi_acc_v3_package.py:180: SyntaxWarning: invalid escape sequence '\^'
+  text = re.sub(r'[^{}]'.format(self.symbols[3:] + '\^'), '', text)
+silero v5_cis_ext has the voices: ['chv_aihwa', 'chv_alima', 'xal_delghir', 'xal_erdni', 'kaz_danara', 'kaz_aisha', 'kaz_aidana', 'kaz_bakir', 'kaz_abai', 'tat_adiba', 'tat_timur', 'tat_zufar', 'tat_alsou', 'tat_batir', 'tat_amir', 'tat_azat', 'tat_karim', 'tat_guzel', 'tat_ildar', 'tat_damir', 'tat_rasima', 'tat_bulat', 'tat_rustem', 'tat_ilgiz', 'tat_zifa', 'tat_zulfiya', 'tat_mansur', 'tat_murat', 'ukr_kateryna', 'ukr_lada', 'ukr_mykyta', 'ukr_oleksa', 'ukr_tetiana', 'uzb_anora', 'uzb_dilnavoz']
+silero v5_cis_ext voices: ['ukr_kateryna', 'ukr_mykyta', 'ukr_oleksa', 'ukr_tetiana']
+/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/torch/nn/utils/weight_norm.py:145: FutureWarning: `torch.nn.utils.weight_norm` is deprecated in favor of `torch.nn.utils.parametrizations.weight_norm`.
+  WeightNorm.apply(module, name, dim)
+Downloading: "https://github.com/tarepan/SpeechMOS/zipball/v1.2.0" to /home/runner/.cache/torch/hub/v1.2.0.zip
+Downloading: "https://github.com/tarepan/SpeechMOS/releases/download/v1.0.0/utmos22_strong_step7459_v1.pt" to /home/runner/.cache/torch/hub/checkpoints/utmos22_strong_step7459_v1.pt
+  0%|          | 0.00/392M [00:00<?, ?B/s] 12%|█▏        | 46.5M/392M [00:00<00:00, 488MB/s] 25%|██▌       | 99.8M/392M [00:00<00:00, 529MB/s] 42%|████▏     | 165M/392M [00:00<00:00, 598MB/s]  57%|█████▋    | 222M/392M [00:00<00:00, 563MB/s] 70%|███████   | 276M/392M [00:00<00:00, 510MB/s] 86%|████████▌ | 337M/392M [00:00<00:00, 551MB/s]100%|█████████▉| 390M/392M [00:00<00:00, 541MB/s]100%|██████████| 392M/392M [00:00<00:00, 543MB/s]
+vosk-model-small-uk-v3-small.zip: 0.00B [00:00, ?B/s]vosk-model-small-uk-v3-small.zip:   0%|          | 8.00k/137M [00:00<2:48:26, 14.2kB/s]vosk-model-small-uk-v3-small.zip:   0%|          | 32.0k/137M [00:00<40:46, 58.8kB/s]  vosk-model-small-uk-v3-small.zip:   0%|          | 48.0k/137M [00:00<30:11, 79.4kB/s]vosk-model-small-uk-v3-small.zip:   0%|          | 112k/137M [00:00<11:35, 207kB/s]  vosk-model-small-uk-v3-small.zip:   0%|          | 224k/137M [00:01<05:40, 423kB/s]vosk-model-small-uk-v3-small.zip:   0%|          | 448k/137M [00:01<02:45, 867kB/s]vosk-model-small-uk-v3-small.zip:   1%|          | 912k/137M [00:01<01:18, 1.81MB/s]vosk-model-small-uk-v3-small.zip:   1%|▏         | 1.78M/137M [00:01<00:38, 3.68MB/s]vosk-model-small-uk-v3-small.zip:   3%|▎         | 3.53M/137M [00:01<00:19, 7.35MB/s]vosk-model-small-uk-v3-small.zip:   5%|▌         | 6.88M/137M [00:01<00:09, 14.0MB/s]vosk-model-small-uk-v3-small.zip:   7%|▋         | 9.75M/137M [00:01<00:07, 17.6MB/s]vosk-model-small-uk-v3-small.zip:   9%|▉         | 12.7M/137M [00:01<00:06, 20.3MB/s]vosk-model-small-uk-v3-small.zip:  11%|█▏        | 15.5M/137M [00:01<00:05, 21.9MB/s]vosk-model-small-uk-v3-small.zip:  13%|█▎        | 18.4M/137M [00:02<00:05, 23.1MB/s]vosk-model-small-uk-v3-small.zip:  16%|█▌        | 21.3M/137M [00:02<00:05, 24.1MB/s]vosk-model-small-uk-v3-small.zip:  18%|█▊        | 24.2M/137M [00:02<00:04, 24.8MB/s]vosk-model-small-uk-v3-small.zip:  20%|█▉        | 27.1M/137M [00:02<00:04, 25.3MB/s]vosk-model-small-uk-v3-small.zip:  22%|██▏       | 30.0M/137M [00:02<00:04, 25.4MB/s]vosk-model-small-uk-v3-small.zip:  24%|██▍       | 32.9M/137M [00:02<00:04, 25.4MB/s]vosk-model-small-uk-v3-small.zip:  26%|██▌       | 35.6M/137M [00:02<00:04, 25.3MB/s]vosk-model-small-uk-v3-small.zip:  28%|██▊       | 38.3M/137M [00:02<00:04, 25.1MB/s]vosk-model-small-uk-v3-small.zip:  30%|██▉       | 41.1M/137M [00:02<00:04, 25.1MB/s]vosk-model-small-uk-v3-small.zip:  32%|███▏      | 43.8M/137M [00:03<00:03, 25.0MB/s]vosk-model-small-uk-v3-small.zip:  34%|███▍      | 46.6M/137M [00:03<00:03, 25.1MB/s]vosk-model-small-uk-v3-small.zip:  36%|███▌      | 49.4M/137M [00:03<00:03, 25.2MB/s]vosk-model-small-uk-v3-small.zip:  38%|███▊      | 52.4M/137M [00:03<00:03, 25.5MB/s]vosk-model-small-uk-v3-small.zip:  40%|████      | 55.2M/137M [00:03<00:03, 25.6MB/s]vosk-model-small-uk-v3-small.zip:  42%|████▏     | 58.2M/137M [00:03<00:03, 25.7MB/s]vosk-model-small-uk-v3-small.zip:  44%|████▍     | 61.0M/137M [00:03<00:03, 25.7MB/s]vosk-model-small-uk-v3-small.zip:  47%|████▋     | 63.9M/137M [00:03<00:02, 25.8MB/s]vosk-model-small-uk-v3-small.zip:  49%|████▊     | 66.9M/137M [00:04<00:02, 26.0MB/s]vosk-model-small-uk-v3-small.zip:  51%|█████     | 69.8M/137M [00:04<00:02, 26.0MB/s]vosk-model-small-uk-v3-small.zip:  53%|█████▎    | 72.6M/137M [00:04<00:02, 25.7MB/s]vosk-model-small-uk-v3-small.zip:  55%|█████▍    | 75.4M/137M [00:04<00:02, 25.5MB/s]vosk-model-small-uk-v3-small.zip:  57%|█████▋    | 78.1M/137M [00:04<00:02, 25.2MB/s]vosk-model-small-uk-v3-small.zip:  59%|█████▉    | 81.0M/137M [00:04<00:02, 25.2MB/s]vosk-model-small-uk-v3-small.zip:  61%|██████    | 83.7M/137M [00:04<00:02, 25.2MB/s]vosk-model-small-uk-v3-small.zip:  63%|██████▎   | 86.5M/137M [00:04<00:02, 25.0MB/s]vosk-model-small-uk-v3-small.zip:  65%|██████▌   | 89.3M/137M [00:04<00:01, 25.2MB/s]vosk-model-small-uk-v3-small.zip:  67%|██████▋   | 92.1M/137M [00:05<00:01, 25.3MB/s]vosk-model-small-uk-v3-small.zip:  69%|██████▉   | 95.0M/137M [00:05<00:01, 25.5MB/s]vosk-model-small-uk-v3-small.zip:  71%|███████▏  | 97.8M/137M [00:05<00:01, 25.5MB/s]vosk-model-small-uk-v3-small.zip:  73%|███████▎  | 101M/137M [00:05<00:01, 25.7MB/s] vosk-model-small-uk-v3-small.zip:  75%|███████▌  | 104M/137M [00:05<00:01, 25.8MB/s]vosk-model-small-uk-v3-small.zip:  78%|███████▊  | 106M/137M [00:05<00:01, 25.8MB/s]vosk-model-small-uk-v3-small.zip:  80%|███████▉  | 109M/137M [00:05<00:01, 25.7MB/s]vosk-model-small-uk-v3-small.zip:  82%|████████▏ | 112M/137M [00:05<00:01, 25.9MB/s]vosk-model-small-uk-v3-small.zip:  84%|████████▍ | 115M/137M [00:06<00:00, 25.8MB/s]vosk-model-small-uk-v3-small.zip:  86%|████████▌ | 118M/137M [00:06<00:00, 25.8MB/s]vosk-model-small-uk-v3-small.zip:  88%|████████▊ | 121M/137M [00:06<00:00, 26.3MB/s]vosk-model-small-uk-v3-small.zip:  90%|█████████ | 124M/137M [00:06<00:00, 25.3MB/s]vosk-model-small-uk-v3-small.zip:  92%|█████████▏| 126M/137M [00:06<00:00, 25.8MB/s]vosk-model-small-uk-v3-small.zip:  94%|█████████▍| 129M/137M [00:06<00:00, 25.0MB/s]vosk-model-small-uk-v3-small.zip:  96%|█████████▌| 132M/137M [00:06<00:00, 25.0MB/s]vosk-model-small-uk-v3-small.zip:  98%|█████████▊| 135M/137M [00:06<00:00, 25.0MB/s]vosk-model-small-uk-v3-small.zip: 100%|██████████| 137M/137M [00:07<00:00, 18.2MB/s]
+pack f1 silero-v5_cis_ext-ukr_kateryna 92 pieces, 673 KB; hardest to recognise: обмеження п'ятдесят, (0.11); обмеження дев'яносто, (0.11); обмеження дев'яносто п'ять, (0.08); через чотириста п'ятдесят метрів. (0.06)
+pack f1 pitch at the end, semitones: before a comma -2.7, before a full stop -2.4; pieces before a comma cut out of a whole phrase: 46, recorded alone: 0
+pack f2 silero-v5_cis_ext-ukr_tetiana 92 pieces, 647 KB; hardest to recognise: обмеження десять, (0.12); обмеження п'ятдесят, (0.11); Попереду камера, обмеження дев'яносто. (0.06); Попереду камера, обмеження вісімдесят. (0.06)
+pack f2 pitch at the end, semitones: before a comma -5.4, before a full stop -5.7; pieces before a comma cut out of a whole phrase: 46, recorded alone: 0
+pack m1 silero-v5_cis_ext-ukr_mykyta 92 pieces, 780 KB; hardest to recognise: через шістсот метрів. (0.10); Ви перевищуєте швидкість. (0.04); через шістсот п'ятдесят метрів. (0.00); через шістсот п'ятдесят метрів, (0.00)
+pack m1 pitch at the end, semitones: before a comma -2.0, before a full stop -3.0; pieces before a comma cut out of a whole phrase: 46, recorded alone: 0
+pack m2 silero-v5_cis_ext-ukr_oleksa 92 pieces, 784 KB; hardest to recognise: через шістсот метрів, (0.10); Ви перевищуєте швидкість. (0.04); через шістсот п'ятдесят метрів. (0.00); через шістсот п'ятдесят метрів, (0.00)
+pack m2 pitch at the end, semitones: before a comma -3.6, before a full stop -3.8; pieces before a comma cut out of a whole phrase: 46, recorded alone: 0
+sample order: ['silero-v5_cis_ext-ukr_kateryna', 'silero-v5_cis_ext-ukr_tetiana', 'silero-v5_cis_ext-ukr_mykyta', 'silero-v5_cis_ext-ukr_oleksa']
+done in 297 s

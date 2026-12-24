@@ -1,0 +1,42 @@
+{
+ "f": [
+  {
+   "voice": "silero-v5_cis_ext-ukr_kateryna",
+   "engine": "Silero v5_cis_ext, ukr_kateryna",
+   "licence": "MIT (Silero CIS)",
+   "mos": 0.0,
+   "cer": 1.0,
+   "pitch": 0,
+   "size_kb": 673
+  },
+  {
+   "voice": "silero-v5_cis_ext-ukr_tetiana",
+   "engine": "Silero v5_cis_ext, ukr_tetiana",
+   "licence": "MIT (Silero CIS)",
+   "mos": 0.0,
+   "cer": 1.0,
+   "pitch": 0,
+   "size_kb": 647
+  }
+ ],
+ "m": [
+  {
+   "voice": "silero-v5_cis_ext-ukr_mykyta",
+   "engine": "Silero v5_cis_ext, ukr_mykyta",
+   "licence": "MIT (Silero CIS)",
+   "mos": 0.0,
+   "cer": 1.0,
+   "pitch": 0,
+   "size_kb": 780
+  },
+  {
+   "voice": "silero-v5_cis_ext-ukr_oleksa",
+   "engine": "Silero v5_cis_ext, ukr_oleksa",
+   "licence": "MIT (Silero CIS)",
+   "mos": 0.0,
+   "cer": 1.0,
+   "pitch": 0,
+   "size_kb": 784
+  }
+ ]
+}
