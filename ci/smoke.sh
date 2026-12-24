@@ -199,11 +199,10 @@ launch "--es sat off";                           sleep 8
 # the recorded voice says two warnings; TomTom: a key that is not valid, then the flow layer
 launch "--es demo sayrec";                       sleep 14
 launch "--es demo keycheck";                     sleep 12
-# with a route on the map the traffic lines lie over it
+# with a route on the map the traffic lines stay under it: the route is always seen whole
 launch "--es route '51.0461,-114.0652;51.0380,-114.0900;auto'";          sleep 12
 launch "--es demo flowtest";                     sleep 8;  shot 67-flow-layer
-# with the route gone the traffic lines go down to the ground, under the 3D buildings
-launch "--es demo noroute";                      sleep 5;  shot 67b-flow-on-the-ground
+launch "--es demo noroute";                      sleep 5
 # the app's own update: as if this were version 0.1.0, find the newest release, download it,
 # check it and hand it to the installer (its confirmation is cancelled: the release is for arm64)
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow || true
@@ -317,7 +316,7 @@ grep -q -E "recorded voice: 3 pieces, [0-9.]+ s: Камера на шестьд�
 grep -q -E "recorded voice: 2 pieces, [0-9.]+ s: Вы едете быстрее" work/report/logcat.txt || { echo "ERROR: the recorded voice did not say the speeding warning"; exit 1; }
 grep -q "TomTom key check: refused" work/report/logcat.txt || echo "WARNING: TomTom did not refuse a made-up key (no network?)"
 grep -q "traffic flow: on, classic" work/report/logcat.txt || { echo "ERROR: the TomTom flow layer was not added"; exit 1; }
-grep -q "traffic flow: on, classic, over the route" work/report/logcat.txt || { echo "ERROR: the traffic lines were not put over the route"; exit 1; }
+if grep -q "traffic flow: .*over the route" work/report/logcat.txt; then echo "ERROR: the traffic lines were put over the route and hide it"; exit 1; fi
 grep -q "traffic flow: on, classic, on the ground, below building-3d" work/report/logcat.txt || { echo "ERROR: the traffic lines were not put under the 3D buildings"; exit 1; }
 grep -q -E "building card: '[^']*Chinook.*, address of its" work/report/logcat.txt || { echo "ERROR: the mall's card has no address"; exit 1; }
 grep -h -o "language: .*\|voice sample .*\|road works: .*" work/report/logcat.txt | head -14

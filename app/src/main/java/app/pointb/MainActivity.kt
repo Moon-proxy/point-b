@@ -325,6 +325,7 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var router: Router? = null
     private var routeOn = false
     private var flowBelow: String? = null
+    private var rowsWaitForFix = false
     private var routeFrom: Endpoint? = null
     private var routeTo: Endpoint? = null
     private var routeMode = "auto"
@@ -704,7 +705,8 @@ class MainActivity : AppCompatActivity() {
         if (style != null && trafficOn && SystemClock.elapsedRealtime() - incidentsFetchedAt > 120_000L) {
             refreshTraffic(announce = false)
         }
-        if (tracker.hasPermission() && tracker.last != null) tracker.start()
+        // the place of the phone is wanted from the start: the lists count their distances from it
+        if (tracker.hasPermission()) tracker.start()
         watchTheme()
     }
 
@@ -936,6 +938,8 @@ class MainActivity : AppCompatActivity() {
             override fun onCameraMove() {
                 // Raise the buildings as soon as the camera starts to tilt.
                 if (flatBuildings == true && m.cameraPosition.tilt >= FLAT_TILT) applyBuildingMode(false)
+                // the car lies on the road as the map does: round on a flat map, never an oval there
+                if (puckOn) tripPuck.rotationX = m.cameraPosition.tilt.toFloat()
             }
         })
         m.addOnMapClickListener(object : MapLibreMap.OnMapClickListener {
@@ -1438,9 +1442,10 @@ class MainActivity : AppCompatActivity() {
         // Rank by distance from the user when we know where they are, otherwise from the map centre.
         val lat = me?.latitude ?: center?.latitude ?: START_LAT
         val lon = me?.longitude ?: center?.longitude ?: START_LON
+        rowsWaitForFix = me == null
         dbExec.execute {
             val rows: List<ResultsAdapter.Row> = try {
-                d.search(q, lat, lon).map { toRow(it, d, lat, lon) }
+                d.search(q, lat, lon).map { toRow(it, d, lat, lon, me != null) }
             } catch (e: Exception) {
                 Log.w(TAG, "search: $e")
                 emptyList()
@@ -1473,7 +1478,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun toRow(p: Place, d: SearchDb, fromLat: Double, fromLon: Double): ResultsAdapter.Row {
+    /**
+     * [known]: the distance is counted from where the phone is. Without that it is not shown at
+     * all: counted from the middle of the map it would read as the way from the user.
+     */
+    private fun toRow(p: Place, d: SearchDb, fromLat: Double, fromLon: Double, known: Boolean = true): ResultsAdapter.Row {
         val g = d.groups[p.grp]
         val subtitle = if (p.isAddress) {
             p.addr.ifEmpty { getString(R.string.kind_address) }
@@ -1485,7 +1494,8 @@ class MainActivity : AppCompatActivity() {
         } else {
             Icons.marker(this, p.grp, ResultsAdapter.parseColor(g?.color), 30f)
         }
-        return ResultsAdapter.Row(p, subtitle, Geo.formatDistance(Geo.distanceM(fromLat, fromLon, p.lat, p.lon)), icon, title = shownName(p))
+        val far = if (known) Geo.formatDistance(Geo.distanceM(fromLat, fromLon, p.lat, p.lon)) else ""
+        return ResultsAdapter.Row(p, subtitle, far, icon, title = shownName(p))
     }
 
     /** [everywhere]: how many places the whole data pack has for this name. */
@@ -2074,14 +2084,10 @@ class MainActivity : AppCompatActivity() {
      * over the roads and bridges, under the route and the labels.
      */
     /**
-     * The layer the traffic lines go under. They lie on the ground, under the 3D buildings, so a
-     * tower hides the street behind it; while a route is shown they go over its lines, to be seen
-     * on the route itself and on the other ways.
+     * The layer the traffic lines go under. They lie on the ground: under the 3D buildings, so a
+     * tower hides the street behind it, and under the route, which must always be seen whole.
      */
-    private fun flowPlace(st: Style): String? {
-        val ids = if (route != null || options.isNotEmpty()) FLOW_OVER_ROUTE else FLOW_ON_GROUND
-        return ids.firstOrNull { st.getLayer(it) != null }
-    }
+    private fun flowPlace(st: Style): String? = FLOW_ON_GROUND.firstOrNull { st.getLayer(it) != null }
 
     private fun applyFlow() {
         val st = style ?: return
@@ -2122,7 +2128,7 @@ class MainActivity : AppCompatActivity() {
         if (below != null) st.addLayerBelow(layer, below) else st.addLayer(layer)
         flowBelow = below
         Log.i(TAG, "traffic flow: on, " + tomtomApi + (if (url.contains("dark")) ", dark" else "") +
-            (if (below in FLOW_OVER_ROUTE) ", over the route" else ", on the ground") + ", below " + below)
+", on the ground, below " + below)
     }
 
     private fun saveKey(key: String) {
@@ -2288,7 +2294,6 @@ class MainActivity : AppCompatActivity() {
         setSource("routehead", EMPTY_FC)
         decorate(null)
         drawEnforcement()
-        applyFlow()
         updateBottom()
     }
 
@@ -2621,7 +2626,6 @@ class MainActivity : AppCompatActivity() {
             routeTo?.let { e -> resolve(e)?.let { features.put(feature(it[1], it[0], JSONObject().put("kind", "b"))) } }
         }
         setSource("route", collection(features))
-        applyFlow()
         if (st != null) {
             for (name in oldImages) {
                 try {
@@ -2780,7 +2784,7 @@ class MainActivity : AppCompatActivity() {
                 // the marker in the lower part of the room between the banner and the card
                 m.animateCamera(
                     CameraUpdateFactory.newCameraPosition(
-                        CameraPosition.Builder().target(LatLng(lat, lon)).zoom(16.6).tilt(TILT_3D).bearing(heading)
+                        CameraPosition.Builder().target(LatLng(lat, lon)).zoom(16.6).tilt(tripTilt(m)).bearing(heading)
                             .padding(followPadding(true)).build(),
                     ),
                     1000,
@@ -2950,6 +2954,11 @@ class MainActivity : AppCompatActivity() {
             val m = map ?: return@setOnClickListener
             val flat = m.cameraPosition.tilt < FLAT_TILT
             if (flat) applyBuildingMode(false)
+            if (trip != null) {
+                // the choice made on the way stays for this trip and the next ones
+                settings.tripFlat = !flat
+                Log.i(TAG, "trip camera: " + (if (settings.tripFlat) "flat" else "tilted") + " by the 2D/3D button")
+            }
             m.animateCamera(CameraUpdateFactory.tiltTo(if (flat) TILT_3D else 0.0), 500)
         }
         findViewById<View>(R.id.btnLocate).setOnClickListener {
@@ -3160,6 +3169,14 @@ class MainActivity : AppCompatActivity() {
             if (trip == null) moveTo(l)
         }
         if (routeOn && routeWaitsForFix) requestRoute()
+        if (rowsWaitForFix) {
+            // the list on the screen was made before the phone knew where it is: now with distances
+            rowsWaitForFix = false
+            if (category == null && resultsCard.visibility == View.VISIBLE && searchInput.text.trim().length >= 2) {
+                Log.i(TAG, "search: the list is made again with distances from the first fix")
+                runSearch(pickFirst = false)
+            }
+        }
     }
 
     /** The position as a dot with its accuracy circle. */
@@ -3792,7 +3809,7 @@ class MainActivity : AppCompatActivity() {
         val fromLat = me?.latitude ?: c?.latitude ?: START_LAT
         val fromLon = me?.longitude ?: c?.longitude ?: START_LON
         dbExec.execute {
-            val rows = list.sortedBy { Geo.distanceM(fromLat, fromLon, it.lat, it.lon) }.map { toRow(it, d, fromLat, fromLon) }
+            val rows = list.sortedBy { Geo.distanceM(fromLat, fromLon, it.lat, it.lon) }.map { toRow(it, d, fromLat, fromLon, me != null) }
             ui.post { showRows(gen, rows, pickFirst = false, title = getString(R.string.fav_title)) }
         }
     }
@@ -4158,7 +4175,7 @@ class MainActivity : AppCompatActivity() {
                 Log.w(TAG, "category: $e")
                 emptyList()
             }
-            val rows = if (showList) list.take(40).map { toRow(it, d, fromLat, fromLon) } else null
+            val rows = if (showList) list.take(40).map { toRow(it, d, fromLat, fromLon, me != null) } else null
             ui.post {
                 if (category !== def) return@post
                 foundPlaces = list
@@ -4280,7 +4297,7 @@ class MainActivity : AppCompatActivity() {
             val pad = followPadding(true)
             m.moveCamera(
                 CameraUpdateFactory.newCameraPosition(
-                    CameraPosition.Builder().target(LatLng(p[0], p[1])).zoom(16.6).tilt(TILT_3D).bearing(shownBearing)
+                    CameraPosition.Builder().target(LatLng(p[0], p[1])).zoom(16.6).tilt(tripTilt(m)).bearing(shownBearing)
                         .padding(pad).build(),
                 ),
             )
@@ -4291,6 +4308,17 @@ class MainActivity : AppCompatActivity() {
             unpinPuck()
             setSource("me", collection(JSONArray().put(feature(p[1], p[0], JSONObject().put("kind", "nav").put("brg", p[2])))))
         }
+    }
+
+    /**
+     * The tilt of the camera that follows the car: flat when the user chose 2D on a trip. While the
+     * 2D/3D button's own turn of the camera is on its way, the tilt it has reached.
+     */
+    private fun tripTilt(m: MapLibreMap): Double {
+        val want = if (settings.tripFlat) 0.0 else TILT_3D
+        val now = m.cameraPosition.tilt
+        // one step at a time towards the tilt wanted, so the map does not jump between the two looks
+        return if (kotlin.math.abs(now - want) <= 4.0) want else now + (if (want > now) 4.0 else -4.0)
     }
 
     /** The car over the map at the point the camera follows: [pad] is the camera's padding. */
@@ -4988,11 +5016,8 @@ class MainActivity : AppCompatActivity() {
         private const val INCIDENT_ID = -3L
         private const val CAMERA_ID = -4L
         private const val BUILDING_ID = -5L
-        /** The traffic lines go under the first of these that the style has: under the 3D buildings. */
+        /** The traffic lines go under the first of these that the style has: under the 3D buildings and the route. */
         private val FLOW_ON_GROUND = listOf("building-3d", "bsel-3d", "trees-3d", "bsel-base", "cond-line", "event-line", "route-alt-casing", "route-casing")
-
-        /** With a route on the map: over its lines and under the names. */
-        private val FLOW_OVER_ROUTE = listOf("waterway-name", "water-name", "housenumber", "road-name-minor", "me-accuracy")
 
         private val ADDR_FLOOR = Regex("""этаж (\d+)""")
         private val ADDR_LEVEL = Regex("""уровень (-?\d+)""")

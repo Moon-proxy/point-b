@@ -44,6 +44,11 @@ class Settings(context: Context) {
 
     private fun phraseKey(lang: String) = if (lang == "ru") "phrase_voice" else "phrase_voice_$lang"
 
+    /** A trip is watched from above, flat (the 2D button pressed on the way), not tilted. */
+    var tripFlat: Boolean
+        get() = p.getBoolean("trip_flat", false)
+        set(v) = p.edit().putBoolean("trip_flat", v).apply()
+
     /** Which of the ten voices of the offline model speaks: 0..4 women, 5..9 men. */
     var neuralVoice: Int
         get() = p.getInt("neural_voice", 0)

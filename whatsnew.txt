@@ -1,18 +1,12 @@
 [ru]
-• Здания больше не «растут» при приближении: высота настоящая, появляются плавно.
-• Пробки лежат на дороге под зданиями и стали тоньше.
-• Пробки видны на линии маршрута и на запасных маршрутах.
-• В карточке больших зданий появился адрес.
-• Украинские подсказки говорит записанный голос — женский или мужской.
+• Маршрут снова виден целиком: пробки рисуются под ним.
+• Расстояние в поиске считается от вас, а не от середины карты.
+• В поездке можно включить вид сверху (2D) — он запоминается, метка машины круглая.
 [en]
-• Buildings no longer "grow" as you zoom in: true height, a smooth fade-in.
-• Traffic lines lie on the road under the buildings and are thinner.
-• Traffic shows on the route line and on the alternative routes.
-• The card of a big building now has its address.
-• Ukrainian warnings are said by a recorded voice, a woman's or a man's.
+• The route is seen whole again: traffic is drawn under it.
+• Distances in search are counted from you, not from the middle of the map.
+• A trip can be watched from above (2D); the choice is remembered and the car mark is round.
 [uk]
-• Будівлі більше не «ростуть» під час наближення: висота справжня, з'являються плавно.
-• Затори лежать на дорозі під будівлями й стали тоншими.
-• Затори видно на лінії маршруту та на запасних маршрутах.
-• У картці великих будівель з'явилася адреса.
-• Українські підказки каже записаний голос — жіночий або чоловічий.
+• Маршрут знову видно повністю: затори малюються під ним.
+• Відстань у пошуку рахується від вас, а не від середини карти.
+• У поїздці можна ввімкнути вигляд згори (2D) — він запам'ятовується, мітка авто кругла.
