@@ -237,6 +237,11 @@ if gh release download "$DATA_TAG" -p stats.json -D "$WORK/prev" --clobber 2>/de
   fi
 else
   echo "no published pack to compare with"
+  # the first pack of an area has nothing to be compared with: at least the address register must be in it
+  if ! python3 -c "import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get('nar_addresses', 0) > 0 else 1)" "$OUT/stats.json"; then
+    echo "ERROR: not publishing a first pack without the address register"
+    exit 1
+  fi
 fi
 
 step "publish release '$DATA_TAG' ($VERSION)"

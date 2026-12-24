@@ -189,4 +189,16 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # The register is read out of a remote 1.7 GB zip, piece by piece; Statistics Canada's server
+    # now and then drops a piece. The whole reading is tried again a few times before giving up.
+    code = 1
+    for attempt in range(1, 4):
+        try:
+            code = main()
+            break
+        except Exception as e:      # noqa: BLE001 - any failure of the network or of the zip
+            log(f"WARNING: reading the register failed (attempt {attempt} of 3): {e!r}")
+            if attempt < 3:
+                import time
+                time.sleep(60 * attempt)
+    sys.exit(code)
