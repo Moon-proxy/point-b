@@ -13,7 +13,11 @@ import androidx.recyclerview.widget.RecyclerView
 class ResultsAdapter(private val onClick: (Place) -> Unit) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     /** A place in the list; or, with [header], the title of a group of the rows below it (a floor). */
-    class Row(val place: Place, val subtitle: String, val distance: String, val icon: Bitmap?, val header: String? = null)
+    class Row(
+        val place: Place, val subtitle: String, val distance: String, val icon: Bitmap?, val header: String? = null,
+        /** The name as it is shown (a place with no name of its own is called by its kind, in the app's language). */
+        val title: String = place.name,
+    )
 
     class Holder(view: View) : RecyclerView.ViewHolder(view) {
         val icon: ImageView = view.findViewById(R.id.icon)
@@ -59,7 +63,7 @@ class ResultsAdapter(private val onClick: (Place) -> Unit) : RecyclerView.Adapte
             return
         }
         holder as Holder
-        holder.title.text = row.place.name
+        holder.title.text = row.title
         holder.subtitle.text = row.subtitle
         holder.subtitle.visibility = if (row.subtitle.isEmpty()) View.GONE else View.VISIBLE
         holder.distance.text = row.distance

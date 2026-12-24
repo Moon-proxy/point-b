@@ -96,7 +96,10 @@
     <string name="tomtom_rejected">TomTom не принял ключ — проверьте, что он скопирован целиком</string>
     <string name="tomtom_offline">Нет связи с TomTom: ключ сохранён, пробки появятся при интернете</string>
     <string name="tomtom_removed">Ключ TomTom удалён</string>
-    <string name="tomtom_need">Чтобы видеть пробки, добавьте бесплатный ключ TomTom: удерживайте кнопку пробок</string>
+    <string name="tomtom_need">Чтобы видеть пробки, вставьте бесплатный ключ TomTom</string>
+    <string name="flow_button">Пробки</string>
+    <string name="flow_on">Пробки показаны</string>
+    <string name="flow_off">Пробки скрыты</string>
     <string name="tomtom_stopped">TomTom перестал отдавать пробки (ответ %1$d)</string>
     <string name="cancel">Отмена</string>
     <string name="event_incident">Происшествие</string>
@@ -125,6 +128,70 @@
     <string name="ok">Понятно</string>
     <string name="kind_address">Адрес</string>
     <string name="kind_building">Здание</string>
+    <string name="kind_house">Жилой дом</string>
+    <string name="kind_small_building">Гараж или постройка</string>
+    <string name="floors_about">около %1$d этажей</string>
+    <plurals name="floors">
+        <item quantity="one">%1$d этаж</item>
+        <item quantity="few">%1$d этажа</item>
+        <item quantity="many">%1$d этажей</item>
+        <item quantity="other">%1$d этажа</item>
+    </plurals>
+    <string-array name="building_kinds">
+        <item>apartments|Многоквартирный дом</item>
+        <item>residential|Жилой дом</item>
+        <item>house|Жилой дом</item>
+        <item>detached|Жилой дом</item>
+        <item>bungalow|Жилой дом</item>
+        <item>semidetached_house|Дуплекс</item>
+        <item>terrace|Таунхаусы</item>
+        <item>dormitory|Общежитие</item>
+        <item>hotel|Отель</item>
+        <item>retail|Торговое здание</item>
+        <item>supermarket|Супермаркет</item>
+        <item>commercial|Коммерческое здание</item>
+        <item>office|Офисное здание</item>
+        <item>industrial|Промышленное здание</item>
+        <item>warehouse|Склад</item>
+        <item>school|Школа</item>
+        <item>kindergarten|Детский сад</item>
+        <item>university|Учебный корпус</item>
+        <item>college|Колледж</item>
+        <item>hospital|Больница</item>
+        <item>church|Церковь</item>
+        <item>chapel|Часовня</item>
+        <item>cathedral|Собор</item>
+        <item>mosque|Мечеть</item>
+        <item>temple|Храм</item>
+        <item>synagogue|Синагога</item>
+        <item>religious|Храм</item>
+        <item>civic|Общественное здание</item>
+        <item>public|Общественное здание</item>
+        <item>government|Государственное учреждение</item>
+        <item>fire_station|Пожарная часть</item>
+        <item>train_station|Вокзал</item>
+        <item>transportation|Транспортное здание</item>
+        <item>parking|Паркинг</item>
+        <item>garages|Гаражи</item>
+        <item>garage|Гараж</item>
+        <item>carport|Навес для машины</item>
+        <item>stadium|Стадион</item>
+        <item>grandstand|Трибуна</item>
+        <item>sports_hall|Спортивный зал</item>
+        <item>sports_centre|Спортивный центр</item>
+        <item>hangar|Ангар</item>
+        <item>service|Техническое здание</item>
+        <item>shed|Сарай</item>
+        <item>roof|Навес</item>
+        <item>greenhouse|Теплица</item>
+        <item>barn|Амбар</item>
+        <item>farm|Фермерский дом</item>
+        <item>farm_auxiliary|Хозяйственная постройка</item>
+        <item>silo|Силосная башня</item>
+        <item>construction|Строящееся здание</item>
+        <item>kiosk|Киоск</item>
+        <item>toilets|Туалет</item>
+    </string-array>
     <string name="plan_button">План этажей</string>
     <string name="plan_floor">Этаж %1$s</string>
     <string name="plan_basement">Подвал %1$s</string>
@@ -134,7 +201,6 @@
     <string name="plan_vacant">Свободное помещение</string>
     <string name="floor_unknown">Этаж не указан</string>
     <string name="floor_about">Этаж %1$d (по номеру помещения)</string>
-    <string name="kind_building_floors">Здание · около %1$d этажей</string>
     <string name="hours_prefix">Часы: %1$s</string>
     <string name="no_dialer">Нет приложения для звонков</string>
     <string name="no_browser">Нет браузера</string>
@@ -160,7 +226,7 @@
     <string name="voice_other">Голос %1$d</string>
     <string name="assistant_test">Проверить</string>
     <string name="assistant_no_voice">Для этого языка в телефоне нет голоса. Установите его в настройках синтеза речи.</string>
-    <string name="assistant_install">Установить голос</string>
+    <string name="assistant_install">Голоса телефона</string>
     <string name="settings_cameras">Предупреждать о камерах</string>
     <string name="camera_distance">Предупреждать о камере за</string>
     <string name="settings_speed">Сигнал при превышении скорости</string>
@@ -215,6 +281,51 @@
     <string name="map_traffic_cams">Городские камеры в слое пробок</string>
     <string name="satellite">Спутник</string>
     <string name="attribution_sat">Снимки: City of Calgary · Sentinel-2 cloudless (EOX) · © OpenStreetMap</string>
+    <string name="unit_m">м</string>
+    <string name="unit_km">км</string>
+    <string name="err_size">%1$s: размер не совпал</string>
+    <string name="err_checksum">%1$s: контрольная сумма не совпала</string>
+    <string name="err_save">не удалось сохранить %1$s</string>
+    <string name="err_connection">соединение оборвалось</string>
+    <string name="err_file_damaged">файл %1$s повреждён при загрузке</string>
+    <string name="err_server">сервер ответил %1$s</string>
+    <string name="err_download_cut">загрузка оборвалась</string>
+    <string name="err_pack_damaged">пакет повреждён</string>
+    <string name="addr_floor">этаж %1$s</string>
+    <string name="addr_level">уровень %1$s</string>
+    <string name="map_road_works">Дорожные работы (511 Alberta)</string>
+    <string name="works_hide">Скрыть дорожные работы</string>
+    <string name="works_hidden">Дорожные работы скрыты. Вернуть: Настройки → Что видно на карте</string>
+    <string name="grp_transit">Станция</string>
+    <string name="grp_area">Район</string>
+    <string name="grp_hospital">Больница</string>
+    <string name="grp_mall">Торговый центр</string>
+    <string name="grp_park">Парк</string>
+    <string name="grp_street">Улица</string>
+    <string name="grp_grocery">Продукты</string>
+    <string name="grp_pharmacy">Аптека</string>
+    <string name="grp_fuel">АЗС</string>
+    <string name="grp_hotel">Отель</string>
+    <string name="grp_food">Ресторан</string>
+    <string name="grp_fastfood">Фастфуд</string>
+    <string name="grp_cafe">Кафе</string>
+    <string name="grp_health">Медицина</string>
+    <string name="grp_bank">Банк</string>
+    <string name="grp_edu">Образование</string>
+    <string name="grp_gov">Госучреждение</string>
+    <string name="grp_fun">Досуг</string>
+    <string name="grp_bar">Бар</string>
+    <string name="grp_shop">Магазин</string>
+    <string name="grp_auto">Авто</string>
+    <string name="grp_sport">Спорт</string>
+    <string name="grp_charging">Зарядка ЭМ</string>
+    <string name="grp_beauty">Красота</string>
+    <string name="grp_atm">Банкомат</string>
+    <string name="grp_religion">Храм</string>
+    <string name="grp_toilets">Туалет</string>
+    <string name="grp_service">Услуги</string>
+    <string name="grp_office">Офис</string>
+    <string name="grp_other">Место</string>
     <string name="place_phone">☎ %1$s</string>
     <string name="place_email">✉ %1$s</string>
     <string name="no_mail_app">Нет почтовой программы</string>

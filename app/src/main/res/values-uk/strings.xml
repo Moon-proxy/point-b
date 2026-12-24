@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Point B</string>
+    <string name="search_hint">Адреса, місце або категорія</string>
+    <string name="nothing_found">Нічого не знайдено</string>
+    <string name="call">Подзвонити</string>
+    <string name="site">Сайт</string>
+    <string name="close">Закрити</string>
+    <string name="clear">Очистити</string>
+    <string name="my_location">Моє місцезнаходження</string>
+    <string name="retry">Повторити</string>
+    <string name="setup_title">Карта Калгарі</string>
+    <string name="setup_checking">Перевіряю дані карти…</string>
+    <string name="setup_downloading">Завантаження карти: %1$s з %2$s МБ</string>
+    <string name="setup_unpacking">Розпакування…</string>
+    <string name="setup_hint">Завантажується один раз, далі карта працює без інтернету.</string>
+    <string name="setup_failed">Не вдалося завантажити карту</string>
+    <string name="update_available">Вийшло оновлення карти</string>
+    <string name="app_update_available">Вийшла версія %1$s</string>
+    <string name="app_update_more">Докладніше</string>
+    <string name="app_update_title">Point B %1$s</string>
+    <string name="app_update_size">Розмір: %1$s МБ. Налаштування й обране збережуться.</string>
+    <string name="app_update_install">Оновити</string>
+    <string name="app_update_later">Пізніше</string>
+    <string name="app_update_downloading">Завантажую оновлення… %1$d%%</string>
+    <string name="app_update_allow">Дозвольте Point B встановлювати застосунки — оновлення продовжиться само</string>
+    <string name="app_update_failed">Не вдалося оновити: %1$s</string>
+    <string name="app_update_latest">Встановлено останню версію</string>
+    <string name="app_update_check">Оновлення</string>
+    <string name="app_update_no_notes">Виправлення та покращення.</string>
+    <string name="update_action">Оновити</string>
+    <string name="location_denied">Немає доступу до геолокації</string>
+    <string name="location_wait">Визначаю місцезнаходження…</string>
+    <string name="location_off">Геолокацію на телефоні вимкнено</string>
+    <string name="attribution_short">© OpenStreetMap · OpenMapTiles · City of Calgary · StatCan · Overture</string>
+    <string name="about_title">Про карту</string>
+    <string name="route_to">Сюди</string>
+    <string name="route_from">Звідси</string>
+    <string name="route_swap">Поміняти місцями</string>
+    <string name="route_steps">Кроки</string>
+    <string name="mode_car">Авто</string>
+    <string name="mode_walk">Пішки</string>
+    <string name="mode_bike">Велосипед</string>
+    <string name="route_from_label">A · %1$s</string>
+    <string name="route_to_label">B · %1$s</string>
+    <string name="route_pick_from">виберіть місце й натисніть «Звідси»</string>
+    <string name="route_pick_to">виберіть місце й натисніть «Сюди»</string>
+    <string name="route_hint_pick">Точку можна знайти пошуком або вказати довгим натисканням на карті.</string>
+    <string name="route_me">Моє місцезнаходження</string>
+    <string name="route_wait_location">Визначаю місцезнаходження…</string>
+    <string name="route_building">Будую маршрут…</string>
+    <string name="route_straight">по прямій %1$s</string>
+    <string name="route_failed">Маршрут не побудовано</string>
+    <string name="route_no_road">поруч із точкою немає придатної дороги</string>
+    <string name="route_no_path">між точками немає проїзду для цього способу</string>
+    <string name="route_too_far">точки надто далеко одна від одної</string>
+    <string name="route_engine">помилка розрахунку</string>
+    <string name="route_need_data">У завантажених даних ще немає дорожнього графа. Оновіть дані карти.</string>
+    <string name="route_outside">Точка за межами карти</string>
+    <string name="route_steps_title">Маршрут по кроках</string>
+    <string name="hours_min">%1$d год %2$02d хв</string>
+    <string name="only_min">%1$d хв</string>
+    <string name="point_on_map">Точка на карті</string>
+    <string name="entrance">Вхід</string>
+    <string name="entrance_line">Вхід показано стрілкою на карті</string>
+    <string name="entrance_line_many">Вхід показано стрілкою · усього входів: %1$d</string>
+    <string name="route_signals">Світлофорів: %1$d</string>
+    <string name="lights_caption">світлофорів</string>
+    <string name="cams_caption">камер</string>
+    <string name="kmh">км/год</string>
+    <string name="route_cams_speed">камер на швидкість: %1$d</string>
+    <string name="trip_cams_left">камер: %1$d</string>
+    <string name="trip_go">Поїхали</string>
+    <string name="trip_stop">Завершити</string>
+    <string name="trip_eta">прибуття %1$s</string>
+    <string name="trip_lights_left">світлофорів: %1$d</string>
+    <string name="trip_rerouting">Ви зійшли з маршруту — перебудовую</string>
+    <string name="trip_reroute_failed">Не вдалося перебудувати маршрут</string>
+    <string name="trip_arrived">Ви приїхали</string>
+    <string name="trip_finish_line">до кінця маршруту</string>
+    <string name="key511_hint">вставте ключ</string>
+    <string name="key511_save">Зберегти</string>
+    <string name="key511_removed">Ключ 511 Alberta видалено</string>
+    <string name="key511_ok">511 Alberta підключено: подій %1$d, ділянок доріг %2$d, камер %3$d</string>
+    <string name="key511_rejected">511 Alberta не прийняв ключ — перевірте, що його скопійовано повністю</string>
+    <string name="key511_failed">511 Alberta не відповів: %1$s</string>
+    <string name="keys_title">Ключі дорожньої обстановки</string>
+    <string name="keys_button">Ключі</string>
+    <string name="keys_note">Ключі зберігаються лише в цьому телефоні. Порожнє поле — ключ видалено.</string>
+    <string name="key_tomtom_label">Затори · ключ TomTom</string>
+    <string name="key_tomtom_help">Безкоштовно на developer.tomtom.com: зареєструйтеся, відкрийте в кабінеті розділ Keys і скопіюйте ключ.</string>
+    <string name="key_511_label">Перекриття і траси · ключ 511 Alberta</string>
+    <string name="key_511_help">Безкоштовно на 511.alberta.ca, розділ для розробників.</string>
+    <string name="tomtom_checking">Перевіряю ключ TomTom…</string>
+    <string name="tomtom_ok">Затори TomTom увімкнено</string>
+    <string name="tomtom_rejected">TomTom не прийняв ключ — перевірте, що його скопійовано повністю</string>
+    <string name="tomtom_offline">Немає зв\'язку з TomTom: ключ збережено, затори з\'являться, коли буде інтернет</string>
+    <string name="tomtom_removed">Ключ TomTom видалено</string>
+    <string name="tomtom_need">Щоб бачити затори, вставте безкоштовний ключ TomTom</string>
+    <string name="flow_button">Затори</string>
+    <string name="flow_on">Затори показано</string>
+    <string name="flow_off">Затори приховано</string>
+    <string name="tomtom_stopped">TomTom перестав віддавати затори (відповідь %1$d)</string>
+    <string name="cancel">Скасувати</string>
+    <string name="event_incident">Пригода</string>
+    <string name="event_closure">Дорогу закрито</string>
+    <string name="event_work">Дорожні роботи</string>
+    <string name="event_info">Повідомлення</string>
+    <string name="event_kind">%1$s · 511 Alberta</string>
+    <string name="event_kind_time">%1$s · 511 Alberta · оновлено %2$s</string>
+    <string name="cond_kind">Стан дороги</string>
+    <string name="traffic_layer">Дорожня обстановка</string>
+    <string name="traffic_on">Пригод зараз: %1$d · камер: %2$d</string>
+    <string name="traffic_off">Пригоди й камери приховано</string>
+    <string name="traffic_offline">Немає зв\'язку: пригоди не завантажено</string>
+    <string name="incident_kind">Пригода · з %1$s · City of Calgary</string>
+    <string name="incident_kind_no_time">Пригода · City of Calgary</string>
+    <string name="camera_kind">Камера · City of Calgary · натисніть на знімок, щоб оновити</string>
+    <string name="camera_picture">Знімок з камери</string>
+    <string name="camera_failed">Знімок не завантажився</string>
+    <string name="chip_food">Поїсти</string>
+    <string name="chip_coffee">Кава</string>
+    <string name="chip_grocery">Продукти</string>
+    <string name="chip_pharmacy">Аптеки</string>
+    <string name="chip_fuel">АЗС</string>
+    <string name="chip_atm">Банкомати</string>
+    <string name="about_text">Point B %1$s\nДані карти: %2$s\nМісць: %3$s · адрес: %4$s\n\nКарта, входи до будівель і дорожній граф: © учасники OpenStreetMap (ODbL), схема © OpenMapTiles.\nАдреси та поштові індекси: Statistics Canada, National Address Register (Statistics Canada Open Licence).\nАдреси, реєстр ліцензій, пригоди та камери: містить інформацію за ліцензією Open Government Licence – City of Calgary.\nОрганізації: Overture Maps Foundation (CDLA Permissive 2.0, Apache 2.0).\nЗ вашими ключами — дорожні повідомлення 511 Alberta (Government of Alberta) і затори © TomTom.\nГолос підказок: Silero Models — голоси kseniya та eugene (CC BY-NC 4.0), aigul і marat (MIT).\nМаршрути: Valhalla (MIT).\nЗначки: Maki (CC0). Шрифт: Noto Sans (SIL OFL).</string>
+    <string name="ok">Зрозуміло</string>
+    <string name="kind_address">Адреса</string>
+    <string name="kind_building">Будівля</string>
+    <string name="kind_house">Житловий будинок</string>
+    <string name="kind_small_building">Гараж або господарська будівля</string>
+    <string name="floors_about">близько %1$d поверхів</string>
+    <plurals name="floors">
+        <item quantity="one">%1$d поверх</item>
+        <item quantity="few">%1$d поверхи</item>
+        <item quantity="many">%1$d поверхів</item>
+        <item quantity="other">%1$d поверху</item>
+    </plurals>
+    <string-array name="building_kinds">
+        <item>apartments|Багатоквартирний будинок</item>
+        <item>residential|Житловий будинок</item>
+        <item>house|Житловий будинок</item>
+        <item>detached|Житловий будинок</item>
+        <item>bungalow|Житловий будинок</item>
+        <item>semidetached_house|Дуплекс</item>
+        <item>terrace|Таунхауси</item>
+        <item>dormitory|Гуртожиток</item>
+        <item>hotel|Готель</item>
+        <item>retail|Торгова будівля</item>
+        <item>supermarket|Супермаркет</item>
+        <item>commercial|Комерційна будівля</item>
+        <item>office|Офісна будівля</item>
+        <item>industrial|Промислова будівля</item>
+        <item>warehouse|Склад</item>
+        <item>school|Школа</item>
+        <item>kindergarten|Дитячий садок</item>
+        <item>university|Навчальний корпус</item>
+        <item>college|Коледж</item>
+        <item>hospital|Лікарня</item>
+        <item>church|Церква</item>
+        <item>chapel|Каплиця</item>
+        <item>cathedral|Собор</item>
+        <item>mosque|Мечеть</item>
+        <item>temple|Храм</item>
+        <item>synagogue|Синагога</item>
+        <item>religious|Храм</item>
+        <item>civic|Громадська будівля</item>
+        <item>public|Громадська будівля</item>
+        <item>government|Державна установа</item>
+        <item>fire_station|Пожежна частина</item>
+        <item>train_station|Вокзал</item>
+        <item>transportation|Транспортна будівля</item>
+        <item>parking|Паркінг</item>
+        <item>garages|Гаражі</item>
+        <item>garage|Гараж</item>
+        <item>carport|Навіс для авто</item>
+        <item>stadium|Стадіон</item>
+        <item>grandstand|Трибуна</item>
+        <item>sports_hall|Спортивна зала</item>
+        <item>sports_centre|Спортивний центр</item>
+        <item>hangar|Ангар</item>
+        <item>service|Технічна будівля</item>
+        <item>shed|Сарай</item>
+        <item>roof|Навіс</item>
+        <item>greenhouse|Теплиця</item>
+        <item>barn|Клуня</item>
+        <item>farm|Фермерський будинок</item>
+        <item>farm_auxiliary|Господарська будівля</item>
+        <item>silo|Силосна вежа</item>
+        <item>construction|Будівля, що будується</item>
+        <item>kiosk|Кіоск</item>
+        <item>toilets|Туалет</item>
+    </string-array>
+    <string name="plan_button">План поверхів</string>
+    <string name="plan_floor">Поверх %1$s</string>
+    <string name="plan_basement">Підвал %1$s</string>
+    <string name="plan_shown">План: %1$s, поверх %2$s</string>
+    <string name="plan_close">Закрити план</string>
+    <string name="plan_room">Приміщення</string>
+    <string name="plan_vacant">Вільне приміщення</string>
+    <string name="floor_unknown">Поверх не вказано</string>
+    <string name="floor_about">Поверх %1$d (за номером приміщення)</string>
+    <string name="hours_prefix">Години: %1$s</string>
+    <string name="no_dialer">Немає застосунку для дзвінків</string>
+    <string name="no_browser">Немає браузера</string>
+    <string name="show_all_on_map">Показати всі на карті · %1$d</string>
+    <string name="found_shown">На карті: %1$d</string>
+    <string name="settings_title">Налаштування</string>
+    <string name="settings_theme">Тема карти</string>
+    <string name="theme_light">Світла</string>
+    <string name="theme_dark">Темна</string>
+    <string name="theme_time">За часом</string>
+    <string name="theme_sensor">За освітленістю</string>
+    <string name="theme_time_range">Темна з %1$s до %2$s</string>
+    <string name="theme_no_sensor">У телефоні немає датчика освітленості — виберіть «За часом»</string>
+    <string name="settings_assistant">Голосовий асистент</string>
+    <string name="assistant_on">Говорити вголос</string>
+    <string name="assistant_language">Мова</string>
+    <string name="assistant_voice">Голос</string>
+    <string name="voice_default">За замовчуванням</string>
+    <string name="voice_recorded_f">Запис · жіночий %1$d</string>
+    <string name="voice_recorded_m">Запис · чоловічий %1$d</string>
+    <string name="voice_female">Жіночий %1$d</string>
+    <string name="voice_male">Чоловічий %1$d</string>
+    <string name="voice_other">Голос %1$d</string>
+    <string name="assistant_test">Перевірити</string>
+    <string name="assistant_no_voice">Для цієї мови в телефоні немає голосу. Встановіть його в налаштуваннях синтезу мовлення.</string>
+    <string name="assistant_install">Голоси телефону</string>
+    <string name="settings_cameras">Попереджати про камери</string>
+    <string name="camera_distance">Попереджати про камеру за</string>
+    <string name="settings_speed">Сигнал у разі перевищення швидкості</string>
+    <string name="speed_tolerance">Сигнал у разі перевищення на</string>
+    <string name="kmh_over">+%1$d км/год</string>
+    <string name="meters_value">%1$d м</string>
+    <string name="done">Готово</string>
+    <string name="enf_red">Камера: проїзд на червоний</string>
+    <string name="enf_red_speed">Камера: червоний і швидкість</string>
+    <string name="enf_speed">Камера контролю швидкості</string>
+    <string name="enf_watches">Контролює рух %1$s</string>
+    <string name="enf_source_cps">Список поліції Калгарі від 09.09.2025</string>
+    <string name="enf_source_osm">OpenStreetMap</string>
+    <string name="dir_n">на північ</string>
+    <string name="dir_e">на схід</string>
+    <string name="dir_s">на південь</string>
+    <string name="dir_w">на захід</string>
+    <string name="voice_download">Завантажити природний голос · %1$d МБ</string>
+    <string name="voice_downloading">Завантаження голосу: %1$d з %2$d МБ</string>
+    <string name="voice_failed">Голос не завантажився: %1$s</string>
+    <string name="voice_ready">Природний голос встановлено</string>
+    <string name="voice_offer">Природний офлайн-голос для асистента (%1$d МБ)</string>
+    <string name="voice_get">Завантажити</string>
+    <string name="fav_title">Обране</string>
+    <string name="chip_home">Дім</string>
+    <string name="home_name">Дім</string>
+    <string name="home_button">Мій дім</string>
+    <string name="home_set">Це ваш дім. Маршрут додому — кнопкою «Дім» угорі.</string>
+    <string name="home_cleared">Дім забуто</string>
+    <string name="home_none_title">Де ваш дім?</string>
+    <string name="home_none_text">Знайдіть свою адресу в пошуку або затримайте палець на будинку на карті, потім у картці натисніть значок будиночка.</string>
+    <string name="home_here">Мій дім тут, де я зараз</string>
+    <string name="home_later">Зрозуміло</string>
+    <string name="home_change_title">Дім: %1$s</string>
+    <string name="home_route">Маршрут додому</string>
+    <string name="home_forget">Забути цей дім</string>
+    <string name="home_no_fix">Чекаю координати, щоб запам\'ятати дім…</string>
+    <string name="fav_empty">В обраному поки порожньо. Відкрийте місце й натисніть зірку.</string>
+    <string name="fav_added">Додано до обраного</string>
+    <string name="fav_removed">Прибрано з обраного</string>
+    <string name="orgs_in_building">Організації в будівлі · %1$d</string>
+    <string name="orgs_title">У цій будівлі: %1$d</string>
+    <string name="route_stops">знаків «стоп»: %1$d</string>
+    <string name="category_here">%1$s на екрані: %2$d</string>
+    <string name="category_zoom_out">%1$s: тут немає, зменште масштаб</string>
+    <string name="speed_only_cameras">Лише перед камерою швидкості</string>
+    <string name="settings_map">Що видно на карті</string>
+    <string name="map_places_none">Організації: приховано, з\'являються за пошуком</string>
+    <string name="map_places_some">Організації: вибрано груп — %1$d</string>
+    <string name="map_places_title">Показувати на карті</string>
+    <string name="map_places_clear">Приховати всі</string>
+    <string name="map_traffic_cams">Міські камери серед дорожніх подій</string>
+    <string name="satellite">Супутник</string>
+    <string name="attribution_sat">Знімки: City of Calgary · Sentinel-2 cloudless (EOX) · © OpenStreetMap</string>
+    <string name="unit_m">м</string>
+    <string name="unit_km">км</string>
+    <string name="err_size">%1$s: розмір не збігся</string>
+    <string name="err_checksum">%1$s: контрольна сума не збіглася</string>
+    <string name="err_save">не вдалося зберегти %1$s</string>
+    <string name="err_connection">з\'єднання обірвалося</string>
+    <string name="err_file_damaged">файл %1$s пошкоджено під час завантаження</string>
+    <string name="err_server">сервер відповів %1$s</string>
+    <string name="err_download_cut">завантаження обірвалося</string>
+    <string name="err_pack_damaged">пакет пошкоджено</string>
+    <string name="addr_floor">поверх %1$s</string>
+    <string name="addr_level">рівень %1$s</string>
+    <string name="map_road_works">Дорожні роботи (511 Alberta)</string>
+    <string name="works_hide">Приховати дорожні роботи</string>
+    <string name="works_hidden">Дорожні роботи приховано. Повернути: Налаштування → Що видно на карті</string>
+    <string name="grp_transit">Станція</string>
+    <string name="grp_area">Район</string>
+    <string name="grp_hospital">Лікарня</string>
+    <string name="grp_mall">Торговий центр</string>
+    <string name="grp_park">Парк</string>
+    <string name="grp_street">Вулиця</string>
+    <string name="grp_grocery">Продукти</string>
+    <string name="grp_pharmacy">Аптека</string>
+    <string name="grp_fuel">АЗС</string>
+    <string name="grp_hotel">Готель</string>
+    <string name="grp_food">Ресторан</string>
+    <string name="grp_fastfood">Фастфуд</string>
+    <string name="grp_cafe">Кафе</string>
+    <string name="grp_health">Медицина</string>
+    <string name="grp_bank">Банк</string>
+    <string name="grp_edu">Освіта</string>
+    <string name="grp_gov">Держустанова</string>
+    <string name="grp_fun">Дозвілля</string>
+    <string name="grp_bar">Бар</string>
+    <string name="grp_shop">Магазин</string>
+    <string name="grp_auto">Авто</string>
+    <string name="grp_sport">Спорт</string>
+    <string name="grp_charging">Зарядка ЕМ</string>
+    <string name="grp_beauty">Краса</string>
+    <string name="grp_atm">Банкомат</string>
+    <string name="grp_religion">Храм</string>
+    <string name="grp_toilets">Туалет</string>
+    <string name="grp_service">Послуги</string>
+    <string name="grp_office">Офіс</string>
+    <string name="grp_other">Місце</string>
+    <string name="place_phone">☎ %1$s</string>
+    <string name="place_email">✉ %1$s</string>
+    <string name="no_mail_app">Немає поштової програми</string>
+</resources>

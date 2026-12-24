@@ -16,6 +16,9 @@ else
   echo "signing with the development key"
 fi
 
+echo "=== every text is there in Russian, English and Ukrainian"
+python3 tools/check_strings.py app/src/main/res
+
 echo "=== style is generated from tools/make_style.py; fail if the committed copy is stale"
 python3 tools/make_style.py /tmp/style.json >/dev/null
 cmp /tmp/style.json app/src/main/assets/style.json
@@ -55,7 +58,16 @@ if [ "${PUBLISH:-true}" = "true" ]; then
   echo "=== publish release v$VER"
   # whatsnew.txt: what is new in this version, in the user's words; the app shows it before updating
   if [ -s whatsnew.txt ]; then NOTES=(--notes-file whatsnew.txt); else NOTES=(--notes "Исправления и улучшения."); fi
-  gh release create "v$VER" "work/point-b-$VER.apk" --title "Point B $VER" --latest "${NOTES[@]}"
+  # update.json describes the release to the app itself: it reads this file to learn of a new version
+  python3 - "$VER" "work/point-b-$VER.apk" > work/update.json <<'PYEOF'
+import json, os, sys
+ver, apk = sys.argv[1], sys.argv[2]
+notes = open("whatsnew.txt", encoding="utf-8").read().strip() if os.path.exists("whatsnew.txt") else ""
+print(json.dumps({"version": ver, "apk": os.path.basename(apk), "size": os.path.getsize(apk), "notes": notes},
+                 ensure_ascii=False, indent=1))
+PYEOF
+  cat work/update.json
+  gh release create "v$VER" "work/point-b-$VER.apk" work/update.json --title "Point B $VER" --latest "${NOTES[@]}"
   # keep the last 5 app releases
   gh release list --limit 100 --json tagName,createdAt \
       --jq '[.[] | select(.tagName | startswith("v"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \

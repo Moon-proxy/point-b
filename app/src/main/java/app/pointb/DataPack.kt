@@ -19,7 +19,7 @@ import java.util.zip.GZIPInputStream
  * the GitHub release tagged `data`. Files are stored under versioned names so that an
  * update never rewrites a file the map engine may still have open.
  */
-class DataPack(context: Context) {
+class DataPack(private val context: Context) {
 
     class Info(
         val version: String,
@@ -77,11 +77,11 @@ class DataPack(context: Context) {
             download(BASE_URL + name, part, size) { got -> progress(base + got, total, false) }
             if (part.length() != size) {
                 part.delete()
-                throw IOException("$name: размер не совпал")
+                throw IOException(Lang.text(context, R.string.err_size, name))
             }
             if (sha.isNotEmpty() && !sha.equals(sha256(part), ignoreCase = true)) {
                 part.delete()
-                throw IOException("$name: контрольная сумма не совпала")
+                throw IOException(Lang.text(context, R.string.err_checksum, name))
             }
             doneBefore += size
 
@@ -93,17 +93,17 @@ class DataPack(context: Context) {
                     FileOutputStream(tmp).use { out -> input.copyTo(out, 1 shl 16) }
                 }
                 part.delete()
-                if (!tmp.renameTo(target)) throw IOException("не удалось сохранить ${target.name}")
+                if (!tmp.renameTo(target)) throw IOException(Lang.text(context, R.string.err_save, target.name))
             } else {
                 target.delete()
-                if (!part.renameTo(target)) throw IOException("не удалось сохранить ${target.name}")
+                if (!part.renameTo(target)) throw IOException(Lang.text(context, R.string.err_save, target.name))
             }
         }
 
         val tmp = File(dir, "manifest.json.tmp")
         tmp.writeText(manifest.toString())
         manifestFile.delete()
-        if (!tmp.renameTo(manifestFile)) throw IOException("не удалось сохранить манифест")
+        if (!tmp.renameTo(manifestFile)) throw IOException(Lang.text(context, R.string.err_save, "manifest.json"))
         cleanup(version)
     }
 
@@ -189,7 +189,7 @@ class DataPack(context: Context) {
                 }
                 onBytes(got)
                 if (got >= size) return
-                throw IOException("соединение оборвалось")
+                throw IOException(Lang.text(context, R.string.err_connection))
             } catch (e: IOException) {
                 attempt++
                 if (attempt >= 4) throw e

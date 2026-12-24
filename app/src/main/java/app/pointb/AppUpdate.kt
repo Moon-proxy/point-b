@@ -10,6 +10,7 @@ import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -28,17 +29,48 @@ class AppUpdate(private val context: Context) {
 
     /** The newest release when it is newer than [current], otherwise null. Blocks. */
     fun newer(current: String): Release? {
-        val c = URL(RELEASES).openConnection() as HttpURLConnection
+        val newest = try {
+            described()
+        } catch (e: Exception) {
+            // a release from before that file existed, or the file could not be read: ask GitHub's API
+            Log.i(TAG, "app update: no description of the newest release ($e), asking the API")
+            listed()
+        }
+        return newest?.takeIf { compare(it.version, current) > 0 }
+    }
+
+    private fun get(address: String, accept: String?): String {
+        val c = URL(address).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000
         c.readTimeout = 20_000
-        c.setRequestProperty("Accept", "application/vnd.github+json")
+        c.instanceFollowRedirects = true
+        if (accept != null) c.setRequestProperty("Accept", accept)
         c.setRequestProperty("User-Agent", "PointB/" + BuildConfig.VERSION_NAME)
-        val text = try {
+        try {
             if (c.responseCode != 200) throw IOException("GitHub answered " + c.responseCode)
-            c.inputStream.bufferedReader().use { it.readText() }
+            return c.inputStream.bufferedReader().use { it.readText() }
         } finally {
             c.disconnect()
         }
+    }
+
+    /**
+     * The newest release as its own small file says: every release carries update.json with its
+     * version, the name and size of the APK and what is new. Reading it is an ordinary download,
+     * so it does not run into the limits of GitHub's API.
+     */
+    private fun described(): Release? {
+        val o = JSONObject(get(LATEST + "update.json", null))
+        val version = o.getString("version")
+        if (!TAG_RE.matches("v$version")) throw IOException("an odd version: $version")
+        val apk = o.getString("apk")
+        if (!APK_RE.matches(apk)) throw IOException("an odd file name: $apk")
+        return Release(version, DOWNLOAD + "v$version/$apk", o.optLong("size"), o.optString("notes").trim())
+    }
+
+    /** The newest release with an APK among those GitHub's API lists. */
+    private fun listed(): Release? {
+        val text = get(RELEASES, "application/vnd.github+json")
         var best: Release? = null
         val all = JSONArray(text)
         for (i in 0 until all.length()) {
@@ -56,7 +88,7 @@ class AppUpdate(private val context: Context) {
                 }
             }
         }
-        return best?.takeIf { compare(it.version, current) > 0 }
+        return best
     }
 
     /** The APK of [r] in the app's cache, downloaded or continued where it stopped. Blocks. */
@@ -187,7 +219,7 @@ class AppUpdate(private val context: Context) {
                 else -> {
                     Log.w(TAG, "app update: installer answered $status $message")
                     if (status != PackageInstaller.STATUS_FAILURE_ABORTED) {
-                        Toast.makeText(context, context.getString(R.string.app_update_failed, message.ifEmpty { "$status" }), Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, Lang.text(context, R.string.app_update_failed, message.ifEmpty { "$status" }), Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -197,6 +229,9 @@ class AppUpdate(private val context: Context) {
     companion object {
         private const val TAG = "PointB"
         private const val RELEASES = "https://api.github.com/repos/Moon-proxy/point-b/releases?per_page=15"
+        private const val LATEST = "https://github.com/Moon-proxy/point-b/releases/latest/download/"
+        private const val DOWNLOAD = "https://github.com/Moon-proxy/point-b/releases/download/"
+        private val APK_RE = Regex("^[A-Za-z0-9._-]+\\.apk$")
         const val ACTION_STATUS = "app.pointb.UPDATE_STATUS"
         private val TAG_RE = Regex("^v\\d+\\.\\d+\\.\\d+$")
 

@@ -94,9 +94,19 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
         onReady = null
     }
 
-    val locale: Locale get() = if (settings.language == "en") Locale.US else Locale("ru", "RU")
+    /** "ru", "en" or "uk". */
+    val lang: String get() = settings.language
 
-    val isRussian: Boolean get() = settings.language != "en"
+    val locale: Locale get() = Lang.locale(lang)
+
+    val isRussian: Boolean get() = lang == "ru"
+
+    /** A camera warning as it sounds on the road: for trying a voice out. */
+    fun sample(): String = when (lang) {
+        "en" -> "Speed camera, limit sixty, in four hundred metres, it photographs from behind."
+        "uk" -> "Камера на шістдесят, чотириста метрів, спрямована в спину."
+        else -> "Камера на шестьдесят, четыреста метров, направлена в спину."
+    }
 
     /** False when the phone has no voice for the chosen language. */
     var languageAvailable = true
@@ -165,7 +175,7 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
     private fun engineSay(text: String) {
         val nv = neural
         if (nv != null && nv.ready) {
-            nv.speak(text, if (isRussian) "ru" else "en", settings.neuralVoice) { system(text) }
+            nv.speak(text, lang, settings.neuralVoice) { system(text) }
             return
         }
         system(text)
@@ -177,7 +187,7 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
         // what the recorded voice will say needs no synthesis
         val kind = settings.phraseVoice
         val left = if (hasRecorded(kind)) texts.filter { phrases?.cover(kind, it) == null } else texts
-        if (settings.voiceOn && nv.ready && left.isNotEmpty()) nv.prepare(left, if (isRussian) "ru" else "en", settings.neuralVoice)
+        if (settings.voiceOn && nv.ready && left.isNotEmpty()) nv.prepare(left, lang, settings.neuralVoice)
     }
 
     /** The phone's own speech engine. */

@@ -512,6 +512,26 @@ class SearchDb(file: File) : Closeable {
         return out
     }
 
+    /** True when the data pack says what buildings are (their names, kinds and floors). */
+    val hasBldg: Boolean = columns("bldg").contains("kind")
+
+    /** What the map data says about a building: its OSM kind ("apartments"), name and floors (0 = not known). */
+    class Described(val kind: String, val name: String, val floors: Int, val lat: Double, val lon: Double)
+
+    /** The described buildings that lie inside an outline ([ring]: lon, lat, ...); usually one. */
+    fun describedIn(ring: DoubleArray): List<Described> {
+        if (!hasBldg) return emptyList()
+        val out = ArrayList<Described>()
+        db.rawQuery("SELECT kind, name, floors, lat, lon FROM bldg WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? LIMIT 600", box(ring, 0.00002)).use { c ->
+            while (c.moveToNext()) {
+                val lat = c.getDouble(3)
+                val lon = c.getDouble(4)
+                if (inside(lon, lat, ring)) out.add(Described(c.getString(0), c.getString(1), c.getInt(2), lat, lon))
+            }
+        }
+        return out
+    }
+
     /** A well-known place with a mapped entrance near a point (used by the automated test). */
     fun withEntranceNear(lat: Double, lon: Double): Place? {
         if (!hasBuildings) return null

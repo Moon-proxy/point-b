@@ -18,6 +18,9 @@ import java.lang.reflect.Method
  * `Valhalla(configPath)` and `routeRaw(json)`.
  */
 class Router(private val context: Context, private val graph: File, private val config: File) : Closeable {
+    /** The language the instructions of a route are written in ("ru-RU", "en-US", "uk-UA"). */
+    @Volatile var language = "ru-RU"
+
 
     /**
      * One manoeuvre. [type] is Valhalla's manoeuvre type (10 right, 15 left, 4 destination, ...);
@@ -90,8 +93,8 @@ class Router(private val context: Context, private val graph: File, private val 
             .put("locations", JSONArray().put(location(fromLat, fromLon)).put(location(toLat, toLon)))
             .put("costing", mode)
             .put("units", "kilometers")
-            .put("language", "ru-RU")
-            .put("directions_options", JSONObject().put("units", "kilometers").put("language", "ru-RU"))
+            .put("language", language)
+            .put("directions_options", JSONObject().put("units", "kilometers").put("language", language))
             .put("turn_lanes", true)
         if (alternates > 0) request.put("alternates", alternates)
         val answer: String = try {

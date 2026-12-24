@@ -6,14 +6,14 @@ import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.text.format.DateFormat
+import android.util.TypedValue
 import android.view.ContextThemeWrapper
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Spinner
@@ -21,10 +21,11 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.widget.TextViewCompat
 import com.google.android.material.button.MaterialButton
 import java.util.Locale
 
-/** The "Settings" window: the theme of the map and the voice assistant. Every change applies at once. */
+/** The "Settings" window: the language, the theme of the map, the voice assistant, what the map shows. Every change applies at once. */
 class SettingsDialog(
     private val host: Context,
     private val settings: Settings,
@@ -35,6 +36,8 @@ class SettingsDialog(
     /** The groups of places that can be drawn on the map: id and name. */
     private val groups: List<Pair<String, String>>,
     private val onLayers: () -> Unit,
+    /** The language was changed (the window is already closed): the screen has to be made again. */
+    private val onLanguage: () -> Unit,
 ) {
     /** The offline voice model: whether it is on the phone, and how to get it. */
     interface VoiceHost {
@@ -55,37 +58,38 @@ class SettingsDialog(
 
     private fun dp(v: Int): Int = (v * density + 0.5f).toInt()
 
+    private var dialog: AlertDialog? = null
+
     fun show() {
         val box = LinearLayout(ctx)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(dp(22), dp(8), dp(22), dp(8))
+        box.setPadding(dp(22), dp(4), dp(22), dp(4))
+
+        // ---- the language of the texts and of the voice; the screen is made again in the new one
+        box.addView(row(R.string.assistant_language, spinner(Lang.ALL.map { it.second }, Lang.ALL.indexOfFirst { it.first == settings.language }) { i ->
+            val code = Lang.ALL[i].first
+            if (settings.language != code) {
+                settings.language = code
+                settings.voiceName = ""
+                assistant.applyVoice()
+                dialog?.dismiss()
+                onLanguage()
+            }
+        }))
 
         // ---- theme
-        box.addView(header(R.string.settings_theme))
         val themes = listOf("light" to R.string.theme_light, "dark" to R.string.theme_dark, "time" to R.string.theme_time, "sensor" to R.string.theme_sensor)
-        val group = RadioGroup(ctx)
         val range = TextView(ctx)
-        range.setPadding(dp(32), dp(4), 0, dp(10))
-        range.textSize = 15f
+        range.setPadding(0, 0, 0, dp(6))
+        range.textSize = 14f
+        range.gravity = Gravity.END
         range.setTextColor(Palette.accent)
-        for ((i, t) in themes.withIndex()) {
-            val b = RadioButton(ctx)
-            b.id = 100 + i
-            b.setText(t.second)
-            b.textSize = 16f
-            group.addView(b)
-            if (settings.theme == t.first) group.check(b.id)
-        }
-        if (group.checkedRadioButtonId == View.NO_ID) group.check(100)
-        box.addView(group)
-        box.addView(range)
         fun showRange() {
             range.visibility = if (settings.theme == "time") View.VISIBLE else View.GONE
             range.text = host.getString(R.string.theme_time_range, clock(settings.darkFrom), clock(settings.darkTo))
         }
-        showRange()
-        group.setOnCheckedChangeListener { _, id ->
-            val chosen = themes[(id - 100).coerceIn(0, themes.size - 1)].first
+        box.addView(row(R.string.settings_theme, spinner(themes.map { host.getString(it.second) }, themes.indexOfFirst { it.first == settings.theme }) { i ->
+            val chosen = themes[i].first
             if (chosen == "sensor") {
                 val sm = host.getSystemService(Context.SENSOR_SERVICE) as SensorManager
                 if (sm.getDefaultSensor(Sensor.TYPE_LIGHT) == null) {
@@ -95,7 +99,9 @@ class SettingsDialog(
             settings.theme = chosen
             showRange()
             onTheme()
-        }
+        }))
+        box.addView(range, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        showRange()
         range.setOnClickListener {
             pickTime(settings.darkFrom) { from ->
                 settings.darkFrom = from
@@ -110,21 +116,37 @@ class SettingsDialog(
         // ---- assistant
         box.addView(header(R.string.settings_assistant))
         box.addView(switch(R.string.assistant_on, settings.voiceOn) { settings.voiceOn = it })
-        val langs = listOf("ru" to "Русский", "en" to "English")
-        box.addView(row(R.string.assistant_language, spinner(langs.map { it.second }, langs.indexOfFirst { it.first == settings.language }) { i ->
-            if (settings.language != langs[i].first) {
-                settings.language = langs[i].first
-                settings.voiceName = ""
-                assistant.applyVoice()
-                fillVoices()
-            }
-        }))
         voiceSpinner = Spinner(ctx)
         box.addView(row(R.string.assistant_voice, voiceSpinner))
+        // two buttons of one size on one line, whatever the language
+        val buttons = LinearLayout(ctx)
+        buttons.orientation = LinearLayout.HORIZONTAL
+        buttons.setPadding(0, dp(2), 0, dp(2))
+        val test = button(R.string.assistant_test)
+        test.setOnClickListener {
+            assistant.applyVoice()
+            assistant.chime()
+            // a real warning: it shows how the chosen voice will sound on the road
+            assistant.say(assistant.sample(), force = true)
+            showVoiceHint()
+        }
+        buttons.addView(test, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val install = button(R.string.assistant_install)
+        install.setOnClickListener {
+            try {
+                host.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) {
+                Toast.makeText(host, R.string.assistant_no_voice, Toast.LENGTH_LONG).show()
+            }
+        }
+        val second = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        second.marginStart = dp(10)
+        buttons.addView(install, second)
+        box.addView(buttons)
         downloadRow = TextView(ctx)
-        downloadRow.textSize = 15f
+        downloadRow.textSize = 14f
         downloadRow.setTextColor(Palette.accent)
-        downloadRow.setPadding(0, dp(8), 0, dp(8))
+        downloadRow.setPadding(0, dp(6), 0, dp(6))
         downloadRow.setOnClickListener {
             if (downloading || voiceHost.neuralReady) return@setOnClickListener
             downloading = true
@@ -140,43 +162,11 @@ class SettingsDialog(
         }
         box.addView(downloadRow)
         voiceHint = TextView(ctx)
-        voiceHint.textSize = 14f
+        voiceHint.textSize = 13f
         voiceHint.setText(R.string.assistant_no_voice)
         voiceHint.setTextColor(0xFFE8590C.toInt())
         voiceHint.visibility = View.GONE
         box.addView(voiceHint)
-        val buttons = LinearLayout(ctx)
-        buttons.orientation = LinearLayout.HORIZONTAL
-        val test = MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
-        test.setText(R.string.assistant_test)
-        test.setOnClickListener {
-            assistant.applyVoice()
-            assistant.chime()
-            assistant.say(
-                if (assistant.isRussian) {
-                    // a real warning: it shows how the chosen voice will sound on the road
-                    "Камера на шестьдесят, четыреста метров, направлена в спину."
-                } else {
-                    "Camera in four hundred metres, facing your direction. It enforces speed."
-                },
-                force = true,
-            )
-            showVoiceHint()
-        }
-        buttons.addView(test)
-        val install = MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
-        install.setText(R.string.assistant_install)
-        install.setOnClickListener {
-            try {
-                host.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            } catch (e: Exception) {
-                Toast.makeText(host, R.string.assistant_no_voice, Toast.LENGTH_LONG).show()
-            }
-        }
-        val gap = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        gap.marginStart = dp(10)
-        buttons.addView(install, gap)
-        box.addView(buttons)
 
         // ---- cameras and speed
         box.addView(switch(R.string.settings_cameras, settings.cameraWarn) { settings.cameraWarn = it })
@@ -190,9 +180,9 @@ class SettingsDialog(
         // ---- what the map shows
         box.addView(header(R.string.settings_map))
         val layers = TextView(ctx)
-        layers.textSize = 16f
+        layers.textSize = 15f
         layers.setTextColor(Palette.accent)
-        layers.setPadding(0, dp(8), 0, dp(8))
+        layers.setPadding(0, dp(6), 0, dp(6))
         fun showLayers() {
             val n = settings.poiGroups.size
             layers.text = if (n == 0) host.getString(R.string.map_places_none) else host.getString(R.string.map_places_some, n)
@@ -223,16 +213,36 @@ class SettingsDialog(
             settings.trafficCams = it
             onLayers()
         })
+        box.addView(switch(R.string.map_road_works, settings.roadWorks) {
+            settings.roadWorks = it
+            onLayers()
+        })
 
         val scroll = ScrollView(ctx)
         scroll.addView(box)
-        AlertDialog.Builder(ctx)
+        dialog = AlertDialog.Builder(ctx)
             .setTitle(R.string.settings_title)
             .setView(scroll)
             .setPositiveButton(R.string.done, null)
             .setNeutralButton(R.string.about_title) { _, _ -> onAbout() }
             .show()
         assistant.start { fillVoices() }
+    }
+
+    /** An outlined button that keeps to one line: a long label gets smaller letters instead of a second line. */
+    private fun button(text: Int): MaterialButton {
+        val b = MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle)
+        b.setText(text)
+        b.isAllCaps = false
+        b.maxLines = 1
+        b.ellipsize = android.text.TextUtils.TruncateAt.END
+        b.insetTop = dp(2)
+        b.insetBottom = dp(2)
+        b.minHeight = dp(42)
+        b.minimumHeight = dp(42)
+        b.setPadding(dp(8), 0, dp(8), 0)
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(b, 11, 14, 1, TypedValue.COMPLEX_UNIT_SP)
+        return b
     }
 
     private fun fillVoices() {
@@ -308,19 +318,21 @@ class SettingsDialog(
     private fun header(text: Int): TextView {
         val v = TextView(ctx)
         v.setText(text)
-        v.textSize = 14f
+        v.textSize = 13f
         v.setTypeface(v.typeface, android.graphics.Typeface.BOLD)
+        v.isAllCaps = true
+        v.letterSpacing = 0.04f
         v.setTextColor(Palette.accent)
-        v.setPadding(0, dp(16), 0, dp(6))
+        v.setPadding(0, dp(14), 0, dp(4))
         return v
     }
 
     private fun switch(text: Int, on: Boolean, changed: (Boolean) -> Unit): View {
         val v = SwitchCompat(ctx)
         v.setText(text)
-        v.textSize = 16f
+        v.textSize = 15f
         v.isChecked = on
-        v.setPadding(0, dp(8), 0, dp(8))
+        v.setPadding(0, dp(5), 0, dp(5))
         v.setOnCheckedChangeListener { _, value -> changed(value) }
         return v
     }
@@ -329,9 +341,9 @@ class SettingsDialog(
     private fun slider(label: Int, min: Int, max: Int, step: Int, value: Int, format: (Int) -> String, changed: (Int) -> Unit): View {
         val box = LinearLayout(ctx)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(0, dp(6), 0, dp(6))
+        box.setPadding(0, dp(4), 0, dp(2))
         val title = TextView(ctx)
-        title.textSize = 16f
+        title.textSize = 15f
         val start = value.coerceIn(min, max)
         title.text = host.getString(label) + " " + format(start)
         val bar = SeekBar(ctx)
@@ -354,11 +366,11 @@ class SettingsDialog(
     private fun row(label: Int, control: View): View {
         val line = LinearLayout(ctx)
         line.orientation = LinearLayout.HORIZONTAL
-        line.gravity = android.view.Gravity.CENTER_VERTICAL
-        line.setPadding(0, dp(4), 0, dp(4))
+        line.gravity = Gravity.CENTER_VERTICAL
+        line.setPadding(0, dp(1), 0, dp(1))
         val t = TextView(ctx)
         t.setText(label)
-        t.textSize = 16f
+        t.textSize = 15f
         // the label keeps its width; a long choice is cut short instead of squeezing the label
         line.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         line.addView(View(ctx), LinearLayout.LayoutParams(dp(12), 1, 1f))

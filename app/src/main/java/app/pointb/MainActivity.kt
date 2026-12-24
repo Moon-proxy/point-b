@@ -412,11 +412,16 @@ class MainActivity : AppCompatActivity() {
     private var conditions511: List<Alberta511.Condition> = emptyList()
     private var cameras511: List<Traffic.Camera> = emptyList()
 
+    /** The cards of the road works drawn now: such a card can hide all road works. */
+    private var roadWorkCards: Set<Place> = emptySet()
+    private lateinit var placeWorks: TextView
+
     // traffic flow (TomTom), only with the user's own key
     private var tomtomKey = ""
     private var tomtomApi = TrafficFlow.CLASSIC
     private var flowUrl = ""
-    private var flowHintShown = false
+    private var flowOn = true
+    private lateinit var btnFlow: ImageView
     private var incidentsFetchedAt = 0L
     private var started = false
     private val trafficRunnable = Runnable { refreshTraffic(announce = false) }
@@ -520,6 +525,8 @@ class MainActivity : AppCompatActivity() {
                 it.bottomMargin = dp(if (small) 60 else 0)
                 side.layoutParams = it
             }
+            // one button fewer in a short window, so the column stays clear of the banner
+            findViewById<View>(R.id.btnSat)?.visibility = if (small) View.GONE else View.VISIBLE
             side.scaleX = if (small) 0.75f else 1f
             side.scaleY = side.scaleX
             side.post {
@@ -532,9 +539,17 @@ class MainActivity : AppCompatActivity() {
         Log.i(TAG, "window " + resources.configuration.screenWidthDp + "x" + resources.configuration.screenHeightDp + " dp: " + (if (small) "compact" else "full") + " panels")
     }
 
+    // every text of the screen comes in the language chosen in the settings
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Lang.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         MapLibre.getInstance(this)
+        Geo.unitM = getString(R.string.unit_m)
+        Geo.unitKm = getString(R.string.unit_km)
+        Log.i(TAG, "language: " + Lang.code(this) + " (" + getString(R.string.settings_title) + ")")
         setContentView(R.layout.activity_main)
 
         mapView = findViewById(R.id.mapView)
@@ -551,11 +566,13 @@ class MainActivity : AppCompatActivity() {
         placeEntrance = findViewById(R.id.placeEntrance)
         placeImage = findViewById(R.id.placeImage)
         btnTraffic = findViewById(R.id.btnTraffic)
+        btnFlow = findViewById(R.id.btnFlow)
         trafficOn = getSharedPreferences("pointb", Context.MODE_PRIVATE).getBoolean("traffic_on", true)
         key511 = getSharedPreferences("pointb", Context.MODE_PRIVATE).getString("key_511", "") ?: ""
         getSharedPreferences("pointb", Context.MODE_PRIVATE).let { prefs ->
             tomtomKey = prefs.getString("key_tomtom", "") ?: ""
             tomtomApi = prefs.getString("tomtom_api", TrafficFlow.CLASSIC) ?: TrafficFlow.CLASSIC
+            flowOn = prefs.getBoolean("flow_on", true)
         }
         TrafficFlow.key = tomtomKey
         TrafficFlow.onRefused = { code -> ui.post { if (!isDestroyed) toast(getString(R.string.tomtom_stopped, code)) } }
@@ -629,6 +646,14 @@ class MainActivity : AppCompatActivity() {
         placeHome.setOnClickListener { toggleHome() }
         placePlan = findViewById(R.id.placePlan)
         placePlan.setOnClickListener { openPlan() }
+        placeWorks = findViewById(R.id.placeWorks)
+        placeWorks.setOnClickListener {
+            settings.roadWorks = false
+            Log.i(TAG, "road works: hidden from a card")
+            hidePlace()
+            drawTraffic()
+            toast(R.string.works_hidden)
+        }
         planFloors = findViewById(R.id.planFloors)
         placePhone = findViewById(R.id.placePhone)
         placeEmail = findViewById(R.id.placeEmail)
@@ -645,7 +670,9 @@ class MainActivity : AppCompatActivity() {
         Icons.load(this)
         pack = DataPack(this)
         tracker = LocationTracker(this) { onLocation(it) }
-        pendingIntent = intent
+        // a screen made again for another language does not act on what it was started with once more
+        pendingIntent = if (remade) null else intent
+        remade = false
 
         setupSearchUi()
         setupButtons()
@@ -752,7 +779,7 @@ class MainActivity : AppCompatActivity() {
                 map != null -> recreate()
                 else -> {
                     info = pack.installed()
-                    if (info != null) startMap() else showInstallError("пакет повреждён")
+                    if (info != null) startMap() else showInstallError(getString(R.string.err_pack_damaged))
                 }
             }
         }
@@ -846,6 +873,7 @@ class MainActivity : AppCompatActivity() {
         }
         drive.cameras = enforcement
         Log.i(TAG, "enforcement cameras in the data pack: " + enforcement.size)
+        Log.i(TAG, "buildings described in the data pack: " + (db?.hasBldg == true))
         setupChips()
         mapView.getMapAsync(object : OnMapReadyCallback {
             override fun onMapReady(maplibreMap: MapLibreMap) {
@@ -982,6 +1010,10 @@ class MainActivity : AppCompatActivity() {
                     pendingIntent?.let { handleIntent(it) }
                     pendingIntent = null
                     checkForUpdate()
+                    if (reopenSettings) {
+                        reopenSettings = false
+                        showSettings()
+                    }
                     // after the map's own offer has had its time on the screen
                     ui.postDelayed({ checkForAppUpdate() }, 15_000)
                     ui.postDelayed({ logSymbolStats() }, 9000)
@@ -1169,7 +1201,7 @@ class MainActivity : AppCompatActivity() {
             if (sel != null && !sel.isAddress && sel.id == p.id) continue
             val props = JSONObject()
             props.put("id", p.id)
-            props.put("name", mapLabel(p.name))
+            props.put("name", mapLabel(shownName(p)))
             props.put("rank", p.rank)
             props.put("grp", if (d.groups.containsKey(p.grp)) p.grp else "other")
             props.put("color", d.groups[p.grp]?.color ?: "#868e96")
@@ -1417,19 +1449,42 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** The name of a group of places in the app's language (the data pack has it in Russian). */
+    private fun groupLabel(id: String): String {
+        val res = groupNames.getOrPut(id) { resources.getIdentifier("grp_$id", "string", packageName) }
+        return if (res != 0) getString(res) else db?.groups?.get(id)?.label ?: ""
+    }
+
+    private val groupNames = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** A place with no name of its own is called by its kind in the data pack: say that in the app's language. */
+    private fun shownName(p: Place): String {
+        if (p.isAddress || p.id < 0) return p.name
+        val g = db?.groups?.get(p.grp) ?: return p.name
+        return if (p.name == g.label) groupLabel(p.grp) else p.name
+    }
+
+    /** The floor at the end of an address ("· этаж 2" in the data pack) in the app's language. */
+    private fun localAddr(addr: String): String {
+        if (Lang.code(this) == "ru" || addr.isEmpty()) return addr
+        return ADDR_LEVEL.replace(ADDR_FLOOR.replace(addr) { getString(R.string.addr_floor, it.groupValues[1]) }) {
+            getString(R.string.addr_level, it.groupValues[1])
+        }
+    }
+
     private fun toRow(p: Place, d: SearchDb, fromLat: Double, fromLon: Double): ResultsAdapter.Row {
         val g = d.groups[p.grp]
         val subtitle = if (p.isAddress) {
             p.addr.ifEmpty { getString(R.string.kind_address) }
         } else {
-            listOf(g?.label ?: "", p.addr).filter { it.isNotEmpty() }.joinToString(" · ")
+            listOf(groupLabel(p.grp), localAddr(p.addr)).filter { it.isNotEmpty() }.joinToString(" · ")
         }
         val icon = if (p.isAddress) {
             Icons.marker(this, "pin", Color.parseColor("#495057"), 30f)
         } else {
             Icons.marker(this, p.grp, ResultsAdapter.parseColor(g?.color), 30f)
         }
-        return ResultsAdapter.Row(p, subtitle, Geo.formatDistance(Geo.distanceM(fromLat, fromLon, p.lat, p.lon)), icon)
+        return ResultsAdapter.Row(p, subtitle, Geo.formatDistance(Geo.distanceM(fromLat, fromLon, p.lat, p.lon)), icon, title = shownName(p))
     }
 
     /** [everywhere]: how many places the whole data pack has for this name. */
@@ -1581,19 +1636,20 @@ class MainActivity : AppCompatActivity() {
         if (!again || orgsHere.isEmpty()) findOrgs(p)
         if (!again) checkPlan(p)
         val g = db?.groups?.get(p.grp)
-        placeTitle.text = p.name
+        placeTitle.text = shownName(p)
+        placeWorks.visibility = if (p.id == INCIDENT_ID && p in roadWorkCards) View.VISIBLE else View.GONE
         val subtitle = when {
             p.id == INCIDENT_ID || p.id == CAMERA_ID || p.id == BUILDING_ID || p.id == ROOM_ID -> p.cat
             p.isAddress && p.id < 0 && p.name == getString(R.string.point_on_map) -> ""
             p.isAddress -> getString(R.string.kind_address)
             else -> {
-                val label = g?.label ?: ""
+                val label = groupLabel(p.grp)
                 val cat = p.cat.trim()
                 if (cat.isNotEmpty() && !cat.equals(label, ignoreCase = true)) "$label · $cat" else label
             }
         }
         setTextOrGone(placeSubtitle, subtitle)
-        setTextOrGone(placeAddress, p.addr)
+        setTextOrGone(placeAddress, localAddr(p.addr))
         setTextOrGone(placeHours, if (p.hours.isEmpty()) "" else getString(R.string.hours_prefix, p.hours))
         btnCall.visibility = if (p.phone.isEmpty()) View.GONE else View.VISIBLE
         btnSite.visibility = if (p.web.isEmpty()) View.GONE else View.VISIBLE
@@ -1607,7 +1663,7 @@ class MainActivity : AppCompatActivity() {
         updateBottom()
 
         val grp = if (p.isAddress || db?.groups?.containsKey(p.grp) != true) "pin" else p.grp
-        val props = JSONObject().put("name", mapLabel(p.name)).put("grp", grp)
+        val props = JSONObject().put("name", mapLabel(shownName(p))).put("grp", grp)
         setSource("sel", JSONObject().put("type", "FeatureCollection")
             .put("features", JSONArray().put(feature(p.lon, p.lat, props))).toString())
         refreshPois()
@@ -1746,6 +1802,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** The traffic light is lit while traffic flow is on the map. */
+    private fun updateFlowButton() {
+        val on = flowOn && tomtomKey.isNotEmpty()
+        btnFlow.setImageResource(if (on) R.drawable.ic_flow else R.drawable.ic_flow_off)
+        btnFlow.alpha = if (on) 1f else 0.75f
+    }
+
     private fun updateTrafficButton() {
         btnTraffic.alpha = if (trafficOn) 1f else 0.5f
         btnTraffic.imageTintList = ColorStateList.valueOf(
@@ -1806,20 +1869,27 @@ class MainActivity : AppCompatActivity() {
             marks.add(incidentPlace(x))
         }
         val roads = JSONArray()
+        val works = settings.roadWorks
+        val workCards = HashSet<Place>()
         for (e in events511) {
+            // road works can be switched off; closures and incidents are always drawn
+            if (!works && e.kind == "work") continue
             val icon = when (e.kind) {
                 "closure" -> "t-closed"
                 "incident" -> "t-inc"
                 else -> "t-work"
             }
             features.put(feature(e.lon, e.lat, JSONObject().put("kind", "inc").put("icon", icon).put("i", marks.size)))
-            marks.add(eventPlace(e))
+            val card = eventPlace(e)
+            if (e.kind == "work") workCards.add(card)
+            marks.add(card)
             e.line?.let { roads.put(lineFeature(it, JSONObject().put("kind", "event").put("what", e.kind))) }
         }
         for ((i, c) in conditions511.withIndex()) {
             for (line in c.lines) roads.put(lineFeature(line, JSONObject().put("kind", "cond").put("level", c.level).put("i", i)))
         }
         liveMarks = marks
+        roadWorkCards = workCards
         setSource("traffic", collection(features))
         setSource("roads511", collection(roads))
     }
@@ -1963,6 +2033,7 @@ class MainActivity : AppCompatActivity() {
             TrafficFlow.key = ""
             prefs.edit().remove("key_tomtom").apply()
             applyFlow()
+            updateFlowButton()
             toast(R.string.tomtom_removed)
             return
         }
@@ -1988,13 +2059,9 @@ class MainActivity : AppCompatActivity() {
                 if (api != null) tomtomApi = api
                 TrafficFlow.key = key
                 TrafficFlow.reset()
-                prefs.edit().putString("key_tomtom", key).putString("tomtom_api", tomtomApi).apply()
-                if (!trafficOn) {
-                    trafficOn = true
-                    prefs.edit().putBoolean("traffic_on", true).apply()
-                    updateTrafficButton()
-                    refreshTraffic(announce = false)
-                }
+                flowOn = true
+                prefs.edit().putString("key_tomtom", key).putString("tomtom_api", tomtomApi).putBoolean("flow_on", true).apply()
+                updateFlowButton()
                 applyFlow()
                 toast(if (api != null) R.string.tomtom_ok else R.string.tomtom_offline)
             }
@@ -2002,12 +2069,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * The traffic flow layer: on while the traffic button is on and a TomTom key is set. It lies
+     * The traffic flow layer: on while its button is on and a TomTom key is set. It lies
      * over the roads and bridges, under the route and the labels.
      */
     private fun applyFlow() {
         val st = style ?: return
-        val want = trafficOn && tomtomKey.isNotEmpty()
+        val want = flowOn && tomtomKey.isNotEmpty()
         val url = if (want) TrafficFlow.tiles(tomtomApi, styleDark && !settings.satellite) else ""
         if (url == flowUrl && (url.isEmpty() || st.getSource("flow") != null)) return
         st.removeLayer("flow")
@@ -2808,13 +2875,8 @@ class MainActivity : AppCompatActivity() {
             trafficOn = !trafficOn
             getSharedPreferences("pointb", Context.MODE_PRIVATE).edit().putBoolean("traffic_on", trafficOn).apply()
             updateTrafficButton()
-            applyFlow()
             if (trafficOn) {
                 refreshTraffic(announce = true)
-                if (tomtomKey.isEmpty() && !flowHintShown) {
-                    flowHintShown = true
-                    toast(R.string.tomtom_need)
-                }
             } else {
                 ui.removeCallbacks(trafficRunnable)
                 drawTraffic()
@@ -2832,6 +2894,24 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnGo).setOnClickListener { startTrip() }
         findViewById<View>(R.id.tripStop).setOnClickListener { endTrip() }
         btnTraffic.setOnLongClickListener {
+            showKeyDialog()
+            true
+        }
+        // traffic flow has a button of its own: a tap shows or hides it, a long press opens the keys
+        updateFlowButton()
+        btnFlow.setOnClickListener {
+            if (tomtomKey.isEmpty()) {
+                toast(R.string.tomtom_need)
+                showKeyDialog()
+                return@setOnClickListener
+            }
+            flowOn = !flowOn
+            getSharedPreferences("pointb", Context.MODE_PRIVATE).edit().putBoolean("flow_on", flowOn).apply()
+            updateFlowButton()
+            applyFlow()
+            toast(if (flowOn) R.string.flow_on else R.string.flow_off)
+        }
+        btnFlow.setOnLongClickListener {
             showKeyDialog()
             true
         }
@@ -2939,8 +3019,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun showAppUpdate() {
         val r = appRelease ?: return
-        // the release notes are shown when they are written for the user (in Russian)
-        val notes = if (r.notes.any { it in 'а'..'я' || it in 'А'..'Я' }) r.notes else getString(R.string.app_update_no_notes)
+        // the release notes hold a part for every language of the app
+        val notes = Lang.notes(r.notes, Lang.code(this)).ifEmpty { getString(R.string.app_update_no_notes) }
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.app_update_title, r.version))
             .setMessage(notes + "\n\n" + getString(R.string.app_update_size, mb(r.size)))
@@ -3165,6 +3245,15 @@ class MainActivity : AppCompatActivity() {
                     .tilt(if (parts.size >= 4) parts[3] else 0.0).bearing(0.0).build()
             }
         }
+        // (for the automated test) another language; the screen is made again in it
+        intent.getStringExtra("lang")?.let { code ->
+            if (code != settings.language && Lang.ALL.any { it.first == code }) {
+                settings.language = code
+                settings.voiceName = ""
+                changeLanguage(reopen = false)
+                return
+            }
+        }
         intent.getStringExtra("chip")?.let { id -> chipDefs.firstOrNull { it.icon == id }?.let { runCategory(it) } }
         intent.getStringExtra("pin")?.let { text ->
             val ll = text.split(",").mapNotNull { it.trim().toDoubleOrNull() }
@@ -3216,6 +3305,17 @@ class MainActivity : AppCompatActivity() {
                 if (error == null) assistant.say("Через четыреста метров камера на вашем направлении. Она следит за скоростью.", force = true)
             })
             "showall" -> showAllFound()
+            // a camera warning in the app's language, the way the "try the voice" button says it
+            "saysample" -> {
+                Log.i(TAG, "voice sample (" + assistant.lang + "): " + assistant.sample())
+                assistant.say(assistant.sample(), force = true)
+            }
+            // road works off and on again
+            "works" -> {
+                settings.roadWorks = !settings.roadWorks
+                drawTraffic()
+                Log.i(TAG, "road works: " + (if (settings.roadWorks) "shown" else "hidden") + ", " + roadWorkCards.size + " drawn")
+            }
             // updates of the app: as if this were an old version, then the download and the installer
             "updatecheck" -> checkForAppUpdate(force = true, pretend = "0.1.0")
             "updateget" -> startAppUpdate()
@@ -3232,8 +3332,8 @@ class MainActivity : AppCompatActivity() {
             "flowtest" -> {
                 tomtomKey = "pointb-smoke-test-key"
                 TrafficFlow.key = tomtomKey
-                trafficOn = true
-                updateTrafficButton()
+                flowOn = true
+                updateFlowButton()
                 applyFlow()
             }
             "drive" -> startFreeReplay()
@@ -3418,7 +3518,10 @@ class MainActivity : AppCompatActivity() {
             },
         )
         val parts = ArrayList<String>()
-        if (c.dir >= 0) parts.add(getString(R.string.enf_watches, Drive.compass(c.dir, true)))
+        if (c.dir >= 0) {
+            val side = intArrayOf(R.string.dir_n, R.string.dir_e, R.string.dir_s, R.string.dir_w)[Drive.quarter(c.dir)]
+            parts.add(getString(R.string.enf_watches, getString(side)))
+        }
         parts.add(getString(if (c.src == "cps") R.string.enf_source_cps else R.string.enf_source_osm))
         return Place(CAMERA_ID, true, title, "pin", parts.joinToString(" · "), c.name, "", "", "", c.lat, c.lon, 0)
     }
@@ -3467,7 +3570,10 @@ class MainActivity : AppCompatActivity() {
         val pk = info ?: return null
         val graph = pk.routing ?: return null
         val config = pk.routingConfig ?: return null
-        return Router(applicationContext, graph, config).also { router = it }
+        return Router(applicationContext, graph, config).also {
+            it.language = Lang.routing(Lang.code(this))
+            router = it
+        }
     }
 
     /** The speed limits along the route of a trip; they arrive a moment after it starts. */
@@ -4360,6 +4466,7 @@ class MainActivity : AppCompatActivity() {
     /** Shows the outline of the building under a tap (a glowing block when the map is tilted). */
     /** A tapped building: its outline as lon, lat, ... (closed), its height, and its middle. */
     private class Bld(val ring: DoubleArray, val height: Double, val lat: Double, val lon: Double)
+    private var buildingKinds: Map<String, String>? = null
 
     private var buildingOrgs: List<Place>? = null
     private var buildingGen = 0
@@ -4545,9 +4652,7 @@ class MainActivity : AppCompatActivity() {
     /** A tapped building that is not a place: its card with its address, what is inside and the routes. */
     private fun showBuilding(b: Bld) {
         val gen = ++buildingGen
-        val floors = Math.round(b.height / 3.3).toInt()
-        val kind = if (b.height >= 9.5 && floors >= 3) getString(R.string.kind_building_floors, floors) else getString(R.string.kind_building)
-        val bare = Place(BUILDING_ID, true, getString(R.string.kind_building), "pin", kind, "", "", "", "", b.lat, b.lon, 0)
+        val bare = Place(BUILDING_ID, true, getString(R.string.kind_building), "pin", buildingLine(buildingKind(null, b), b, 0), "", "", "", "", b.lat, b.lon, 0)
         val d = db
         if (d == null) {
             buildingOrgs = emptyList()
@@ -4560,26 +4665,105 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 null
             }
-            val p = if (address != null) {
+            val at = if (address != null) {
                 bare.copy(name = address.name, addr = address.addr, lat = address.lat, lon = address.lon)
             } else {
                 bare
             }
             val found = LinkedHashMap<Long, Place>()
+            var known: List<SearchDb.Described> = emptyList()
             try {
                 for (q in d.placesIn(b.ring)) found[q.id] = q
-                if (address != null) for (q in d.inBuilding(p)) found[q.id] = q
+                if (address != null) for (q in d.inBuilding(at)) found[q.id] = q
+                known = d.describedIn(b.ring)
             } catch (e: Exception) {
                 Log.w(TAG, "building: $e")
             }
             val orgs = found.values.sortedBy { it.name.lowercase(Locale.ROOT) }
+            // what the building is: its own name from the map, else the place it is known by
+            // (a mall, a school, the only shop in it), else its address
+            fun near(x: SearchDb.Described) = Geo.distanceM(b.lat, b.lon, x.lat, x.lon)
+            val own = known.filter { it.name.isNotEmpty() }.minByOrNull { near(it) } ?: known.minByOrNull { near(it) }
+            // a house is not called by the name of a business registered in it
+            val homely = own?.kind in HOME_KINDS || (own?.kind.let { it == null || it == "yes" } && b.height <= 11.0 && ringArea(b.ring) <= 420.0)
+            val main = mainPlace(orgs, lone = !homely)
+            val named = own?.name?.takeIf { it.isNotEmpty() }
+            val title = named ?: main?.name ?: address?.name
+            // the place's own details when the building goes by its name
+            val by = main?.takeIf { named == null || it.name.equals(named, ignoreCase = true) }
+            val what = if (by != null && own?.kind.let { it == null || it == "yes" }) {
+                groupLabel(by.grp).ifEmpty { buildingKind(own, b) }
+            } else {
+                buildingKind(own, b)
+            }
+            val whole = if (address != null) listOf(address.name, address.addr).filter { it.isNotEmpty() }.joinToString(", ") else ""
+            val p = at.copy(
+                name = title ?: what,
+                cat = buildingLine(if (title == null) "" else what, b, own?.floors ?: 0),
+                addr = if (title != null && title != address?.name) whole else address?.addr ?: "",
+                phone = by?.phone ?: "", web = by?.web ?: "", hours = by?.hours ?: "", email = by?.email ?: "",
+            )
             ui.post {
                 if (gen != buildingGen || isDestroyed) return@post
                 buildingOrgs = orgs
                 showPlace(p, moveCamera = false)
-                Log.i(TAG, "building card: '" + p.name + "', " + orgs.size + " organisations")
+                Log.i(TAG, "building card: '" + p.name + "' (" + p.cat + "), " + orgs.size + " organisations" +
+                    (if (named != null) ", named on the map" else if (main != null) ", known by a place in it" else ""))
             }
         }
+    }
+
+    /**
+     * The place a building is known by: a mall, a hospital or a campus in it; in a building with
+     * few tenants a hotel, a supermarket, a school and the like; or, when [lone], its only organisation.
+     */
+    private fun mainPlace(orgs: List<Place>, lone: Boolean): Place? {
+        val real = orgs.filter { it.grp !in MINOR_GROUPS }
+        if (real.isEmpty()) return null
+        fun best(xs: List<Place>) = xs.maxWithOrNull(compareBy<Place> { it.rank }.thenBy { -it.name.length })
+        best(real.filter { it.grp == "mall" || it.grp == "hospital" || it.cat in CAMPUS_CATS })?.let { return it }
+        if (real.size <= 6) best(real.filter { it.grp == "hotel" || it.grp == "religion" || it.cat in ANCHOR_CATS })?.let { return it }
+        return if (lone) real.singleOrNull() else null
+    }
+
+    /** "Многоквартирный дом" for the map's kind of building; a house or a shed by its size when the map does not say. */
+    private fun buildingKind(own: SearchDb.Described?, b: Bld): String {
+        val kinds = buildingKinds ?: resources.getStringArray(R.array.building_kinds).associate {
+            it.substringBefore('|') to it.substringAfter('|')
+        }.also { buildingKinds = it }
+        own?.kind?.let { k -> kinds[k]?.let { return it } }
+        val area = ringArea(b.ring)
+        return when {
+            area < 45.0 -> getString(R.string.kind_small_building)
+            b.height <= 11.0 && area <= 420.0 -> getString(R.string.kind_house)
+            else -> getString(R.string.kind_building)
+        }
+    }
+
+    /** The line under the title: what the building is and how tall. */
+    private fun buildingLine(what: String, b: Bld, floors: Int): String {
+        val about = Math.round(b.height / 3.3).toInt()
+        val tall = when {
+            floors >= 2 -> resources.getQuantityString(R.plurals.floors, floors, floors)
+            floors == 0 && b.height >= 9.5 && about >= 3 -> getString(R.string.floors_about, about)
+            else -> ""
+        }
+        return listOf(what, tall).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    /** The area of an outline (lon, lat, ...) in square metres. */
+    private fun ringArea(ring: DoubleArray): Double {
+        val n = ring.size / 2
+        if (n < 3) return 0.0
+        val ky = 111_320.0
+        val kx = ky * Math.cos(Math.toRadians(ring[1]))
+        var sum = 0.0
+        var j = n - 1
+        for (i in 0 until n) {
+            sum += (ring[j * 2] * kx) * (ring[i * 2 + 1] * ky) - (ring[i * 2] * kx) * (ring[j * 2 + 1] * ky)
+            j = i
+        }
+        return Math.abs(sum) / 2.0
     }
 
     // ------------------------------------------------------ satellite view
@@ -4733,7 +4917,7 @@ class MainActivity : AppCompatActivity() {
         ContextThemeWrapper(this, if (Palette.dark) R.style.Theme_PointB_Dark else R.style.Theme_PointB)
 
     private fun showSettings() {
-        val groups = (db?.groups?.values ?: emptyList()).filter { it.onMap }.sortedBy { it.label }.map { it.id to it.label }
+        val groups = (db?.groups?.values ?: emptyList()).filter { it.onMap }.map { it.id to groupLabel(it.id) }.sortedBy { it.second }
         SettingsDialog(
             this, settings, assistant, onTheme = { watchTheme() }, onAbout = { showAbout() }, voiceHost = voiceHost,
             groups = groups,
@@ -4741,7 +4925,16 @@ class MainActivity : AppCompatActivity() {
                 refreshPois()
                 drawTraffic()
             },
+            onLanguage = { changeLanguage() },
         ).show()
+    }
+
+    /** The language was changed: the screen is made again in it, and the settings open where they were. */
+    private fun changeLanguage(reopen: Boolean = true) {
+        Log.i(TAG, "language: changed to " + settings.language)
+        reopenSettings = reopen
+        remade = true
+        recreate()
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
@@ -4759,6 +4952,23 @@ class MainActivity : AppCompatActivity() {
         private const val INCIDENT_ID = -3L
         private const val CAMERA_ID = -4L
         private const val BUILDING_ID = -5L
+        private val ADDR_FLOOR = Regex("""этаж (\d+)""")
+        private val ADDR_LEVEL = Regex("""уровень (-?\d+)""")
+
+        /** Set when the language is changed in the settings: the new screen opens them again. */
+        private var reopenSettings = false
+        private var remade = false
+        private val HOME_KINDS = setOf("house", "detached", "residential", "apartments", "terrace", "semidetached_house", "bungalow", "dormitory")
+        // places that do not say what a building is
+        private val MINOR_GROUPS = setOf("toilets", "atm", "charging", "area", "street", "park", "other")
+        // a place of these kinds gives its name to the whole building
+        private val CAMPUS_CATS = setOf("university", "college", "school", "stadium", "shopping mall", "mall")
+        // ... and of these when the building has few tenants
+        private val ANCHOR_CATS = setOf(
+            "supermarket", "department store", "community centre", "library", "museum", "cinema", "theatre",
+            "police", "fire station", "townhall", "courthouse", "sports centre", "kindergarten", "arena",
+            "place of worship", "station", "bus station", "post office", "clinic", "fuel",
+        )
         private const val ROOM_ID = -6L
         private val FOOD = setOf(
             "restaurant", "cafe", "fast_food", "food_court", "bar", "pub", "ice_cream", "bakery", "confectionery",

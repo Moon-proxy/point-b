@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Point B</string>
+    <string name="search_hint">Address, place or category</string>
+    <string name="nothing_found">Nothing found</string>
+    <string name="call">Call</string>
+    <string name="site">Website</string>
+    <string name="close">Close</string>
+    <string name="clear">Clear</string>
+    <string name="my_location">My location</string>
+    <string name="retry">Retry</string>
+    <string name="setup_title">Map of Calgary</string>
+    <string name="setup_checking">Checking the map data…</string>
+    <string name="setup_downloading">Downloading the map: %1$s of %2$s MB</string>
+    <string name="setup_unpacking">Unpacking…</string>
+    <string name="setup_hint">Downloaded once; after that the map works without internet.</string>
+    <string name="setup_failed">Could not download the map</string>
+    <string name="update_available">A map update is out</string>
+    <string name="app_update_available">Version %1$s is out</string>
+    <string name="app_update_more">Details</string>
+    <string name="app_update_title">Point B %1$s</string>
+    <string name="app_update_size">Size: %1$s MB. Your settings and favourites stay.</string>
+    <string name="app_update_install">Update</string>
+    <string name="app_update_later">Later</string>
+    <string name="app_update_downloading">Downloading the update… %1$d%%</string>
+    <string name="app_update_allow">Allow Point B to install apps — the update will then go on by itself</string>
+    <string name="app_update_failed">Could not update: %1$s</string>
+    <string name="app_update_latest">You have the latest version</string>
+    <string name="app_update_check">Updates</string>
+    <string name="app_update_no_notes">Fixes and improvements.</string>
+    <string name="update_action">Update</string>
+    <string name="location_denied">No access to location</string>
+    <string name="location_wait">Finding your location…</string>
+    <string name="location_off">Location is turned off on the phone</string>
+    <string name="attribution_short">© OpenStreetMap · OpenMapTiles · City of Calgary · StatCan · Overture</string>
+    <string name="about_title">About the map</string>
+    <string name="route_to">To here</string>
+    <string name="route_from">From here</string>
+    <string name="route_swap">Swap</string>
+    <string name="route_steps">Steps</string>
+    <string name="mode_car">Car</string>
+    <string name="mode_walk">Walk</string>
+    <string name="mode_bike">Bike</string>
+    <string name="route_from_label">A · %1$s</string>
+    <string name="route_to_label">B · %1$s</string>
+    <string name="route_pick_from">choose a place and tap “From here”</string>
+    <string name="route_pick_to">choose a place and tap “To here”</string>
+    <string name="route_hint_pick">Find the point with search or long-press it on the map.</string>
+    <string name="route_me">My location</string>
+    <string name="route_wait_location">Finding your location…</string>
+    <string name="route_building">Building the route…</string>
+    <string name="route_straight">%1$s in a straight line</string>
+    <string name="route_failed">No route built</string>
+    <string name="route_no_road">no suitable road near the point</string>
+    <string name="route_no_path">no way between the points for this mode</string>
+    <string name="route_too_far">the points are too far apart</string>
+    <string name="route_engine">calculation error</string>
+    <string name="route_need_data">The downloaded data has no road graph yet. Update the map data.</string>
+    <string name="route_outside">The point is outside the map</string>
+    <string name="route_steps_title">Route step by step</string>
+    <string name="hours_min">%1$d h %2$02d min</string>
+    <string name="only_min">%1$d min</string>
+    <string name="point_on_map">Point on the map</string>
+    <string name="entrance">Entrance</string>
+    <string name="entrance_line">The entrance is shown with an arrow on the map</string>
+    <string name="entrance_line_many">The entrance is shown with an arrow · entrances in all: %1$d</string>
+    <string name="route_signals">Traffic lights: %1$d</string>
+    <string name="lights_caption">lights</string>
+    <string name="cams_caption">cameras</string>
+    <string name="kmh">km/h</string>
+    <string name="route_cams_speed">speed cameras: %1$d</string>
+    <string name="trip_cams_left">cameras: %1$d</string>
+    <string name="trip_go">Go</string>
+    <string name="trip_stop">Finish</string>
+    <string name="trip_eta">arrival %1$s</string>
+    <string name="trip_lights_left">lights: %1$d</string>
+    <string name="trip_rerouting">You left the route — rebuilding</string>
+    <string name="trip_reroute_failed">Could not rebuild the route</string>
+    <string name="trip_arrived">You have arrived</string>
+    <string name="trip_finish_line">to the end of the route</string>
+    <string name="key511_hint">paste the key</string>
+    <string name="key511_save">Save</string>
+    <string name="key511_removed">The 511 Alberta key is removed</string>
+    <string name="key511_ok">511 Alberta connected: %1$d events, %2$d road sections, %3$d cameras</string>
+    <string name="key511_rejected">511 Alberta did not accept the key — check that it was copied whole</string>
+    <string name="key511_failed">511 Alberta did not answer: %1$s</string>
+    <string name="keys_title">Keys for road information</string>
+    <string name="keys_button">Keys</string>
+    <string name="keys_note">The keys are kept only in this phone. An empty field removes the key.</string>
+    <string name="key_tomtom_label">Traffic · TomTom key</string>
+    <string name="key_tomtom_help">Free at developer.tomtom.com: sign up, open Keys in your account and copy the key.</string>
+    <string name="key_511_label">Closures and highways · 511 Alberta key</string>
+    <string name="key_511_help">Free at 511.alberta.ca, the developers section.</string>
+    <string name="tomtom_checking">Checking the TomTom key…</string>
+    <string name="tomtom_ok">TomTom traffic is on</string>
+    <string name="tomtom_rejected">TomTom did not accept the key — check that it was copied whole</string>
+    <string name="tomtom_offline">No connection to TomTom: the key is saved, traffic will appear once you are online</string>
+    <string name="tomtom_removed">The TomTom key is removed</string>
+    <string name="tomtom_need">To see traffic, paste a free TomTom key</string>
+    <string name="flow_button">Traffic</string>
+    <string name="flow_on">Traffic is shown</string>
+    <string name="flow_off">Traffic is hidden</string>
+    <string name="tomtom_stopped">TomTom stopped giving traffic (answer %1$d)</string>
+    <string name="cancel">Cancel</string>
+    <string name="event_incident">Incident</string>
+    <string name="event_closure">Road closed</string>
+    <string name="event_work">Road works</string>
+    <string name="event_info">Notice</string>
+    <string name="event_kind">%1$s · 511 Alberta</string>
+    <string name="event_kind_time">%1$s · 511 Alberta · updated %2$s</string>
+    <string name="cond_kind">Road condition</string>
+    <string name="traffic_layer">Road events</string>
+    <string name="traffic_on">Incidents now: %1$d · cameras: %2$d</string>
+    <string name="traffic_off">Incidents and cameras are hidden</string>
+    <string name="traffic_offline">No connection: incidents not loaded</string>
+    <string name="incident_kind">Incident · since %1$s · City of Calgary</string>
+    <string name="incident_kind_no_time">Incident · City of Calgary</string>
+    <string name="camera_kind">Camera · City of Calgary · tap the picture to refresh</string>
+    <string name="camera_picture">Camera picture</string>
+    <string name="camera_failed">The picture did not load</string>
+    <string name="chip_food">Eat</string>
+    <string name="chip_coffee">Coffee</string>
+    <string name="chip_grocery">Groceries</string>
+    <string name="chip_pharmacy">Pharmacies</string>
+    <string name="chip_fuel">Fuel</string>
+    <string name="chip_atm">ATMs</string>
+    <string name="about_text">Point B %1$s\nMap data: %2$s\nPlaces: %3$s · addresses: %4$s\n\nMap, building entrances and the road graph: © OpenStreetMap contributors (ODbL), schema © OpenMapTiles.\nAddresses and postal codes: Statistics Canada, National Address Register (Statistics Canada Open Licence).\nAddresses, the licence register, incidents and cameras: contains information licensed under the Open Government Licence – City of Calgary.\nOrganisations: Overture Maps Foundation (CDLA Permissive 2.0, Apache 2.0).\nWith your keys: road reports from 511 Alberta (Government of Alberta) and traffic © TomTom.\nVoice of the warnings: Silero Models — the voices kseniya and eugene (CC BY-NC 4.0), aigul and marat (MIT).\nRoutes: Valhalla (MIT).\nIcons: Maki (CC0). Font: Noto Sans (SIL OFL).</string>
+    <string name="ok">OK</string>
+    <string name="kind_address">Address</string>
+    <string name="kind_building">Building</string>
+    <string name="kind_house">House</string>
+    <string name="kind_small_building">Garage or outbuilding</string>
+    <string name="floors_about">about %1$d floors</string>
+    <plurals name="floors">
+        <item quantity="one">%1$d floor</item>
+        <item quantity="other">%1$d floors</item>
+    </plurals>
+    <string-array name="building_kinds">
+        <item>apartments|Apartment building</item>
+        <item>residential|Residential building</item>
+        <item>house|House</item>
+        <item>detached|House</item>
+        <item>bungalow|House</item>
+        <item>semidetached_house|Duplex</item>
+        <item>terrace|Townhouses</item>
+        <item>dormitory|Dormitory</item>
+        <item>hotel|Hotel</item>
+        <item>retail|Retail building</item>
+        <item>supermarket|Supermarket</item>
+        <item>commercial|Commercial building</item>
+        <item>office|Office building</item>
+        <item>industrial|Industrial building</item>
+        <item>warehouse|Warehouse</item>
+        <item>school|School</item>
+        <item>kindergarten|Kindergarten</item>
+        <item>university|University building</item>
+        <item>college|College</item>
+        <item>hospital|Hospital</item>
+        <item>church|Church</item>
+        <item>chapel|Chapel</item>
+        <item>cathedral|Cathedral</item>
+        <item>mosque|Mosque</item>
+        <item>temple|Temple</item>
+        <item>synagogue|Synagogue</item>
+        <item>religious|Place of worship</item>
+        <item>civic|Public building</item>
+        <item>public|Public building</item>
+        <item>government|Government building</item>
+        <item>fire_station|Fire station</item>
+        <item>train_station|Railway station</item>
+        <item>transportation|Transport building</item>
+        <item>parking|Parking garage</item>
+        <item>garages|Garages</item>
+        <item>garage|Garage</item>
+        <item>carport|Carport</item>
+        <item>stadium|Stadium</item>
+        <item>grandstand|Grandstand</item>
+        <item>sports_hall|Sports hall</item>
+        <item>sports_centre|Sports centre</item>
+        <item>hangar|Hangar</item>
+        <item>service|Utility building</item>
+        <item>shed|Shed</item>
+        <item>roof|Canopy</item>
+        <item>greenhouse|Greenhouse</item>
+        <item>barn|Barn</item>
+        <item>farm|Farmhouse</item>
+        <item>farm_auxiliary|Farm building</item>
+        <item>silo|Silo</item>
+        <item>construction|Building under construction</item>
+        <item>kiosk|Kiosk</item>
+        <item>toilets|Toilets</item>
+    </string-array>
+    <string name="plan_button">Floor plan</string>
+    <string name="plan_floor">Floor %1$s</string>
+    <string name="plan_basement">Basement %1$s</string>
+    <string name="plan_shown">Plan: %1$s, floor %2$s</string>
+    <string name="plan_close">Close the plan</string>
+    <string name="plan_room">Unit</string>
+    <string name="plan_vacant">Vacant unit</string>
+    <string name="floor_unknown">Floor not known</string>
+    <string name="floor_about">Floor %1$d (by the unit number)</string>
+    <string name="hours_prefix">Hours: %1$s</string>
+    <string name="no_dialer">No app for calls</string>
+    <string name="no_browser">No browser</string>
+    <string name="show_all_on_map">Show all on the map · %1$d</string>
+    <string name="found_shown">On the map: %1$d</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Map theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_time">By time</string>
+    <string name="theme_sensor">By ambient light</string>
+    <string name="theme_time_range">Dark from %1$s to %2$s</string>
+    <string name="theme_no_sensor">This phone has no light sensor — choose “By time”</string>
+    <string name="settings_assistant">Voice assistant</string>
+    <string name="assistant_on">Speak aloud</string>
+    <string name="assistant_language">Language</string>
+    <string name="assistant_voice">Voice</string>
+    <string name="voice_default">Default</string>
+    <string name="voice_recorded_f">Recorded · female %1$d</string>
+    <string name="voice_recorded_m">Recorded · male %1$d</string>
+    <string name="voice_female">Female %1$d</string>
+    <string name="voice_male">Male %1$d</string>
+    <string name="voice_other">Voice %1$d</string>
+    <string name="assistant_test">Try it</string>
+    <string name="assistant_no_voice">The phone has no voice for this language. Install one in the speech synthesis settings.</string>
+    <string name="assistant_install">Phone voices</string>
+    <string name="settings_cameras">Warn about cameras</string>
+    <string name="camera_distance">Warn about a camera at</string>
+    <string name="settings_speed">Signal when speeding</string>
+    <string name="speed_tolerance">Signal when over by</string>
+    <string name="kmh_over">+%1$d km/h</string>
+    <string name="meters_value">%1$d m</string>
+    <string name="done">Done</string>
+    <string name="enf_red">Camera: red light</string>
+    <string name="enf_red_speed">Camera: red light and speed</string>
+    <string name="enf_speed">Speed camera</string>
+    <string name="enf_watches">Watches traffic heading %1$s</string>
+    <string name="enf_source_cps">Calgary Police list of 9 September 2025</string>
+    <string name="enf_source_osm">OpenStreetMap</string>
+    <string name="dir_n">north</string>
+    <string name="dir_e">east</string>
+    <string name="dir_s">south</string>
+    <string name="dir_w">west</string>
+    <string name="voice_download">Download a natural voice · %1$d MB</string>
+    <string name="voice_downloading">Downloading the voice: %1$d of %2$d MB</string>
+    <string name="voice_failed">The voice did not download: %1$s</string>
+    <string name="voice_ready">The natural voice is installed</string>
+    <string name="voice_offer">A natural offline voice for the assistant (%1$d MB)</string>
+    <string name="voice_get">Download</string>
+    <string name="fav_title">Favourites</string>
+    <string name="chip_home">Home</string>
+    <string name="home_name">Home</string>
+    <string name="home_button">My home</string>
+    <string name="home_set">This is your home. Route home with the “Home” button at the top.</string>
+    <string name="home_cleared">Home forgotten</string>
+    <string name="home_none_title">Where is your home?</string>
+    <string name="home_none_text">Find your address in search or hold a finger on your house on the map, then tap the house icon in the card.</string>
+    <string name="home_here">My home is here, where I am now</string>
+    <string name="home_later">OK</string>
+    <string name="home_change_title">Home: %1$s</string>
+    <string name="home_route">Route home</string>
+    <string name="home_forget">Forget this home</string>
+    <string name="home_no_fix">Waiting for a position to remember home…</string>
+    <string name="fav_empty">No favourites yet. Open a place and tap the star.</string>
+    <string name="fav_added">Added to favourites</string>
+    <string name="fav_removed">Removed from favourites</string>
+    <string name="orgs_in_building">Organisations in the building · %1$d</string>
+    <string name="orgs_title">In this building: %1$d</string>
+    <string name="route_stops">stop signs: %1$d</string>
+    <string name="category_here">%1$s on the screen: %2$d</string>
+    <string name="category_zoom_out">%1$s: none here, zoom out</string>
+    <string name="speed_only_cameras">Only before a speed camera</string>
+    <string name="settings_map">What the map shows</string>
+    <string name="map_places_none">Places: hidden, they appear when you search</string>
+    <string name="map_places_some">Places: groups chosen — %1$d</string>
+    <string name="map_places_title">Show on the map</string>
+    <string name="map_places_clear">Hide all</string>
+    <string name="map_traffic_cams">City cameras among the road events</string>
+    <string name="satellite">Satellite</string>
+    <string name="attribution_sat">Imagery: City of Calgary · Sentinel-2 cloudless (EOX) · © OpenStreetMap</string>
+    <string name="unit_m">m</string>
+    <string name="unit_km">km</string>
+    <string name="err_size">%1$s: the size does not match</string>
+    <string name="err_checksum">%1$s: the checksum does not match</string>
+    <string name="err_save">could not save %1$s</string>
+    <string name="err_connection">the connection broke</string>
+    <string name="err_file_damaged">the file %1$s was damaged while downloading</string>
+    <string name="err_server">the server answered %1$s</string>
+    <string name="err_download_cut">the download broke off</string>
+    <string name="err_pack_damaged">the pack is damaged</string>
+    <string name="addr_floor">floor %1$s</string>
+    <string name="addr_level">level %1$s</string>
+    <string name="map_road_works">Road works (511 Alberta)</string>
+    <string name="works_hide">Hide road works</string>
+    <string name="works_hidden">Road works are hidden. To bring them back: Settings → What the map shows</string>
+    <string name="grp_transit">Station</string>
+    <string name="grp_area">Neighbourhood</string>
+    <string name="grp_hospital">Hospital</string>
+    <string name="grp_mall">Mall</string>
+    <string name="grp_park">Park</string>
+    <string name="grp_street">Street</string>
+    <string name="grp_grocery">Groceries</string>
+    <string name="grp_pharmacy">Pharmacy</string>
+    <string name="grp_fuel">Gas station</string>
+    <string name="grp_hotel">Hotel</string>
+    <string name="grp_food">Restaurant</string>
+    <string name="grp_fastfood">Fast food</string>
+    <string name="grp_cafe">Café</string>
+    <string name="grp_health">Medical</string>
+    <string name="grp_bank">Bank</string>
+    <string name="grp_edu">Education</string>
+    <string name="grp_gov">Government</string>
+    <string name="grp_fun">Leisure</string>
+    <string name="grp_bar">Bar</string>
+    <string name="grp_shop">Shop</string>
+    <string name="grp_auto">Auto</string>
+    <string name="grp_sport">Sport</string>
+    <string name="grp_charging">EV charging</string>
+    <string name="grp_beauty">Beauty</string>
+    <string name="grp_atm">ATM</string>
+    <string name="grp_religion">Place of worship</string>
+    <string name="grp_toilets">Toilet</string>
+    <string name="grp_service">Services</string>
+    <string name="grp_office">Office</string>
+    <string name="grp_other">Place</string>
+    <string name="place_phone">☎ %1$s</string>
+    <string name="place_email">✉ %1$s</string>
+    <string name="no_mail_app">No mail app</string>
+</resources>

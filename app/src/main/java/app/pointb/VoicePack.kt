@@ -13,7 +13,7 @@ import java.security.MessageDigest
  * The offline voice model (Supertonic 3: one model speaks Russian and English, five women's
  * and five men's voices). It is downloaded once, about 145 MB, and then works without a network.
  */
-class VoicePack(context: Context) {
+class VoicePack(private val context: Context) {
     val dir = File(context.filesDir, "voice").apply { mkdirs() }
     private val manifestFile = File(dir, "voice.json")
 
@@ -53,10 +53,10 @@ class VoicePack(context: Context) {
                 val sha = f.optString("sha256", "")
                 if (sha.isNotEmpty() && !sha.equals(sha256(part), ignoreCase = true)) {
                     part.delete()
-                    throw IOException("файл $name повреждён при загрузке")
+                    throw IOException(Lang.text(context, R.string.err_file_damaged, name))
                 }
                 target.delete()
-                if (!part.renameTo(target)) throw IOException("не удалось сохранить $name")
+                if (!part.renameTo(target)) throw IOException(Lang.text(context, R.string.err_save, name))
             }
             done += size
             progress(done, total)
@@ -76,7 +76,7 @@ class VoicePack(context: Context) {
     private fun fetch(url: String): ByteArray {
         val c = open(url, 0)
         try {
-            if (c.responseCode != 200) throw IOException("сервер ответил ${c.responseCode}")
+            if (c.responseCode != 200) throw IOException(Lang.text(context, R.string.err_server, c.responseCode.toString()))
             return c.inputStream.use { it.readBytes() }
         } finally {
             c.disconnect()
@@ -92,7 +92,7 @@ class VoicePack(context: Context) {
             if (code == 200) {
                 have = 0                       // the server sent the whole file again
             } else if (code != 206) {
-                throw IOException("сервер ответил $code")
+                throw IOException(Lang.text(context, R.string.err_server, code.toString()))
             }
             FileOutputStream(part, have > 0).use { out ->
                 c.inputStream.use { input ->
@@ -110,7 +110,7 @@ class VoicePack(context: Context) {
                     }
                 }
             }
-            if (have != size) throw IOException("загрузка оборвалась")
+            if (have != size) throw IOException(Lang.text(context, R.string.err_download_cut))
         } finally {
             c.disconnect()
         }

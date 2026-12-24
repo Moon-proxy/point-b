@@ -23,9 +23,9 @@ class Settings(context: Context) {
         get() = p.getBoolean("voice_on", true)
         set(v) = p.edit().putBoolean("voice_on", v).apply()
 
-    /** "ru" or "en". */
+    /** The language of the app, of its texts and of its voice: "ru", "en" or "uk" (see [Lang]). */
     var language: String
-        get() = p.getString("voice_lang", "ru") ?: "ru"
+        get() = (p.getString("voice_lang", "ru") ?: "ru").let { saved -> if (Lang.ALL.any { it.first == saved }) saved else "ru" }
         set(v) = p.edit().putString("voice_lang", v).apply()
 
     /** The name of the chosen voice of the speech engine; empty = the engine's own choice. */
@@ -50,6 +50,11 @@ class Settings(context: Context) {
     var voiceOffered: Boolean
         get() = p.getBoolean("voice_offered", false)
         set(v) = p.edit().putBoolean("voice_offered", v).apply()
+
+    /** Road works from 511 Alberta are drawn (closures and incidents always are). */
+    var roadWorks: Boolean
+        get() = p.getBoolean("road_works", true)
+        set(v) = p.edit().putBoolean("road_works", v).apply()
 
     var cameraWarn: Boolean
         get() = p.getBoolean("camera_warn", true)

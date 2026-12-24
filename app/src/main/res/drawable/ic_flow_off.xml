@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- the traffic light with its lamps out: traffic flow is hidden -->
+    <path
+        android:fillColor="#FF8E9299"
+        android:pathData="M10,1.5h4a3,3 0 0 1 3,3v15a3,3 0 0 1 -3,3h-4a3,3 0 0 1 -3,-3v-15a3,3 0 0 1 3,-3z" />
+    <path
+        android:fillColor="#FFD3D6DB"
+        android:pathData="M12,3.9a2.2,2.2 0 1 0 0,4.4a2.2,2.2 0 1 0 0,-4.4z M12,9.8a2.2,2.2 0 1 0 0,4.4a2.2,2.2 0 1 0 0,-4.4z M12,15.7a2.2,2.2 0 1 0 0,4.4a2.2,2.2 0 1 0 0,-4.4z" />
+</vector>

@@ -120,43 +120,51 @@ class Drive(private val settings: Settings, private val assistant: Assistant) {
     private fun phrase(c: Enforcement.Camera, m: Int, limit: Int): String {
         // The cameras of the police list photograph a car from behind (Alberta has rear plates only).
         val behind = c.src == "cps"
-        return if (assistant.isRussian) {
-            val what = when {
-                c.speed && c.red && limit > 0 -> "Камера на " + Words.ru(limit) + " и на красный"
-                c.speed && limit > 0 -> "Камера на " + Words.ru(limit)
-                c.speed && c.red -> "Камера на скорость и на красный"
-                c.speed -> "Камера на скорость"
-                else -> "Камера на красный"
+        return when (assistant.lang) {
+            "en" -> {
+                val what = when {
+                    c.speed && c.red && limit > 0 -> "Speed and red light camera, limit " + Words.en(limit)
+                    c.speed && limit > 0 -> "Speed camera, limit " + Words.en(limit)
+                    c.speed && c.red -> "Speed and red light camera"
+                    c.speed -> "Speed camera"
+                    else -> "Red light camera"
+                }
+                what + ", in " + Words.metersEn(m) + (if (behind) ", it photographs from behind." else ".")
             }
-            what + ", " + Words.metersRu(m) + (if (behind) ", направлена в спину." else ".")
-        } else {
-            val what = when {
-                c.speed && c.red && limit > 0 -> "Speed and red light camera, limit " + Words.en(limit)
-                c.speed && limit > 0 -> "Speed camera, limit " + Words.en(limit)
-                c.speed && c.red -> "Speed and red light camera"
-                c.speed -> "Speed camera"
-                else -> "Red light camera"
+            "uk" -> {
+                val what = when {
+                    c.speed && c.red && limit > 0 -> "Камера на " + Words.uk(limit) + " і на червоний"
+                    c.speed && limit > 0 -> "Камера на " + Words.uk(limit)
+                    c.speed && c.red -> "Камера на швидкість і на червоний"
+                    c.speed -> "Камера на швидкість"
+                    else -> "Камера на червоний"
+                }
+                what + ", " + Words.metersUk(m) + (if (behind) ", спрямована в спину." else ".")
             }
-            what + ", in " + Words.metersEn(m) + (if (behind) ", it photographs from behind." else ".")
+            else -> {
+                val what = when {
+                    c.speed && c.red && limit > 0 -> "Камера на " + Words.ru(limit) + " и на красный"
+                    c.speed && limit > 0 -> "Камера на " + Words.ru(limit)
+                    c.speed && c.red -> "Камера на скорость и на красный"
+                    c.speed -> "Камера на скорость"
+                    else -> "Камера на красный"
+                }
+                what + ", " + Words.metersRu(m) + (if (behind) ", направлена в спину." else ".")
+            }
         }
     }
 
-    private fun speedingPhrase(limit: Int): String =
-        if (assistant.isRussian) {
-            "Вы едете быстрее разрешённого. Впереди камера, ограничение " + Words.ru(limit) + "."
-        } else {
-            "You are over the limit. Speed camera ahead, the limit is " + Words.en(limit) + "."
-        }
+    private fun speedingPhrase(limit: Int): String = when (assistant.lang) {
+        "en" -> "You are over the limit. Speed camera ahead, the limit is " + Words.en(limit) + "."
+        "uk" -> "Ви їдете швидше дозволеного. Попереду камера, обмеження " + Words.uk(limit) + "."
+        else -> "Вы едете быстрее разрешённого. Впереди камера, ограничение " + Words.ru(limit) + "."
+    }
 
     companion object {
         private const val TAG = "PointB"
         private const val REPEAT_MS = 12_000L
 
-        fun compass(dir: Double, ru: Boolean): String = when (((dir + 45.0) % 360.0 / 90.0).toInt()) {
-            0 -> if (ru) "на север" else "northbound"
-            1 -> if (ru) "на восток" else "eastbound"
-            2 -> if (ru) "на юг" else "southbound"
-            else -> if (ru) "на запад" else "westbound"
-        }
+        /** The quarter of the compass a direction points to: 0 north, 1 east, 2 south, 3 west. */
+        fun quarter(dir: Double): Int = (((dir + 45.0) % 360.0 / 90.0).toInt()).coerceIn(0, 3)
     }
 }

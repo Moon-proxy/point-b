@@ -14,10 +14,14 @@ object Geo {
         return hypot(dx, dy)
     }
 
+    /** The short names of the metre and the kilometre in the app's language. */
+    @Volatile var unitM = "м"
+    @Volatile var unitKm = "км"
+
     fun formatDistance(m: Double): String = when {
-        m < 950 -> String.format(Locale.ROOT, "%d м", (m / 10).toInt() * 10)
-        m < 10_000 -> String.format(Locale.ROOT, "%.1f км", m / 1000)
-        else -> String.format(Locale.ROOT, "%d км", (m / 1000).toInt())
+        m < 950 -> String.format(Locale.ROOT, "%d %s", (m / 10).toInt() * 10, unitM)
+        m < 10_000 -> String.format(Locale.ROOT, "%.1f %s", m / 1000, unitKm)
+        else -> String.format(Locale.ROOT, "%d %s", (m / 1000).toInt(), unitKm)
     }
 
     /** The point [meters] away from a place in the compass direction [bearing]; returns lat, lon. */

@@ -75,6 +75,9 @@ launch "--es demo incident";                     sleep 8;  shot 22-incident-card
 launch "--es q 'x'";                             sleep 2
 MOCK="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/ci/mock511/"
 launch "--es key511 TEST --es base511 '$MOCK' --es cam '51.0500,-114.1200,9.6,0'";   sleep 14; shot 23-511-sample-data
+# road works off (closures and incidents stay) and on again
+launch "--es demo works";                        sleep 3;  shot 23b-511-no-road-works
+launch "--es demo works";                        sleep 3
 launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";         sleep 12
 launch "--es demo trip";                         sleep 7;  shot 24-trip-start
 sleep 9;  shot 25-trip-later
@@ -154,6 +157,10 @@ launch "--es cam '51.03738,-114.13162,17.8,45'"; sleep 9
 launch "--es demo tapcentre";                    sleep 6;  shot 57b-house-card-3d
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 launch "--es cam '51.0375,-114.1310,16.6,60'";   sleep 12; shot 57c-roofs-trip-zoom
+# a tap on a mall: the card says which building it is
+launch "--es cam '50.9982,-114.0735,16.0,0'";    sleep 10
+launch "--es demo tapcentre";                    sleep 7;  shot 57f-mall-card
+adb shell input keyevent KEYCODE_BACK;           sleep 2
 # the floors of Chinook Centre, mapped room by room
 launch "--es cam '50.9982,-114.0735,17.2,0'";    sleep 10
 launch "--es pin '50.9982,-114.0735'";           sleep 5
@@ -204,6 +211,20 @@ sleep 3; shot 69-update-confirm
 adb shell input keyevent KEYCODE_BACK;           sleep 3
 # the offline voice: download the model, load the engine, say a phrase
 launch "--es demo voice";                        sleep 100; shot 52-after-voice
+# the three languages: the screen is made again in each; the settings, a building's card, a spoken warning
+launch "--es lang en";                           sleep 16
+launch "--es demo settings";                     sleep 5;  shot 70-settings-en
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+launch "--es cam '50.9982,-114.0735,16.0,0'";    sleep 9
+launch "--es demo tapcentre";                    sleep 7;  shot 71-mall-card-en
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+launch "--es demo saysample";                    sleep 8
+launch "--es lang uk";                           sleep 16
+launch "--es demo settings";                     sleep 5;  shot 72-settings-uk
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+launch "--es demo saysample";                    sleep 8
+launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";          sleep 14; shot 73-route-uk
+launch "--es lang ru";                           sleep 14; shot 74-back-to-russian
 
 applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
 applog logcat.txt
@@ -270,6 +291,8 @@ grep -h -o "route cameras: .*" work/report/logcat.txt | sort | uniq -c | sort -r
 grep -h -o "lanes shown: .*" work/report/logcat.txt | sort | uniq -c | head -4
 grep -h -o "building outline: .*\|building card: .*" work/report/logcat.txt | head -8
 grep -q "building card: " work/report/logcat.txt || { echo "ERROR: a tapped house did not get its card"; exit 1; }
+grep -h -o "buildings described in the data pack: .*" work/report/logcat.txt | tail -1
+grep -q -E "building card: '[^']*Chinook" work/report/logcat.txt || echo "WARNING: the tapped mall was not called by its name"
 grep -h -o "plan: .*\|plan of .*\|plan floor .*\|organisations by floor: .*" work/report/logcat.txt | head -10
 grep -q -E "plan of '.*': [1-9][0-9]* parts on [1-9] floors" work/report/logcat.txt || { echo "ERROR: the floor plan of the mall did not open"; exit 1; }
 grep -q -E "plan floor [0-9.-]+: [1-9][0-9]* rooms" work/report/logcat.txt || { echo "ERROR: no rooms were drawn on the floor plan"; exit 1; }
@@ -286,6 +309,13 @@ grep -q -E "recorded voice: 3 pieces, [0-9.]+ s: Камера на шестьд�
 grep -q -E "recorded voice: 2 pieces, [0-9.]+ s: Вы едете быстрее" work/report/logcat.txt || { echo "ERROR: the recorded voice did not say the speeding warning"; exit 1; }
 grep -q "TomTom key check: refused" work/report/logcat.txt || echo "WARNING: TomTom did not refuse a made-up key (no network?)"
 grep -q "traffic flow: on, classic" work/report/logcat.txt || { echo "ERROR: the TomTom flow layer was not added"; exit 1; }
+grep -h -o "language: .*\|voice sample .*\|road works: .*" work/report/logcat.txt | head -14
+grep -q "road works: hidden, 0 drawn" work/report/logcat.txt || { echo "ERROR: road works were not hidden"; exit 1; }
+grep -q -E "road works: shown, [1-9] drawn" work/report/logcat.txt || { echo "ERROR: road works did not come back"; exit 1; }
+grep -q "language: en (Settings)" work/report/logcat.txt || { echo "ERROR: the screen was not made again in English"; exit 1; }
+grep -q "language: uk (Налаштування)" work/report/logcat.txt || { echo "ERROR: the screen was not made again in Ukrainian"; exit 1; }
+grep -q "voice sample (uk): Камера на шістдесят" work/report/logcat.txt || { echo "ERROR: the Ukrainian warning was not said"; exit 1; }
+[ "$(grep -c "language: ru (Настройки)" work/report/logcat.txt)" -ge 2 ] || { echo "ERROR: the screen did not come back to Russian"; exit 1; }
 grep -h -o "app update: .*" work/report/logcat.txt | head -8
 if grep -q -E "app update: [0-9.]+ available" work/report/logcat.txt; then
   grep -q -E "app update: downloaded [0-9.]+, [0-9]+ MB, checked" work/report/logcat.txt || { echo "ERROR: the new version was not downloaded and checked"; exit 1; }
