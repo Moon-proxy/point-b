@@ -324,6 +324,7 @@ class MainActivity : AppCompatActivity() {
     private val routeExec: ExecutorService = Executors.newSingleThreadExecutor()
     @Volatile private var router: Router? = null
     private var routeOn = false
+    private var flowBelow: String? = null
     private var routeFrom: Endpoint? = null
     private var routeTo: Endpoint? = null
     private var routeMode = "auto"
@@ -2072,39 +2073,56 @@ class MainActivity : AppCompatActivity() {
      * The traffic flow layer: on while its button is on and a TomTom key is set. It lies
      * over the roads and bridges, under the route and the labels.
      */
+    /**
+     * The layer the traffic lines go under. They lie on the ground, under the 3D buildings, so a
+     * tower hides the street behind it; while a route is shown they go over its lines, to be seen
+     * on the route itself and on the other ways.
+     */
+    private fun flowPlace(st: Style): String? {
+        val ids = if (route != null || options.isNotEmpty()) FLOW_OVER_ROUTE else FLOW_ON_GROUND
+        return ids.firstOrNull { st.getLayer(it) != null }
+    }
+
     private fun applyFlow() {
         val st = style ?: return
         val want = flowOn && tomtomKey.isNotEmpty()
         val url = if (want) TrafficFlow.tiles(tomtomApi, styleDark && !settings.satellite) else ""
-        if (url == flowUrl && (url.isEmpty() || st.getSource("flow") != null)) return
+        val sameSource = url == flowUrl && (url.isEmpty() || st.getSource("flow") != null)
+        val below = if (want) flowPlace(st) else null
+        if (sameSource && (url.isEmpty() || (below == flowBelow && st.getLayer("flow") != null))) return
         st.removeLayer("flow")
-        st.removeSource("flow")
-        flowUrl = url
+        if (!sameSource) {
+            st.removeSource("flow")
+            flowUrl = url
+        }
         if (!want) {
             Log.i(TAG, "traffic flow: off")
             return
         }
-        val tiles = TileSet("2.2.0", url)
-        tiles.attribution = "© TomTom"
-        tiles.setMinZoom(0f)
-        tiles.setMaxZoom(18f)
-        // around Calgary only: no pictures are asked for beyond it
-        tiles.setBounds(-115.3f, 50.5f, -113.2f, 51.6f)
-        val source = RasterSource("flow", tiles, 256)
-        // no pictures of the zoom levels above the one shown: they would only cost requests
-        try {
-            source.setPrefetchZoomDelta(0)
-        } catch (e: Throwable) {
+        if (!sameSource) {
+            val tiles = TileSet("2.2.0", url)
+            tiles.attribution = "© TomTom"
+            tiles.setMinZoom(0f)
+            tiles.setMaxZoom(18f)
+            // around Calgary only: no pictures are asked for beyond it
+            tiles.setBounds(-115.3f, 50.5f, -113.2f, 51.6f)
+            val source = RasterSource("flow", tiles, 256)
+            // no pictures of the zoom levels above the one shown: they would only cost requests
+            try {
+                source.setPrefetchZoomDelta(0)
+            } catch (e: Throwable) {
+            }
+            st.addSource(source)
         }
-        st.addSource(source)
         val layer = RasterLayer("flow", "flow").withProperties(
             PropertyFactory.rasterOpacity(0.9f),
             PropertyFactory.rasterFadeDuration(0f),
         )
         layer.minZoom = 9f
-        val below = listOf("cond-line", "event-line", "route-alt-casing", "route-casing").firstOrNull { st.getLayer(it) != null }
         if (below != null) st.addLayerBelow(layer, below) else st.addLayer(layer)
-        Log.i(TAG, "traffic flow: on, " + tomtomApi + (if (url.contains("dark")) ", dark" else "") + ", below " + below)
+        flowBelow = below
+        Log.i(TAG, "traffic flow: on, " + tomtomApi + (if (url.contains("dark")) ", dark" else "") +
+            (if (below in FLOW_OVER_ROUTE) ", over the route" else ", on the ground") + ", below " + below)
     }
 
     private fun saveKey(key: String) {
@@ -2270,6 +2288,7 @@ class MainActivity : AppCompatActivity() {
         setSource("routehead", EMPTY_FC)
         decorate(null)
         drawEnforcement()
+        applyFlow()
         updateBottom()
     }
 
@@ -2602,6 +2621,7 @@ class MainActivity : AppCompatActivity() {
             routeTo?.let { e -> resolve(e)?.let { features.put(feature(it[1], it[0], JSONObject().put("kind", "b"))) } }
         }
         setSource("route", collection(features))
+        applyFlow()
         if (st != null) {
             for (name in oldImages) {
                 try {
@@ -3336,6 +3356,7 @@ class MainActivity : AppCompatActivity() {
                 updateFlowButton()
                 applyFlow()
             }
+            "noroute" -> clearRoute()
             "drive" -> startFreeReplay()
             "alternative" -> if (options.size > 1) choose((chosen + 1) % options.size) else Log.i(TAG, "no alternative routes")
             "trip" -> {
@@ -4696,11 +4717,19 @@ class MainActivity : AppCompatActivity() {
             } else {
                 buildingKind(own, b)
             }
-            val whole = if (address != null) listOf(address.name, address.addr).filter { it.isNotEmpty() }.joinToString(", ") else ""
+            // a big building often has no address point inside: then the address its main place
+            // gives, or the one most of its organisations give
+            val whole = if (address != null) {
+                listOf(address.name, address.addr).filter { it.isNotEmpty() }.joinToString(", ")
+            } else {
+                streetOf(main?.addr ?: "").ifEmpty {
+                    orgs.map { streetOf(it.addr) }.filter { it.isNotEmpty() }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: ""
+                }
+            }
             val p = at.copy(
                 name = title ?: what,
                 cat = buildingLine(if (title == null) "" else what, b, own?.floors ?: 0),
-                addr = if (title != null && title != address?.name) whole else address?.addr ?: "",
+                addr = if (address != null && title == address.name) address.addr else whole,
                 phone = by?.phone ?: "", web = by?.web ?: "", hours = by?.hours ?: "", email = by?.email ?: "",
             )
             ui.post {
@@ -4708,9 +4737,16 @@ class MainActivity : AppCompatActivity() {
                 buildingOrgs = orgs
                 showPlace(p, moveCamera = false)
                 Log.i(TAG, "building card: '" + p.name + "' (" + p.cat + "), " + orgs.size + " organisations" +
-                    (if (named != null) ", named on the map" else if (main != null) ", known by a place in it" else ""))
+                    (if (named != null) ", named on the map" else if (main != null) ", known by a place in it" else "") +
+                    (if (p.addr.isEmpty()) ", no address" else if (address != null) ", address of its own" else ", address of its places"))
             }
         }
+    }
+
+    /** The street address in a place's address line, without the floor; empty when it has no house number. */
+    private fun streetOf(addr: String): String {
+        val street = addr.substringBefore(" · ").trim()
+        return if (street.isNotEmpty() && street[0].isDigit()) street else ""
     }
 
     /**
@@ -4827,7 +4863,7 @@ class MainActivity : AppCompatActivity() {
     /** Once, after an update: offers to download the offline voice. */
     private fun offerVoice() {
         // the warnings come in the recorded voice: the big download is not worth offering then
-        if (settings.voiceOffered || neural.ready || assistant.hasRecorded(settings.phraseVoice)) return
+        if (settings.voiceOffered || neural.ready || assistant.recorded.isNotEmpty()) return
         settings.voiceOffered = true
         Snackbar.make(findViewById<View>(R.id.root), getString(R.string.voice_offer, VoicePack.SIZE_MB), 15_000)
             .setAction(R.string.voice_get) {
@@ -4952,6 +4988,12 @@ class MainActivity : AppCompatActivity() {
         private const val INCIDENT_ID = -3L
         private const val CAMERA_ID = -4L
         private const val BUILDING_ID = -5L
+        /** The traffic lines go under the first of these that the style has: under the 3D buildings. */
+        private val FLOW_ON_GROUND = listOf("building-3d", "bsel-3d", "trees-3d", "bsel-base", "cond-line", "event-line", "route-alt-casing", "route-casing")
+
+        /** With a route on the map: over its lines and under the names. */
+        private val FLOW_OVER_ROUTE = listOf("waterway-name", "water-name", "housenumber", "road-name-minor", "me-accuracy")
+
         private val ADDR_FLOOR = Regex("""этаж (\d+)""")
         private val ADDR_LEVEL = Regex("""уровень (-?\d+)""")
 

@@ -35,7 +35,7 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
     /** The offline neural voice; it speaks instead of the phone's engine once its model is downloaded. */
     var neural: NeuralVoice? = null
 
-    /** The recorded voice (Russian warnings put together from pieces); it comes with the app. */
+    /** The recorded voice (Russian and Ukrainian warnings put together from pieces); it comes with the app. */
     val phrases: PhraseVoice? by lazy {
         try {
             PhraseVoice(app)
@@ -48,11 +48,20 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
     /** When the signal that is playing now ends: speech waits for it. */
     @Volatile private var signalEnds = 0L
 
-    /** True when the recorded voice of this kind ("f1", "m1"...) is in the app and Russian is chosen. */
-    fun hasRecorded(kind: String): Boolean = isRussian && kind.isNotEmpty() && phrases?.has(kind) == true
+    /** The recorded voices that can be chosen in the language spoken now (none for English). */
+    fun recordedKinds(): List<String> = phrases?.kinds(lang) ?: emptyList()
 
-    /** The recorded voices that can be chosen now (none for English). */
-    fun recordedKinds(): List<String> = if (isRussian) phrases?.kinds ?: emptyList() else emptyList()
+    /**
+     * The recorded voice that speaks now, "" when none does: the one chosen for this language,
+     * or the first one recorded in it when the choice was never made here.
+     */
+    val recorded: String
+        get() {
+            val kinds = recordedKinds()
+            if (kinds.isEmpty()) return ""
+            val want = settings.phraseVoice(lang)
+            return if (want.isEmpty() || want in kinds) want else kinds[0]
+        }
 
     /** The last phrase handed to the speech engine (also when the phone has no voice to say it). */
     var lastSaid = ""
@@ -163,10 +172,10 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
         lastSaid = text
         Log.i(TAG, "say: $text")
         if (!settings.voiceOn && !force) return
-        val kind = settings.phraseVoice
-        if (hasRecorded(kind)) {
+        val kind = recorded
+        if (kind.isNotEmpty()) {
             val wait = (signalEnds - SystemClock.uptimeMillis() + 60).coerceAtLeast(0)
-            if (phrases!!.speak(kind, text, wait) { engineSay(text) }) return
+            if (phrases!!.speak(lang, kind, text, wait) { engineSay(text) }) return
         }
         engineSay(text)
     }
@@ -185,8 +194,8 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
     fun prepare(texts: List<String>) {
         val nv = neural ?: return
         // what the recorded voice will say needs no synthesis
-        val kind = settings.phraseVoice
-        val left = if (hasRecorded(kind)) texts.filter { phrases?.cover(kind, it) == null } else texts
+        val kind = recorded
+        val left = if (kind.isNotEmpty()) texts.filter { phrases?.cover(lang, kind, it) == null } else texts
         if (settings.voiceOn && nv.ready && left.isNotEmpty()) nv.prepare(left, lang, settings.neuralVoice)
     }
 

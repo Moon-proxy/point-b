@@ -33,9 +33,10 @@ jobs:
     timeout-minutes: 90
     env:
       GH_TOKEN: ${{ github.token }}
-      # the voices in the app: two women's, two men's (chosen by the comparison of December 2026)
       PHRASE_LANG: ${{ inputs.lang || 'ru' }}
-      PHRASE_VOICES: ${{ !(inputs.compare || inputs.lang == 'uk') && 'f1=silero-v5_6_ru-kseniya,f2=silero-v5_cis_base-ru_aigul,m1=silero-v5_6_ru-eugene,m2=silero-v5_cis_base-ru_marat' || '' }}
+      # the voices in the app, two women's and two men's for each language (chosen by the
+      # comparisons of December 2026); "all" compares every voice of the language again
+      PHRASE_VOICES: ${{ inputs.compare && 'all' || (inputs.lang == 'uk' && 'f1=silero-v5_cis_ext-ukr_kateryna,f2=silero-v5_cis_ext-ukr_tetiana,m1=silero-v5_cis_ext-ukr_mykyta,m2=silero-v5_cis_ext-ukr_oleksa' || 'f1=silero-v5_6_ru-kseniya,f2=silero-v5_cis_base-ru_aigul,m1=silero-v5_6_ru-eugene,m2=silero-v5_cis_base-ru_marat') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

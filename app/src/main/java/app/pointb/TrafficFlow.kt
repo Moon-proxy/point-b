@@ -46,7 +46,7 @@ object TrafficFlow {
             (if (dark) "dark" else "light")
     } else {
         "https://$HOST/traffic/map/4/tile/flow/" + (if (dark) "relative0-dark" else "relative0") +
-            "/{z}/{x}/{y}.png?tileSize=512&thickness=10"
+            "/{z}/{x}/{y}.png?tileSize=512&thickness=6"
     }
 
     /** Must run before the first map is made: the map then asks for everything through this client. */

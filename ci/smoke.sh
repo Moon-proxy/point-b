@@ -157,6 +157,9 @@ launch "--es cam '51.03738,-114.13162,17.8,45'"; sleep 9
 launch "--es demo tapcentre";                    sleep 6;  shot 57b-house-card-3d
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 launch "--es cam '51.0375,-114.1310,16.6,60'";   sleep 12; shot 57c-roofs-trip-zoom
+# downtown from afar and from close by: the towers keep their height, they only fade in
+launch "--es cam '51.0468,-114.0665,15.15,55'";  sleep 10; shot 57g-downtown-fading-in
+launch "--es cam '51.0468,-114.0665,15.9,55'";   sleep 10; shot 57h-downtown-solid
 # a tap on a mall: the card says which building it is
 launch "--es cam '50.9982,-114.0735,16.0,0'";    sleep 10
 launch "--es demo tapcentre";                    sleep 7;  shot 57f-mall-card
@@ -196,7 +199,11 @@ launch "--es sat off";                           sleep 8
 # the recorded voice says two warnings; TomTom: a key that is not valid, then the flow layer
 launch "--es demo sayrec";                       sleep 14
 launch "--es demo keycheck";                     sleep 12
+# with a route on the map the traffic lines lie over it
+launch "--es route '51.0461,-114.0652;51.0380,-114.0900;auto'";          sleep 12
 launch "--es demo flowtest";                     sleep 8;  shot 67-flow-layer
+# with the route gone the traffic lines go down to the ground, under the 3D buildings
+launch "--es demo noroute";                      sleep 5;  shot 67b-flow-on-the-ground
 # the app's own update: as if this were version 0.1.0, find the newest release, download it,
 # check it and hand it to the installer (its confirmation is cancelled: the release is for arm64)
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow || true
@@ -304,11 +311,15 @@ grep -q -E "houses: tile at zoom 1[56], [1-9][0-9]* houses" work/report/logcat.t
 grep -q "building outline:" work/report/logcat.txt || { echo "ERROR: a tapped building was not outlined"; exit 1; }
 grep -q "satellite: true" work/report/logcat.txt || { echo "ERROR: the satellite view was not switched on"; exit 1; }
 grep -h -o "recorded voice: .*\|TomTom key check: .*\|traffic flow: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -12
-grep -q -E "recorded voices: f1:114 f2:114 m1:114 m2:114" work/report/logcat.txt || { echo "ERROR: the recorded voices are not all in the app"; exit 1; }
+grep -q -E "recorded voices: f1:114 f2:114 m1:114 m2:114; uk f1:114 f2:114 m1:114 m2:114" work/report/logcat.txt || { echo "ERROR: the recorded voices are not all in the app"; exit 1; }
+grep -q -E "recorded voice: 3 pieces, [0-9.]+ s: Камера на шістдесят" work/report/logcat.txt || { echo "ERROR: the recorded Ukrainian voice did not say a camera warning"; exit 1; }
 grep -q -E "recorded voice: 3 pieces, [0-9.]+ s: Камера на шестьдесят" work/report/logcat.txt || { echo "ERROR: the recorded voice did not say a camera warning"; exit 1; }
 grep -q -E "recorded voice: 2 pieces, [0-9.]+ s: Вы едете быстрее" work/report/logcat.txt || { echo "ERROR: the recorded voice did not say the speeding warning"; exit 1; }
 grep -q "TomTom key check: refused" work/report/logcat.txt || echo "WARNING: TomTom did not refuse a made-up key (no network?)"
 grep -q "traffic flow: on, classic" work/report/logcat.txt || { echo "ERROR: the TomTom flow layer was not added"; exit 1; }
+grep -q "traffic flow: on, classic, over the route" work/report/logcat.txt || { echo "ERROR: the traffic lines were not put over the route"; exit 1; }
+grep -q "traffic flow: on, classic, on the ground, below building-3d" work/report/logcat.txt || { echo "ERROR: the traffic lines were not put under the 3D buildings"; exit 1; }
+grep -q -E "building card: '[^']*Chinook.*, address of its" work/report/logcat.txt || { echo "ERROR: the mall's card has no address"; exit 1; }
 grep -h -o "language: .*\|voice sample .*\|road works: .*" work/report/logcat.txt | head -14
 grep -q "road works: hidden, 0 drawn" work/report/logcat.txt || { echo "ERROR: road works were not hidden"; exit 1; }
 grep -q -E "road works: shown, [1-9] drawn" work/report/logcat.txt || { echo "ERROR: road works did not come back"; exit 1; }

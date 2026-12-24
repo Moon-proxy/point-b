@@ -16,7 +16,8 @@ import java.util.concurrent.Executors
 
 /**
  * The recorded voice: the warnings about cameras and speed are put together from pieces
- * recorded in advance (assets/phrases, made by tools/make_phrases.py). The stress of every word
+ * recorded in advance (assets/phrases for Russian, assets/phrases-uk for Ukrainian, made by
+ * tools/make_phrases.py). The stress of every word
  * was set by hand, so it is always right. A phrase that some piece is missing for is left to
  * the speech engine.
  */
@@ -32,37 +33,46 @@ class PhraseVoice(context: Context) {
     private var rate = 48000
     private val worker = Executors.newSingleThreadExecutor()
 
-    /** The recorded voices in the app: "f1", "f2" (women's), "m1", "m2" (men's). */
-    val kinds: List<String>
+    private val byLang = HashMap<String, List<String>>()
 
     init {
-        val dirs = try {
-            assets.list("phrases")?.sorted() ?: emptyList()
-        } catch (e: Exception) {
-            emptyList()
-        }
-        for (kind in dirs) {
-            try {
-                val o = JSONObject(assets.open("phrases/$kind/index.json").bufferedReader().use { it.readText() })
-                val a = o.getJSONArray("clips")
-                val clips = ArrayList<Clip>(a.length())
-                for (i in 0 until a.length()) clips.add(Clip(a.getJSONObject(i).getString("t"), a.getJSONObject(i).getString("f")))
-                // the longest pieces first: a phrase is then covered with as few joins as possible
-                clips.sortByDescending { it.text.length }
-                packs[kind] = Pack("phrases/$kind", clips, o.optInt("pause_comma_ms", 150), o.optInt("pause_stop_ms", 350))
+        // one folder of packs per language; a language without a folder has no recorded voice
+        for ((lang, root) in ROOTS) {
+            val dirs = try {
+                assets.list(root)?.sorted() ?: emptyList()
             } catch (e: Exception) {
-                Log.i(TAG, "recorded voice $kind: none ($e)")
+                emptyList()
             }
+            val found = ArrayList<String>()
+            for (kind in dirs) {
+                try {
+                    val o = JSONObject(assets.open("$root/$kind/index.json").bufferedReader().use { it.readText() })
+                    val a = o.getJSONArray("clips")
+                    val clips = ArrayList<Clip>(a.length())
+                    for (i in 0 until a.length()) clips.add(Clip(a.getJSONObject(i).getString("t"), a.getJSONObject(i).getString("f")))
+                    // the longest pieces first: a phrase is then covered with as few joins as possible
+                    clips.sortByDescending { it.text.length }
+                    packs["$lang/$kind"] = Pack("$root/$kind", clips, o.optInt("pause_comma_ms", 150), o.optInt("pause_stop_ms", 350))
+                    found.add(kind)
+                } catch (e: Exception) {
+                    Log.i(TAG, "recorded voice $lang $kind: none ($e)")
+                }
+            }
+            byLang[lang] = found
         }
-        kinds = packs.keys.sorted()
-        Log.i(TAG, "recorded voices: " + kinds.joinToString(" ") { it + ":" + packs[it]!!.clips.size })
+        Log.i(TAG, "recorded voices: " + ROOTS.filter { !byLang[it.first].isNullOrEmpty() }.joinToString("; ") { (lang, _) ->
+            (if (lang == "ru") "" else "$lang ") + byLang[lang]!!.joinToString(" ") { it + ":" + packs["$lang/$it"]!!.clips.size }
+        })
     }
 
-    fun has(kind: String): Boolean = packs.containsKey(kind)
+    /** The recorded voices of a language: "f1", "f2" (women's), "m1", "m2" (men's). */
+    fun kinds(lang: String): List<String> = byLang[lang] ?: emptyList()
+
+    fun has(lang: String, kind: String): Boolean = packs.containsKey("$lang/$kind")
 
     /** The pieces that say [text] one after another, or null when some part of it is not recorded. */
-    fun cover(kind: String, text: String): List<Clip>? {
-        val pack = packs[kind] ?: return null
+    fun cover(lang: String, kind: String, text: String): List<Clip>? {
+        val pack = packs["$lang/$kind"] ?: return null
         val s = text.trim().replace(WHITESPACE, " ")
         val dead = HashSet<Int>()
         fun from(i: Int): List<Clip>? {
@@ -82,9 +92,9 @@ class PhraseVoice(context: Context) {
     }
 
     /** Says [text] after [delayMs], when every part of it is recorded; false when it is not. */
-    fun speak(kind: String, text: String, delayMs: Long, fallback: () -> Unit): Boolean {
-        val pack = packs[kind] ?: return false
-        val parts = cover(kind, text) ?: return false
+    fun speak(lang: String, kind: String, text: String, delayMs: Long, fallback: () -> Unit): Boolean {
+        val pack = packs["$lang/$kind"] ?: return false
+        val parts = cover(lang, kind, text) ?: return false
         worker.execute {
             val started = System.currentTimeMillis()
             val pcm = join(pack, parts)
@@ -252,5 +262,8 @@ class PhraseVoice(context: Context) {
     companion object {
         private const val TAG = "PointB"
         private val WHITESPACE = Regex("\\s+")
+
+        /** Where the packs of each language lie in the assets. */
+        private val ROOTS = listOf("ru" to "phrases", "uk" to "phrases-uk")
     }
 }

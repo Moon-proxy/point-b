@@ -281,7 +281,7 @@ class SettingsDialog(
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         voiceSpinner.onItemSelectedListener = null
         voiceSpinner.adapter = adapter
-        val recorded = names.indexOf("r" + settings.phraseVoice)
+        val recorded = names.indexOf("r" + assistant.recorded)
         val chosen = when {
             recorded >= 0 -> recorded
             neural -> names.indexOf("n" + settings.neuralVoice.coerceIn(0, 9)).coerceAtLeast(0)
@@ -293,11 +293,11 @@ class SettingsDialog(
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val name = voiceNames.getOrNull(position) ?: return
                 if (name.startsWith("r") && name.length == 3) {
-                    settings.phraseVoice = name.substring(1)
+                    settings.setPhraseVoice(assistant.lang, name.substring(1))
                     showVoiceHint()
                     return
                 }
-                if (assistant.isRussian) settings.phraseVoice = ""
+                settings.setPhraseVoice(assistant.lang, "")
                 if (name.startsWith("n") && name.length == 2) {
                     settings.neuralVoice = name.substring(1).toInt()
                     return
@@ -312,7 +312,7 @@ class SettingsDialog(
 
     private fun showVoiceHint() {
         voiceHint.visibility = if (assistant.languageAvailable || voiceHost.neuralReady ||
-            assistant.hasRecorded(settings.phraseVoice)) View.GONE else View.VISIBLE
+            assistant.recorded.isNotEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun header(text: Int): TextView {

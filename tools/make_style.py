@@ -300,14 +300,23 @@ add(id="trees-2d", type="circle", source="treepts", minzoom=15.5, layout={"visib
     paint={"circle-color": ["match", ["get", "c"], 1, "#5f9a4e", "#6fae5a"],
            "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 15.5, 1.2, 17, ["get", "r"], 20, ["*", 8, ["get", "r"]]],
            "circle-opacity": 0.75, "circle-pitch-alignment": "map"})
+# Bridges lie over the flat buildings, so an elevated road stays readable on the flat map. The
+# buildings raised in 3D come after them (and after the traffic the app draws under "building-3d"):
+# a tower then hides the roads, bridges and traffic lines behind it, as it does in life.
+road_layers("bridge")
+path_and_rail("bridge")
+
 HEIGHT = ["coalesce", ["get", "render_height"], 5]
+# A building keeps its true height at every zoom: it does not grow as the map comes closer.
+# Coming closer, the raised buildings show through the flat ones (RISE) and take their place.
+RISE = zlin(15.0, 0.0, 15.3, 1.0)
 add(id="building-3d", type="fill-extrusion", source_layer="building", minzoom=15,
     filter=["!=", ["get", "hide_3d"], True],
     paint={"fill-extrusion-color": ["interpolate", ["linear"], HEIGHT,
-                                    0, "#c3baae", 12, "#d3ccc1", 40, "#e6e1d8", 150, "#e6e0d6"],
-           "fill-extrusion-height": zlin(15, 0, 15.6, HEIGHT),
-           "fill-extrusion-base": zlin(15, 0, 15.6, ["coalesce", ["get", "render_min_height"], 0]),
-           "fill-extrusion-opacity": 0.88})
+                                    0, "#c3baae", 12, "#cdc6ba", 40, "#d6d0c6", 150, "#d2cec7"],
+           "fill-extrusion-height": HEIGHT,
+           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+           "fill-extrusion-opacity": RISE})
 # At night the tall buildings get windows, some of them lit: the walls are drawn with a
 # pattern the app paints ("win-0" .. "win-2", picked by the height so that neighbours differ).
 # The layer exists in the dark style only (see dark_style below).
@@ -315,18 +324,18 @@ LIT_FROM = 13
 add(id="building-3d-lit", type="fill-extrusion", source_layer="building", minzoom=15,
     filter=["all", ["!=", ["get", "hide_3d"], True], [">=", HEIGHT, LIT_FROM]],
     paint={"fill-extrusion-pattern": ["match", ["%", ["round", HEIGHT], 3], 0, "win-0", 1, "win-1", "win-2"],
-           "fill-extrusion-height": zlin(15, 0, 15.6, HEIGHT),
-           "fill-extrusion-base": zlin(15, 0, 15.6, ["coalesce", ["get", "render_min_height"], 0]),
-           "fill-extrusion-opacity": 1})
+           "fill-extrusion-height": HEIGHT,
+           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+           "fill-extrusion-opacity": RISE})
 # A roof: a thin slab of its own colour on top of every building, so that a block reads as
 # houses with roofs and not as boxes. Costs one more extrusion per building, nothing else.
-add(id="building-roof", type="fill-extrusion", source_layer="building", minzoom=15.6,
+add(id="building-roof", type="fill-extrusion", source_layer="building", minzoom=15,
     filter=["!=", ["get", "hide_3d"], True],
-    paint={"fill-extrusion-color": ["step", HEIGHT, "#d2ccc3", 9, "#e2ddd4", 30, "#cfd3d6"],
+    paint={"fill-extrusion-color": ["step", HEIGHT, "#d2ccc3", 9, "#e2ddd4", 30, "#dfe2e4"],
            "fill-extrusion-height": ["+", HEIGHT, ["step", HEIGHT, 0.9, 9, 0.7, 30, 1.2]],
            "fill-extrusion-base": HEIGHT,
            "fill-extrusion-vertical-gradient": False,
-           "fill-extrusion-opacity": 1})
+           "fill-extrusion-opacity": RISE})
 # Pitched roofs of houses: the app builds each as a few steps over the walls (a ridge along the
 # longer side, or hipped), in one of the usual shingle colours.
 # Houses near the middle of the screen are built by the app (Roofs.kt): walls of their own
@@ -374,9 +383,6 @@ add(id="trees-3d", type="fill-extrusion", source="trees", minzoom=15.4,
            "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
            "fill-extrusion-vertical-gradient": True, "fill-extrusion-opacity": 1})
 
-# bridges are drawn above buildings so elevated roads stay readable
-road_layers("bridge")
-path_and_rail("bridge")
 
 # --------------------------------------- road reports and routes of the app ---
 # Above roads and buildings, below every label, so street names along the way stay readable.
@@ -657,6 +663,7 @@ DARK = {
     "#4d7f3c": "#78b064", "#8d8578": "#9a9488", "#7a5a1e": "#f1d38a", "#5a5f8a": "#9aa0d0",
     # roofs and trees
     "#857c72": "#34312d", "#d2ccc3": "#3d3f44", "#e2ddd4": "#3a3d43", "#c3baae": "#2c3036", "#d3ccc1": "#2e3238", "#e6e1d8": "#30343b", "#d9d3c8": "#353940", "#cfd3d6": "#2c3138",
+    "#cdc6ba": "#2e3238", "#d6d0c6": "#30343b", "#d2cec7": "#2a2e34", "#dfe2e4": "#2c3138",
     "#7d756c": "#302d2a", "#8a7566": "#3a302a", "#74777b": "#2c2f33", "#8f6a5c": "#3d2c27",
     "#7a5a3c": "#3a2f25", "#5f9a4e": "#234a2b", "#6fae5a": "#2a5631", "#4f8a47": "#1d4026", "#87bd6e": "#2f5f37",
 }
