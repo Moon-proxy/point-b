@@ -26,7 +26,7 @@ git push -q -f "$REMOTE" "ci-$NAME" || echo "report push failed"
 # (left behind when a job or a test matrix is renamed).
 for b in $(git ls-remote --heads "$REMOTE" 'ci-*' | sed 's#.*refs/heads/##'); do
   case "$b" in
-    ci-app|ci-data|ci-smoke|ci-phrases) ;;
+    ci-app|ci-data|ci-data-alberta|ci-smoke|ci-phrases) ;;
     *) git push -q "$REMOTE" --delete "$b" && echo "removed stale report branch $b" || true ;;
   esac
 done

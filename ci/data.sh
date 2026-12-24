@@ -1,11 +1,22 @@
 #!/usr/bin/env bash
-# Builds the offline data pack (vector tiles, search database, routing graph) and
-# publishes it as assets of the GitHub release tagged "data". Runs in the "data" workflow.
+# Builds an offline data pack (vector tiles, search database, routing graph) and publishes it
+# as assets of a GitHub release: "data" for Calgary and around, "data-alberta" for the whole
+# province. Runs in the "data" workflow, once for each area.
 set -euo pipefail
 
-# west,south,east,north: Calgary and 60-65 km around its centre (Cochrane, Airdrie, Crossfield,
-# Carstairs, Strathmore, Okotoks, High River, Bragg Creek)
-BBOX="${BBOX:--114.98,50.41,-113.27,51.60}"
+# Two packs are built from the same sources, each published to its own release:
+#   calgary  Calgary and 60-65 km around its centre (Cochrane, Airdrie, Crossfield, Carstairs,
+#            Strathmore, Okotoks, High River, Bragg Creek): what the app downloads at first;
+#   alberta  the whole province, for those who ask for it in the app: it has all of the first
+#            one in it and takes its place there.
+# BBOX is west,south,east,north.
+AREA="${AREA:-calgary}"
+case "$AREA" in
+  alberta) BBOX="${BBOX:--120.0,49.0,-110.0,60.0}"; DATA_TAG="${DATA_TAG:-data-alberta}"; DATA_TITLE="Map data: Alberta" ;;
+  calgary) BBOX="${BBOX:--114.98,50.41,-113.27,51.60}"; DATA_TAG="${DATA_TAG:-data}"; DATA_TITLE="Map data" ;;
+  *) echo "ERROR: unknown area '$AREA'"; exit 1 ;;
+esac
+echo "area $AREA: $BBOX, published as the release '$DATA_TAG'"
 # The routing engine inside the app (valhalla-mobile 0.6.6) is Valhalla 3.9.2: the graph must be built by the same version.
 VALHALLA_IMAGE="${VALHALLA_IMAGE:-ghcr.io/valhalla/valhalla:3.9.2}"
 SAMPLE_BBOX="${SAMPLE_BBOX:--114.105,51.030,-114.035,51.062}"   # downtown, for a small preview extract
@@ -212,25 +223,10 @@ PY
   true
 )
 
-if [ "${TRIAL:-false}" = "true" ]; then
-  # A trial build (another area, to see how big and how slow it is): the files go to the
-  # release "data-trial", which no app reads; the published pack stays as it is.
-  step "trial build: sizes"
-  ls -la "$OUT"
-  du -sh "$WORK/search.db" "$OUT"
-  if ! gh release view data-trial >/dev/null 2>&1; then
-    gh release create data-trial --title "Map data (trial build)" --latest=false --prerelease \
-      --notes "A trial build of the data pack for another area. The app does not read it."
-  fi
-  gh release upload data-trial "$OUT/calgary.pmtiles" "$OUT/search.db.gz" "$OUT/routing.tar.gz" "$OUT/valhalla.json" "$OUT/stats.json" "$OUT/manifest.json" --clobber
-  echo "trial data pack $VERSION uploaded for BBOX=$BBOX"
-  exit 0
-fi
-
 step "compare with the published pack"
 # FORCE_PUBLISH=true (manual run) publishes even when the build is smaller.
 mkdir -p "$WORK/prev"
-if gh release download data -p stats.json -D "$WORK/prev" --clobber 2>/dev/null; then
+if gh release download "$DATA_TAG" -p stats.json -D "$WORK/prev" --clobber 2>/dev/null; then
   if ! python3 pipeline/check_regression.py "$WORK/prev/stats.json" "$OUT/stats.json"; then
     if [ "${FORCE_PUBLISH:-false}" = "true" ]; then
       echo "publishing anyway: FORCE_PUBLISH is set"
@@ -243,11 +239,11 @@ else
   echo "no published pack to compare with"
 fi
 
-step "publish release 'data' ($VERSION)"
-if ! gh release view data >/dev/null 2>&1; then
-  gh release create data --title "Map data" --latest=false \
-    --notes "Offline data pack for the app: vector tiles and the search database. Rebuilt automatically; the app downloads these files itself."
+step "publish release '$DATA_TAG' ($VERSION)"
+if ! gh release view "$DATA_TAG" >/dev/null 2>&1; then
+  gh release create "$DATA_TAG" --title "$DATA_TITLE" --latest=false \
+    --notes "Offline data pack for the app ($AREA): vector tiles, the search database and the road graph. Rebuilt automatically; the app downloads these files itself."
 fi
-gh release upload data "$OUT/calgary.pmtiles" "$OUT/search.db.gz" "$OUT/routing.tar.gz" "$OUT/valhalla.json" "$OUT/stats.json" --clobber
-gh release upload data "$OUT/manifest.json" --clobber   # last: the app trusts the manifest
-echo "published data pack $VERSION"
+gh release upload "$DATA_TAG" "$OUT/calgary.pmtiles" "$OUT/search.db.gz" "$OUT/routing.tar.gz" "$OUT/valhalla.json" "$OUT/stats.json" --clobber
+gh release upload "$DATA_TAG" "$OUT/manifest.json" --clobber   # last: the app trusts the manifest
+echo "published data pack $VERSION ($AREA)"
