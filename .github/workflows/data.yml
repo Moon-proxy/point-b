@@ -9,6 +9,14 @@ on:
         description: "Publish even if the pack is smaller than the published one"
         type: boolean
         default: false
+      bbox:
+        description: "Another area: west,south,east,north (empty: Calgary and around, as published)"
+        type: string
+        default: ""
+      trial:
+        description: "A trial build: upload to the release data-trial, leave the published pack alone"
+        type: boolean
+        default: false
   schedule:
     - cron: "23 10 3 * *"   # monthly refresh
   push:
@@ -32,6 +40,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       FORCE_PUBLISH: ${{ inputs.force_publish || 'false' }}
+      BBOX: ${{ inputs.bbox || '-114.98,50.41,-113.27,51.60' }}
+      TRIAL: ${{ inputs.trial || 'false' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

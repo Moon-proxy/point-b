@@ -212,6 +212,21 @@ PY
   true
 )
 
+if [ "${TRIAL:-false}" = "true" ]; then
+  # A trial build (another area, to see how big and how slow it is): the files go to the
+  # release "data-trial", which no app reads; the published pack stays as it is.
+  step "trial build: sizes"
+  ls -la "$OUT"
+  du -sh "$WORK/search.db" "$OUT"
+  if ! gh release view data-trial >/dev/null 2>&1; then
+    gh release create data-trial --title "Map data (trial build)" --latest=false --prerelease \
+      --notes "A trial build of the data pack for another area. The app does not read it."
+  fi
+  gh release upload data-trial "$OUT/calgary.pmtiles" "$OUT/search.db.gz" "$OUT/routing.tar.gz" "$OUT/valhalla.json" "$OUT/stats.json" "$OUT/manifest.json" --clobber
+  echo "trial data pack $VERSION uploaded for BBOX=$BBOX"
+  exit 0
+fi
+
 step "compare with the published pack"
 # FORCE_PUBLISH=true (manual run) publishes even when the build is smaller.
 mkdir -p "$WORK/prev"
