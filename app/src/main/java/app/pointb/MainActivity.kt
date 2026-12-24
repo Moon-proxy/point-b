@@ -127,6 +127,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var placeSubtitle: TextView
     private lateinit var placeAddress: TextView
     private lateinit var placeDrive: TextView
+    private lateinit var areaPill: TextView
     private lateinit var placeHours: TextView
     private lateinit var placeEntrance: TextView
     private lateinit var placeImage: ImageView
@@ -593,6 +594,8 @@ class MainActivity : AppCompatActivity() {
         placeSubtitle = findViewById(R.id.placeSubtitle)
         placeAddress = findViewById(R.id.placeAddress)
         placeDrive = findViewById(R.id.placeDrive)
+        areaPill = findViewById(R.id.areaPill)
+        areaPill.setOnClickListener { askToStopArea() }
         placeHours = findViewById(R.id.placeHours)
         placeEntrance = findViewById(R.id.placeEntrance)
         placeImage = findViewById(R.id.placeImage)
@@ -699,7 +702,13 @@ class MainActivity : AppCompatActivity() {
         Palette.dark = wantDark()
         mapView.onCreate(savedInstanceState)
         Icons.load(this)
-        pack = DataPack(this)
+        pack = DataPack(this, settings.area)
+        if (settings.area != DataPack.CALGARY && pack.installed() == null) {
+            // the map of the province was taken off the phone, or never came whole
+            Log.i(TAG, "map area: " + settings.area + " is not on the phone, back to " + DataPack.CALGARY)
+            settings.area = DataPack.CALGARY
+            pack = DataPack(this, DataPack.CALGARY)
+        }
         tracker = LocationTracker(this) { onLocation(it) }
         // a screen made again for another language does not act on what it was started with once more
         pendingIntent = if (remade) null else intent
@@ -715,7 +724,7 @@ class MainActivity : AppCompatActivity() {
             info = installed
             startMap()
             // An update started by a previous instance of this activity may still be running.
-            if (PackInstaller.running) PackInstaller.attach(installListener)
+            if (PackInstaller.running) PackInstaller.attach(installListener) else resumeAreaDownload()
         } else {
             installPack(null)
         }
@@ -800,11 +809,16 @@ class MainActivity : AppCompatActivity() {
 
     private val installListener = object : PackInstaller.Listener {
         override fun onProgress(done: Long, total: Long, unpacking: Boolean) {
-            showProgress(done, total, unpacking)
+            if (info != null && PackInstaller.area != settings.area) showAreaProgress(done, total, unpacking) else showProgress(done, total, unpacking)
         }
 
         override fun onFinished(error: String?) {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if (info != null && PackInstaller.area != settings.area) {
+                // the map of another area came down behind the one shown
+                areaFinished(PackInstaller.area, error)
+                return
+            }
             when {
                 error != null -> showInstallError(error)
                 // An update on top of a running map: start clean with the new files.
@@ -821,14 +835,191 @@ class MainActivity : AppCompatActivity() {
      * First install (known == null: the manifest is fetched) or an update to a known newer
      * manifest. The work itself runs in [PackInstaller], which outlives this activity.
      */
-    private fun installPack(known: JSONObject?) {
+    private fun installPack(known: JSONObject?, area: String = settings.area) {
         setupOverlay.visibility = View.VISIBLE
         setupRetry.visibility = View.GONE
         setupProgress.isIndeterminate = true
         setupStatus.setText(R.string.setup_checking)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         PackInstaller.attach(installListener)
-        PackInstaller.start(this, known)
+        PackInstaller.start(this, known, area)
+    }
+
+    // ------------------------------------------------ the area of the map
+
+    /**
+     * The area chosen in the settings. A pack that is on the phone is shown at once; the map of
+     * the province is big, so it is downloaded only after its size was shown and agreed to.
+     */
+    private fun chooseArea(area: String, ask: Boolean = true) {
+        if (area == settings.area) return
+        if (PackInstaller.running) {
+            toast(R.string.area_busy)
+            return
+        }
+        val other = DataPack(this, area)
+        if (other.installed() != null) {
+            settings.area = area
+            Log.i(TAG, "map area: $area, already on the phone")
+            recreate()
+            return
+        }
+        net.execute {
+            val manifest = try {
+                other.remoteManifest()
+            } catch (e: Exception) {
+                Log.i(TAG, "map area: no manifest of $area: $e")
+                null
+            }
+            ui.post {
+                if (isFinishing || isDestroyed) return@post
+                if (manifest == null) {
+                    toast(R.string.area_no_network)
+                    return@post
+                }
+                val megabytes = (DataPack.downloadBytes(manifest) / 1_000_000L).toInt()
+                Log.i(TAG, "map area: $area is $megabytes MB to download, version " + manifest.optString("version"))
+                // the files come packed and are unpacked on the phone: room for about twice the download
+                val needed = DataPack.downloadBytes(manifest) * 2
+                if (filesDir.usableSpace < needed) {
+                    Log.i(TAG, "map area: not enough room, " + filesDir.usableSpace / 1_000_000L + " MB free")
+                    toast(getString(R.string.area_no_space, String.format(Locale.ROOT, "%.1f", needed / 1e9)))
+                    return@post
+                }
+                if (!ask) {
+                    areaOpensItself = true
+                    downloadArea(manifest, area)
+                    return@post
+                }
+                AlertDialog.Builder(dialogContext())
+                    .setTitle(if (area == DataPack.ALBERTA) R.string.area_download_title else R.string.area_calgary)
+                    .setMessage(getString(if (area == DataPack.ALBERTA) R.string.area_download_text else R.string.area_download_text_small, megabytes))
+                    .setPositiveButton(R.string.area_download) { _, _ -> downloadArea(manifest, area) }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+        }
+    }
+
+    /**
+     * The pack of another area comes down behind the map: the map stays in use, a small label
+     * under the search box says how far the download is. It goes on by itself at the next start
+     * of the app if it did not finish ([Settings.areaWanted]).
+     */
+    private fun downloadArea(manifest: JSONObject?, area: String) {
+        if (PackInstaller.running) return
+        settings.areaWanted = area
+        Log.i(TAG, "map area: downloading $area behind the map")
+        showAreaProgress(0L, 0L, false)
+        PackInstaller.attach(installListener)
+        PackInstaller.start(this, manifest, area)
+    }
+
+    private fun showAreaProgress(done: Long, total: Long, unpacking: Boolean) {
+        val bg = GradientDrawable()
+        bg.cornerRadius = dp(14).toFloat()
+        bg.setColor(if (Palette.dark) Color.parseColor("#23272E") else Color.WHITE)
+        bg.setStroke(dp(1), Color.parseColor(if (Palette.dark) "#3A414C" else "#D5D9DF"))
+        areaPill.background = bg
+        areaPill.setTextColor(if (Palette.dark) Color.WHITE else Color.parseColor("#1B1B1B"))
+        areaPill.text = when {
+            unpacking -> getString(R.string.area_unpacking)
+            total <= 0L -> getString(R.string.area_starting)
+            else -> getString(R.string.area_progress, mb(done), mb(total))
+        }
+        areaPill.visibility = View.VISIBLE
+    }
+
+    private fun askToStopArea() {
+        if (!PackInstaller.running) {
+            areaPill.visibility = View.GONE
+            return
+        }
+        AlertDialog.Builder(dialogContext())
+            .setMessage(R.string.area_stop_question)
+            .setPositiveButton(R.string.area_stop) { _, _ ->
+                // stopped by hand: not taken up again by itself
+                settings.areaWanted = ""
+                PackInstaller.stop()
+            }
+            .setNegativeButton(R.string.area_go_on, null)
+            .show()
+    }
+
+    /** The download behind the map has ended: the new map is offered, or the reason it failed is said. */
+    private fun areaFinished(area: String, error: String?) {
+        areaPill.visibility = View.GONE
+        if (error != null) {
+            Log.i(TAG, "map area: $area did not come: $error")
+            if (!PackInstaller.stopping) toast(getString(R.string.setup_failed) + ": " + error)
+            return
+        }
+        settings.areaWanted = ""
+        Log.i(TAG, "map area: $area is on the phone")
+        if (areaOpensItself) {
+            areaOpensItself = false
+            openArea(area)
+            return
+        }
+        Snackbar.make(findViewById<View>(R.id.root), R.string.area_ready, Snackbar.LENGTH_INDEFINITE)
+            .setAction(R.string.area_open) { openArea(area) }
+            .show()
+    }
+
+    private fun openArea(area: String) {
+        if (DataPack(this, area).installed() == null) return
+        settings.area = area
+        Log.i(TAG, "map area: $area, shown from now on")
+        recreate()
+    }
+
+    /** At the start of the app: a download of another area that was asked for and did not finish goes on. */
+    private fun resumeAreaDownload() {
+        val wanted = settings.areaWanted
+        if (wanted.isEmpty() || wanted == settings.area) {
+            if (wanted.isNotEmpty()) settings.areaWanted = ""
+            return
+        }
+        if (PackInstaller.running) return
+        if (DataPack(this, wanted).installed() != null) {
+            areaFinished(wanted, null)
+            return
+        }
+        // over Wi-Fi it simply goes on; over a network that is paid by the megabyte it asks first
+        val metered = try {
+            (getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered
+        } catch (e: Exception) {
+            false
+        }
+        if (!metered) {
+            downloadArea(null, wanted)
+            return
+        }
+        Log.i(TAG, "map area: the download of $wanted waits for a word, the network is metered")
+        Snackbar.make(findViewById<View>(R.id.root), R.string.area_resume_question, 15_000)
+            .setAction(R.string.area_go_on) { downloadArea(null, wanted) }
+            .show()
+    }
+
+    /** Takes the map of the province off the phone; the app goes on with Calgary's. */
+    private fun deleteAlberta() {
+        if (settings.area == DataPack.ALBERTA) return
+        if (PackInstaller.running) {
+            toast(R.string.area_busy)
+            return
+        }
+        settings.areaWanted = ""
+        val big = DataPack(this, DataPack.ALBERTA)
+        val megabytes = big.sizeOnDisk() / 1_000_000L
+        big.delete()
+        Log.i(TAG, "map area: alberta taken off the phone, $megabytes MB freed")
+        toast(R.string.area_deleted)
+    }
+
+    /** The day a pack was built, as the settings show it: "24.12.2026" from the version "2026-12-24.21". */
+    private fun dataDate(version: String): String {
+        val d = version.substringBefore('.').split("-")
+        return if (d.size == 3) d[2] + "." + d[1] + "." + d[0] else version
     }
 
     private fun showProgress(done: Long, total: Long, unpacking: Boolean) {
@@ -873,17 +1064,24 @@ class MainActivity : AppCompatActivity() {
                 val remote = pack.remoteManifest()
                 prefs.edit().putLong("update_checked", now).apply()
                 if (remote.getString("version") != current.version) {
+                    val megabytes = (DataPack.downloadBytes(remote) / 1_000_000L).toInt()
+                    Log.i(TAG, "data update: " + remote.getString("version") + " is out, $megabytes MB (here " + current.version + ")")
                     ui.post {
                         if (isFinishing || isDestroyed) return@post
-                        // without the road graph routes do not work: keep the offer on screen
+                        // without the road graph routes do not work: keep the offer on screen;
+                        // asked for by hand, it stays until it is answered
                         val duration = if (urgent) Snackbar.LENGTH_INDEFINITE else 12_000
-                        Snackbar.make(findViewById<View>(R.id.root), R.string.update_available, duration)
+                        Snackbar.make(findViewById<View>(R.id.root), getString(R.string.update_available_mb, megabytes), duration)
                             .setAction(R.string.update_action) { installPack(remote) }
                             .show()
                     }
+                } else if (force) {
+                    Log.i(TAG, "data update: nothing newer than " + current.version)
+                    ui.post { if (!isFinishing && !isDestroyed) toast(R.string.area_latest) }
                 }
             } catch (e: Exception) {
                 Log.i(TAG, "update check skipped: $e")
+                if (force) ui.post { if (!isFinishing && !isDestroyed) toast(R.string.area_no_network) }
             }
         }
     }
@@ -922,7 +1120,8 @@ class MainActivity : AppCompatActivity() {
         settings.isCompassEnabled = true
         settings.compassGravity = Gravity.TOP or Gravity.END
         settings.setCompassMargins(0, dp(140), dp(14), 0)
-        m.setMinZoomPreference(8.5)
+        // the map of the province can be looked at whole; the city's does not go that far out
+        m.setMinZoomPreference(if (pk.bbox[3] - pk.bbox[1] > 4.0) 4.3 else 8.5)
         m.setMaxZoomPreference(20.5)
         try {
             m.setLatLngBoundsForCameraTarget(
@@ -1023,7 +1222,7 @@ class MainActivity : AppCompatActivity() {
                 if (planItems.isNotEmpty()) ui.post { drawPlan() }
                 flatBuildings = null
                 applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
-                Log.i(TAG, "map ready, data " + pk.version + (if (dark) ", dark" else ", light"))
+                Log.i(TAG, "map ready, data " + pk.version + " (" + pack.area + ")" + (if (dark) ", dark" else ", light"))
                 refreshPois()
                 hnumShown = false
                 refreshHouseNumbers()
@@ -1483,6 +1682,7 @@ class MainActivity : AppCompatActivity() {
                 emptyList()
             }
             val everywhere = if (rows.isEmpty()) 0 else d.countByName(q)
+            Log.i(TAG, "search: " + rows.size + " found" + (rows.firstOrNull()?.let { ", the first: " + it.title + " | " + it.subtitle } ?: ""))
             ui.post { showRows(gen, rows, pickFirst, everywhere) }
         }
     }
@@ -2186,8 +2386,8 @@ class MainActivity : AppCompatActivity() {
             tiles.attribution = "© TomTom"
             tiles.setMinZoom(0f)
             tiles.setMaxZoom(18f)
-            // around Calgary only: no pictures are asked for beyond it
-            tiles.setBounds(-115.3f, 50.5f, -113.2f, 51.6f)
+            // within Alberta only: no pictures are asked for beyond it
+            tiles.setBounds(-120.1f, 48.9f, -109.9f, 60.1f)
             val source = RasterSource("flow", tiles, 256)
             // no pictures of the zoom levels above the one shown: they would only cost requests
             try {
@@ -3522,6 +3722,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
         // (for the automated test) another language; the screen is made again in it
+        // test aid: another area of the map, downloaded without the question
+        intent.getStringExtra("area")?.let { area ->
+            if (area == "delete") deleteAlberta() else if (area == DataPack.CALGARY || area == DataPack.ALBERTA) chooseArea(area, ask = false)
+        }
         intent.getStringExtra("lang")?.let { code ->
             if (code != settings.language && Lang.ALL.any { it.first == code }) {
                 settings.language = code
@@ -5276,6 +5480,12 @@ class MainActivity : AppCompatActivity() {
                 drawTraffic()
             },
             onLanguage = { changeLanguage() },
+            areaNow = settings.area,
+            dataDate = info?.let { dataDate(it.version) } ?: "",
+            albertaKeptMb = if (settings.area == DataPack.ALBERTA) 0 else (DataPack(this, DataPack.ALBERTA).sizeOnDisk() / 1_000_000L).toInt(),
+            onArea = { chooseArea(it) },
+            onCheckData = { checkForUpdate(force = true) },
+            onDeleteAlberta = { deleteAlberta() },
         ).show()
     }
 
@@ -5311,6 +5521,9 @@ class MainActivity : AppCompatActivity() {
         /** Set when the language is changed in the settings: the new screen opens them again. */
         private var reopenSettings = false
         private var remade = false
+        /** Test aid: the area that was downloaded is shown at once, without the offer. */
+        private var areaOpensItself = false
+
         /** A place of one of these kinds has a counter and a door from the street: the building is known by it. */
         private val STOREFRONT_GROUPS = setOf("grocery", "pharmacy", "fuel", "hotel", "food", "fastfood", "cafe", "bank", "bar", "shop", "auto", "mall")
 

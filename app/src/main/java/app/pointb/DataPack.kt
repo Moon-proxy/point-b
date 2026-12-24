@@ -15,11 +15,14 @@ import java.util.zip.GZIPInputStream
  * The offline data pack: vector tiles of the city (PMTiles), the search database and
  * the road graph for routing (a Valhalla tile archive with its configuration).
  *
- * It is built by the "data" workflow of this repository and published as assets of
- * the GitHub release tagged `data`. Files are stored under versioned names so that an
- * update never rewrites a file the map engine may still have open.
+ * It is built by the "data" workflow of this repository and published as assets of a GitHub
+ * release. There are two packs: Calgary and around (release `data`), which the app downloads
+ * at first, and the whole of Alberta (release `data-alberta`), for those who ask for it. The
+ * second has all of the first in it; each lives in its own folder, and the app shows one of
+ * them at a time. Files are stored under versioned names so that an update never rewrites a
+ * file the map engine may still have open.
  */
-class DataPack(private val context: Context) {
+class DataPack(private val context: Context, val area: String = CALGARY) {
 
     class Info(
         val version: String,
@@ -32,7 +35,8 @@ class DataPack(private val context: Context) {
         val routingConfig: File?,
     )
 
-    private val dir = File(context.filesDir, "pack").apply { mkdirs() }
+    private val dir = File(context.filesDir, if (area == ALBERTA) "pack-alberta" else "pack").apply { mkdirs() }
+    private val baseUrl = if (area == ALBERTA) BASE_URL_ALBERTA else BASE_URL
     private val manifestFile = File(dir, "manifest.json")
 
     /** The installed pack, or null when nothing usable is on the device yet. */
@@ -47,7 +51,7 @@ class DataPack(private val context: Context) {
     }
 
     fun remoteManifest(): JSONObject {
-        val c = open(BASE_URL + "manifest.json", 0)
+        val c = open(baseUrl + "manifest.json", 0)
         try {
             if (c.responseCode != 200) throw IOException("manifest: HTTP ${c.responseCode}")
             return JSONObject(c.inputStream.bufferedReader().use { it.readText() })
@@ -58,9 +62,11 @@ class DataPack(private val context: Context) {
 
     /**
      * Download and install the pack described by [manifest]. Blocking; call off the main thread.
-     * [progress] receives (bytes done, bytes total, unpacking?).
+     * [progress] receives (bytes done, bytes total, unpacking?). [stopped] is asked all the
+     * time while a file comes down: once it says yes the install ends with [Stopped], and what
+     * has come so far stays on the phone for the next try to go on from.
      */
-    fun install(manifest: JSONObject, progress: (Long, Long, Boolean) -> Unit) {
+    fun install(manifest: JSONObject, stopped: () -> Boolean = { false }, progress: (Long, Long, Boolean) -> Unit) {
         val version = manifest.getString("version")
         val files = manifest.getJSONArray("files")
         var total = 0L
@@ -74,7 +80,7 @@ class DataPack(private val context: Context) {
             val sha = f.optString("sha256", "")
             val part = File(dir, "$name.$version.part")
             val base = doneBefore
-            download(BASE_URL + name, part, size) { got -> progress(base + got, total, false) }
+            download(baseUrl + name, part, size, stopped) { got -> progress(base + got, total, false) }
             if (part.length() != size) {
                 part.delete()
                 throw IOException(Lang.text(context, R.string.err_size, name))
@@ -105,6 +111,14 @@ class DataPack(private val context: Context) {
         manifestFile.delete()
         if (!tmp.renameTo(manifestFile)) throw IOException(Lang.text(context, R.string.err_save, "manifest.json"))
         cleanup(version)
+    }
+
+    /** How much room the files of this pack take on the phone, in bytes (also a download not finished). */
+    fun sizeOnDisk(): Long = dir.listFiles()?.sumOf { it.length() } ?: 0L
+
+    /** Takes this pack off the phone, with whatever was left of a download of it. */
+    fun delete() {
+        dir.listFiles()?.forEach { it.delete() }
     }
 
     /** Remove files left over from older versions and interrupted downloads of them. */
@@ -152,7 +166,7 @@ class DataPack(private val context: Context) {
     }
 
     /** Download with resume: an existing partial file is continued with an HTTP Range request. */
-    private fun download(url: String, part: File, size: Long, onBytes: (Long) -> Unit) {
+    private fun download(url: String, part: File, size: Long, stopped: () -> Boolean, onBytes: (Long) -> Unit) {
         var attempt = 0
         while (true) {
             var have = if (part.exists()) part.length() else 0L
@@ -179,6 +193,7 @@ class DataPack(private val context: Context) {
                             if (n < 0) break
                             out.write(buf, 0, n)
                             got += n
+                            if (stopped()) throw Stopped()
                             val now = System.currentTimeMillis()
                             if (now - last > 150) {
                                 last = now
@@ -191,6 +206,7 @@ class DataPack(private val context: Context) {
                 if (got >= size) return
                 throw IOException(Lang.text(context, R.string.err_connection))
             } catch (e: IOException) {
+                if (e is Stopped) throw e
                 attempt++
                 if (attempt >= 4) throw e
                 Thread.sleep(1500L * attempt)
@@ -213,7 +229,21 @@ class DataPack(private val context: Context) {
         return md.digest().joinToString("") { "%02x".format(it) }
     }
 
+    /** The install was stopped by the user; the part that has come stays for the next try. */
+    class Stopped : IOException("stopped")
+
     companion object {
+        const val CALGARY = "calgary"
+        const val ALBERTA = "alberta"
         const val BASE_URL = "https://github.com/Moon-proxy/point-b/releases/download/data/"
+        const val BASE_URL_ALBERTA = "https://github.com/Moon-proxy/point-b/releases/download/data-alberta/"
+
+        /** The bytes there are to download for the pack a manifest describes. */
+        fun downloadBytes(manifest: JSONObject): Long {
+            val files = manifest.getJSONArray("files")
+            var total = 0L
+            for (i in 0 until files.length()) total += files.getJSONObject(i).getLong("size")
+            return total
+        }
     }
 }

@@ -38,6 +38,16 @@ class SettingsDialog(
     private val onLayers: () -> Unit,
     /** The language was changed (the window is already closed): the screen has to be made again. */
     private val onLanguage: () -> Unit,
+    /** The area the map shows now: DataPack.CALGARY or DataPack.ALBERTA. */
+    private val areaNow: String,
+    /** The day the data on the phone was built, "" when not known. */
+    private val dataDate: String,
+    /** Megabytes the map of Alberta takes on the phone while the map shown is Calgary's; 0 when it is not there. */
+    private val albertaKeptMb: Int,
+    /** Another area was chosen (the window is already closed). */
+    private val onArea: (String) -> Unit,
+    private val onCheckData: () -> Unit,
+    private val onDeleteAlberta: () -> Unit,
 ) {
     /** The offline voice model: whether it is on the phone, and how to get it. */
     interface VoiceHost {
@@ -177,6 +187,26 @@ class SettingsDialog(
         box.addView(slider(R.string.speed_tolerance, 0, 30, 1, settings.speedTolerance,
             { host.getString(R.string.kmh_over, it) }) { settings.speedTolerance = it })
 
+        // ---- the area of the map and its data
+        box.addView(header(R.string.area_header))
+        val areas = listOf(DataPack.CALGARY to R.string.area_calgary, DataPack.ALBERTA to R.string.area_alberta)
+        box.addView(row(R.string.area_label, spinner(areas.map { host.getString(it.second) }, areas.indexOfFirst { it.first == areaNow }) { i ->
+            dialog?.dismiss()
+            onArea(areas[i].first)
+        }))
+        if (dataDate.isNotEmpty()) {
+            box.addView(link(host.getString(R.string.area_data, dataDate)) {
+                dialog?.dismiss()
+                onCheckData()
+            })
+        }
+        if (albertaKeptMb > 0) {
+            box.addView(link(host.getString(R.string.area_delete, albertaKeptMb)) {
+                dialog?.dismiss()
+                onDeleteAlberta()
+            })
+        }
+
         // ---- what the map shows
         box.addView(header(R.string.settings_map))
         val layers = TextView(ctx)
@@ -227,6 +257,17 @@ class SettingsDialog(
             .setNeutralButton(R.string.about_title) { _, _ -> onAbout() }
             .show()
         assistant.start { fillVoices() }
+    }
+
+    /** A line of text that is tapped like a link. */
+    private fun link(text: String, tapped: () -> Unit): TextView {
+        val v = TextView(ctx)
+        v.text = text
+        v.textSize = 14f
+        v.setTextColor(Palette.accent)
+        v.setPadding(0, dp(6), 0, dp(6))
+        v.setOnClickListener { tapped() }
+        return v
     }
 
     /** An outlined button that keeps to one line: a long label gets smaller letters instead of a second line. */

@@ -58,7 +58,7 @@ jobs:
   smoke:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -80,6 +80,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
+          # room for the map of the whole province, which the test downloads once
+          disk-size: 8000M
           disable-animations: true
           # swangle, not swiftshader: the emulator's swiftshader GL translator cannot draw map text
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim

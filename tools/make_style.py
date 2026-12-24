@@ -140,6 +140,12 @@ add(id="waterway", type="line", source_layer="waterway",
 add(id="water", type="fill", source_layer="water",
     paint={"fill-color": WATER})
 
+# The edge of the province and of the country: seen when the whole of Alberta is on the screen.
+add(id="boundary", type="line", source_layer="boundary", maxzoom=11,
+    filter=["all", ["in", ["get", "admin_level"], ["literal", [2, 4]]], ["!=", ["get", "maritime"], 1]],
+    layout={"line-join": "round"},
+    paint={"line-color": "#a79fb5", "line-width": zlin(3, 0.8, 8, 1.6, 11, 2.2), "line-dasharray": [4, 2.5]})
+
 add(id="aeroway-area", type="fill", source_layer="aeroway", minzoom=10,
     filter=["all", IS_POLY, cls("aerodrome", "apron", "helipad", "heliport")],
     paint={"fill-color": AERO, "fill-opacity": zlin(10, 0.4, 13, 0.9)})
@@ -674,8 +680,8 @@ style = {
         "fav": {"type": "geojson", "data": EMPTY},
         "routehead": {"type": "geojson", "data": EMPTY},
         "routejam": {"type": "geojson", "data": EMPTY},
-        # TomTom's traffic as data, around Calgary only; asked for only while its layer is shown
-        "flowv": {"type": "vector", "minzoom": 6, "maxzoom": 16, "bounds": [-115.3, 50.5, -113.2, 51.6],
+        # TomTom's traffic as data, within Alberta; asked for only while its layer is shown
+        "flowv": {"type": "vector", "minzoom": 6, "maxzoom": 16, "bounds": [-120.1, 48.9, -109.9, 60.1],
                   "tiles": ["https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.pbf?margin=0.05"],
                   "attribution": "© TomTom"},
         "trees": {"type": "geojson", "data": EMPTY},

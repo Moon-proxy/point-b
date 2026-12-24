@@ -240,6 +240,23 @@ launch "--es demo saysample";                    sleep 8
 launch "--es route '51.0461,-114.0652;50.9020,-114.0660;auto'";          sleep 14; shot 73-route-uk
 launch "--es lang ru";                           sleep 14; shot 74-back-to-russian
 
+# the map of the whole province: asked for, it comes down behind the map of Calgary, then it is
+# shown; an address and a route far from Calgary; then back to Calgary's map, and the big one is deleted
+launch "--es area alberta";                      sleep 8;  shot 75-alberta-downloading
+for i in $(seq 1 100); do
+  sleep 5
+  if adb logcat -d -s PointB:I PointB:W | grep -q -E "map area: alberta(, shown from now on| did not come)"; then break; fi
+done
+sleep 25;                                                  shot 76-alberta-first-look
+launch "--es cam '54.6,-114.8,4.7,0'";           sleep 14; shot 77-alberta-whole
+launch "--es cam '53.5461,-113.4938,13.5,0'";    sleep 14; shot 78-edmonton
+launch "--es q '10220 104 avenue'";              sleep 8;  shot 79-edmonton-address
+launch "--es q 'x'";                             sleep 2
+launch "--es route '51.0461,-114.0652;53.5461,-113.4938;auto'";          sleep 45; shot 80-route-to-edmonton
+launch "--es demo noroute";                      sleep 4
+launch "--es area calgary";                      sleep 22; shot 81-back-to-calgary
+launch "--es area delete";                       sleep 6
+
 applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
 applog logcat.txt
 # a crash leaves its story in the crash buffer, whatever process it was
@@ -333,6 +350,15 @@ grep -q -E "building card: '[^']*Chinook.*, address of its" work/report/logcat.t
 grep -q -E "building card: 'Circle K' \(Продукты.*, address of its" work/report/logcat.txt || { echo "ERROR: the small shop was not called by its name, kind and address"; exit 1; }
 grep -h -o "place card: by car .*" work/report/logcat.txt | head -3
 grep -q "place card: by car " work/report/logcat.txt || echo "WARNING: no card showed the way by car"
+grep -h -o "map area: .*\|map ready, data .*\|data update: .*" work/report/logcat.txt | tail -16
+grep -q -E "map area: alberta is [0-9]+ MB to download" work/report/logcat.txt || { echo "ERROR: the size of the map of Alberta was not learnt"; exit 1; }
+grep -q -E "map ready, data [0-9.-]+ \(alberta\)" work/report/logcat.txt || { echo "ERROR: the map of Alberta was not downloaded and shown"; exit 1; }
+grep -h -o "route: [0-9.]* km, .*" work/report/logcat.txt | tail -3
+grep -q -E "route: (2[5-9][0-9]|3[0-9][0-9])\.[0-9] km" work/report/logcat.txt || { echo "ERROR: no route from Calgary to Edmonton with the map of Alberta"; exit 1; }
+grep -h -o "search: [0-9]* found, the first: 10220 104 .*" work/report/logcat.txt | tail -2
+grep -q -E "search: [0-9]+ found, the first: 10220 104 Avenue.*Edmonton" work/report/logcat.txt || echo "WARNING: the Edmonton address was not the first one found"
+grep -q "map area: calgary, already on the phone" work/report/logcat.txt || { echo "ERROR: the app did not go back to the map of Calgary"; exit 1; }
+grep -q -E "map area: alberta taken off the phone, [1-9][0-9]+ MB freed" work/report/logcat.txt || { echo "ERROR: the map of Alberta was not deleted"; exit 1; }
 grep -h -o "language: .*\|voice sample .*\|road works: .*" work/report/logcat.txt | head -14
 grep -q "road works: hidden, 0 drawn" work/report/logcat.txt || { echo "ERROR: road works were not hidden"; exit 1; }
 grep -q -E "road works: shown, [1-9] drawn" work/report/logcat.txt || { echo "ERROR: road works did not come back"; exit 1; }

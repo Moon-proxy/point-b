@@ -44,6 +44,16 @@ class Settings(context: Context) {
 
     private fun phraseKey(lang: String) = if (lang == "ru") "phrase_voice" else "phrase_voice_$lang"
 
+    /** Which data pack the map shows: Calgary and around, or the whole of Alberta (downloaded on request). */
+    var area: String
+        get() = if (p.getString("map_area", DataPack.CALGARY) == DataPack.ALBERTA) DataPack.ALBERTA else DataPack.CALGARY
+        set(v) = p.edit().putString("map_area", v).apply()
+
+    /** The area whose pack the user asked to download and that has not come whole yet ("" none): the app goes on with it at its next start. */
+    var areaWanted: String
+        get() = p.getString("map_area_wanted", "") ?: ""
+        set(v) = p.edit().putString("map_area_wanted", v).apply()
+
     /** A trip is watched from above, flat (the 2D button pressed on the way), not tilted. */
     var tripFlat: Boolean
         get() = p.getBoolean("trip_flat", false)

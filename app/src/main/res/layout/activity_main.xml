@@ -273,6 +273,18 @@
                 android:paddingBottom="4dp" />
         </HorizontalScrollView>
 
+        <!-- the map of the province coming down in the background: how far it is; a tap offers to stop it -->
+        <TextView
+            android:id="@+id/areaPill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:elevation="2dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/resultsCard"
             android:layout_width="match_parent"
