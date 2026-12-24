@@ -3652,6 +3652,7 @@ class MainActivity : AppCompatActivity() {
             }
             val c = it.cat.lowercase(Locale.ROOT)
             val cls = when {
+                vacant(it) -> ""
                 c in FOOD -> "food"
                 c in SERVICE -> "service"
                 c.isNotEmpty() -> "shop"
@@ -3660,9 +3661,10 @@ class MainActivity : AppCompatActivity() {
             feats.put(JSONObject().put("type", "Feature").put("properties", JSONObject().put("kind", it.kind).put("c", cls).put("i", i))
                 .put("geometry", JSONObject().put("type", "Polygon").put("coordinates", JSONArray().put(coords))))
             rooms++
-            if (it.kind != "corridor" && (it.name.isNotEmpty() || it.ref.isNotEmpty())) {
-                val ref = if (it.ref.isNotEmpty() && it.ref[0].isDigit()) "#" + it.ref else it.ref
-                val t = listOf(it.name, ref).filter { s -> s.isNotEmpty() }.joinToString("\n")
+            val name = roomName(it)
+            val ref = roomRef(it)
+            if (it.kind != "corridor" && (name.isNotEmpty() || ref.isNotEmpty())) {
+                val t = listOf(name, ref).filter { s -> s.isNotEmpty() }.joinToString("\n")
                 feats.put(JSONObject().put("type", "Feature").put("properties", JSONObject().put("kind", "label").put("t", t))
                     .put("geometry", JSONObject().put("type", "Point").put("coordinates", JSONArray().put(it.lon).put(it.lat))))
             }
@@ -3681,18 +3683,35 @@ class MainActivity : AppCompatActivity() {
         Log.i(TAG, "plan closed")
     }
 
+    /** "Empty" or "Vacant": a unit with no shop in it. */
+    private fun vacant(i: SearchDb.Indoor): Boolean =
+        i.name.equals("empty", ignoreCase = true) || i.name.equals("vacant", ignoreCase = true)
+
+    private fun roomName(i: SearchDb.Indoor): String = if (vacant(i)) "" else i.name
+
+    /** The unit number as it is shown: "#120"; nothing when the map repeats the name in it. */
+    private fun roomRef(i: SearchDb.Indoor): String {
+        if (i.ref.isEmpty() || i.ref.equals(i.name, ignoreCase = true)) return ""
+        return if (i.ref[0].isDigit()) "#" + i.ref else i.ref
+    }
+
     /** A tapped room of the plan: the place in it when the data pack knows one, or the room itself. */
     private fun showRoom(item: SearchDb.Indoor) {
         val d = db
         val floor = getString(R.string.plan_floor, floorLabel(item.levels.firstOrNull { it == planLevel } ?: planLevel))
-        val ref = if (item.ref.isNotEmpty() && item.ref[0].isDigit()) "#" + item.ref else item.ref
+        val ref = roomRef(item)
+        val title = when {
+            vacant(item) -> getString(R.string.plan_vacant) + if (ref.isNotEmpty()) " $ref" else ""
+            item.name.isNotEmpty() -> item.name
+            else -> getString(R.string.plan_room) + if (ref.isNotEmpty()) " $ref" else ""
+        }
         val room = Place(
-            ROOM_ID, false, item.name.ifEmpty { getString(R.string.plan_room) + if (ref.isNotEmpty()) " $ref" else "" },
+            ROOM_ID, false, title,
             if (db?.groups?.containsKey("shop") == true) "shop" else "pin",
             listOf(item.cat.replace('_', ' '), floor).filter { it.isNotEmpty() }.joinToString(" · "),
             listOf(ref, floor).filter { it.isNotEmpty() }.joinToString(" · "), "", "", "", item.lat, item.lon, 0,
         )
-        if (d == null || item.name.isEmpty()) {
+        if (d == null || roomName(item).isEmpty()) {
             showPlace(room, moveCamera = false)
             return
         }

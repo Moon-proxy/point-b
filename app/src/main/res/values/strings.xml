@@ -108,6 +108,7 @@
     <string name="plan_shown">План: %1$s, этаж %2$s</string>
     <string name="plan_close">Закрыть план</string>
     <string name="plan_room">Помещение</string>
+    <string name="plan_vacant">Свободное помещение</string>
     <string name="floor_unknown">Этаж не указан</string>
     <string name="floor_about">Этаж %1$d (по номеру помещения)</string>
     <string name="kind_building_floors">Здание · около %1$d этажей</string>
