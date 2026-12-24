@@ -53,6 +53,7 @@ class Voice:
         self.engine = engine
         self.licence = licence
         self.say = say          # stressed text -> (float32 samples, rate)
+        self.say_ssml = None    # the same for SSML, when the voice reads it
         self.score = 0.0
         self.cer = 1.0
         self.pitch = 0.0
@@ -108,8 +109,17 @@ def silero_voices():
                 return np.asarray(audio, dtype=np.float32), 48000
             return say
 
+        def make_ssml(m, spk):
+            def say(ssml):
+                with torch.no_grad():
+                    audio = m.apply_tts(ssml_text=ssml, speaker=spk, sample_rate=48000)
+                return np.asarray(audio, dtype=np.float32), 48000
+            return say
+
         for s in speakers:
-            out.append(Voice("silero-%s-%s" % (mid, s), "Silero %s, %s" % (mid, s), licence, make(model, s)))
+            v = Voice("silero-%s-%s" % (mid, s), "Silero %s, %s" % (mid, s), licence, make(model, s))
+            v.say_ssml = make_ssml(model, s)
+            out.append(v)
     return out
 
 
@@ -216,17 +226,30 @@ def record(v, text, judge, tally):
     c = phrases.carrier(text)
     if c is not None:
         parts, idx = c
-        try:
-            a, rate = v.say(phrases.stressed(" ".join(parts)))
-            segs = cut(a, rate, len(parts))
-            if segs is not None:
+        tries = []
+        if v.say_ssml is not None:
+            # a clear pause after the comma makes the cut sure; the voice still knows the phrase goes on
+            tries.append(lambda: v.say_ssml("<speak>" + '<break time="350ms"/> '.join(phrases.stressed(p) for p in parts) + "</speak>"))
+        tries.append(lambda: v.say(phrases.stressed(" ".join(parts))))
+        why = ""
+        for attempt in tries:
+            try:
+                a, rate = attempt()
+                segs = cut(a, rate, len(parts))
+                if segs is None:
+                    why = "no pause"
+                    continue
                 piece = tidy(segs[idx], rate)
-                if piece.size > rate * 0.3 and cer(text, judge.hear(resample(piece, rate, 16000))) <= 0.25:
+                e = cer(text, judge.hear(resample(piece, rate, 16000)))
+                if piece.size > rate * 0.3 and e <= 0.25:
                     tally["cut"] += 1
                     return piece, rate
-        except Exception as e:
-            log("cutting", text, "failed:", e)
+                why = "heard wrong (%.2f)" % e
+            except Exception as e:
+                why = str(e)[:80]
         tally["alone"] += 1
+        if tally["alone"] <= 3:
+            log("recorded alone:", text, "-", why)
     a, rate = v.say(phrases.stressed(text))
     return tidy(a, rate), rate
 
