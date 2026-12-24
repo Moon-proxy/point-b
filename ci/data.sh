@@ -30,6 +30,7 @@ python3 pipeline/build_search.py --pbf pipeline/testdata/mini.osm \
   --overture pipeline/testdata/overture.geojsonseq --cameras pipeline/testdata/cameras.csv \
   --trees pipeline/testdata/trees.csv --bbox="$BBOX" \
   --out "$WORK/selftest.db" --min-places 5
+python3 -c "import sqlite3, sys; n = sqlite3.connect(sys.argv[1]).execute(\"SELECT count(*) FROM indoor WHERE kind = 'room' AND ref = '120' AND lvl = '0'\").fetchone()[0]; sys.exit(0 if n == 1 else 'the test room did not reach the database')" "$WORK/selftest.db"
 
 step "OpenStreetMap extract (Alberta)"
 # Geofabrik first; the OSM France mirror as a fallback (cloud runners are sometimes refused).

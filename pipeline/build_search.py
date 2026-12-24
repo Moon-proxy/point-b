@@ -40,7 +40,7 @@ import sqlite3
 import sys
 import time
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import categories as C  # noqa: E402
@@ -236,6 +236,9 @@ class Places:
 
 # ------------------------------------------------------------------ OSM -----
 
+# indoor=* values drawn on a floor plan
+INDOOR_KINDS = {"room", "area", "corridor", "wall"}
+
 STREET_HIGHWAYS = {
     "motorway", "trunk", "primary", "secondary", "tertiary", "unclassified",
     "residential", "living_street", "pedestrian",
@@ -303,6 +306,9 @@ def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
     # stop line of one approach carries a direction ("forward" / "backward" along its way);
     # the way pass below turns that into the compass direction of the traffic it stops.
     signals = {}
+    # Indoor mapping (rooms, halls, corridors and walls of a floor): (levels, kind, name, unit, category,
+    # lat, lon, points). A mall or a campus mapped floor by floor gets a plan in the app.
+    indoor = []
 
     def tagdict(o):
         return {t.k: t.v for t in o.tags}
@@ -430,6 +436,19 @@ def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
                 return
             lat = sum(p[0] for p in pts) / len(pts)
             lon = sum(p[1] for p in pts) / len(pts)
+            ind = tags.get("indoor")
+            lvl = (tags.get("level") or tags.get("repeat_on") or "").strip()
+            if ind and lvl and len(pts) >= 2 and bbox.has(lat, lon) and len(indoor) < 60000:
+                closed = len(refs) >= 4 and refs[0] == refs[-1]
+                kind = ind if ind in INDOOR_KINDS else ("room" if closed and ind == "yes" else "")
+                if kind and (closed or kind == "wall"):
+                    ring = pts[:-1] if closed else pts
+                    indoor.append((
+                        clean(lvl, 20), kind, clean(tags.get("name", ""), 80),
+                        clean(tags.get("ref") or tags.get("addr:unit") or "", 20),
+                        clean(tags.get("shop") or tags.get("amenity") or tags.get("room") or "", 30),
+                        sum(q[0] for q in ring) / len(ring), sum(q[1] for q in ring) / len(ring), pts,
+                    ))
             handle(tags, lat, lon)
 
     h = H()
@@ -482,7 +501,10 @@ def read_osm(path, bbox, places, stats, wanted_streets=frozenset()):
         st[2] = along if way_dir == "forward" else (along + 180.0) % 360.0
     stops = [(v[0], v[1], round(v[2], 1)) for v in stop_nodes.values() if v[2] >= 0]
     stats["stops"] = len(stops)
-    return osm_addrs, {name: len(pts) for name, pts in streets.items()}, doors, lights, stops, street_nodes, speed_cameras
+    stats["indoor_parts"] = len(indoor)
+    stats["indoor_by_kind"] = dict(Counter(i[1] for i in indoor))
+    return (osm_addrs, {name: len(pts) for name, pts in streets.items()}, doors, lights, stops, street_nodes,
+            speed_cameras, indoor)
 
 
 # ------------------------------------------------------------- Overture -----
@@ -761,7 +783,7 @@ def read_trees(path, bbox, stats):
     return out
 
 
-def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, version, stats, trees=()):
+def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, version, stats, trees=(), indoor=()):
     if os.path.exists(out):
         os.remove(out)
     db = sqlite3.connect(out)
@@ -790,6 +812,9 @@ def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, versi
         CREATE TABLE cam (id INTEGER PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, kind TEXT NOT NULL,
                           dir REAL NOT NULL, name TEXT NOT NULL, src TEXT NOT NULL);
         CREATE VIRTUAL TABLE addr_fts USING fts4(label, content="", tokenize=unicode61 "remove_diacritics=1");
+        CREATE TABLE indoor (id INTEGER PRIMARY KEY, lvl TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
+                             ref TEXT NOT NULL, cat TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
+                             geom TEXT NOT NULL);
     """)
     for gid, (label, color, rank, _kw) in C.GROUPS.items():
         db.execute("INSERT INTO grp VALUES (?,?,?,?,?)",
@@ -836,6 +861,12 @@ def write_db(out, places, addresses, buildings, lights, stops, cams, bbox, versi
     db.executemany("INSERT INTO cam VALUES (?,?,?,?,?,?,?)",
                    ((i, round(c[0], 6), round(c[1], 6), c[2], c[3], c[4], c[5]) for i, c in enumerate(cams, start=1)))
     db.execute("CREATE INDEX addr_lat ON addr(lat)")      # "what is at this point" for a long press on the map
+    # the floors of a building: its points as "lon lat,lon lat,..."
+    db.executemany("INSERT INTO indoor VALUES (?,?,?,?,?,?,?,?,?)", (
+        (i, f[0], f[1], f[2], f[3], f[4], round(f[5], 6), round(f[6], 6),
+         ",".join(f"{q[1]:.6f} {q[0]:.6f}" for q in f[7]))
+        for i, f in enumerate(indoor, start=1)))
+    db.execute("CREATE INDEX indoor_lat ON indoor(lat)")
 
     meta = {
         "version": version,
@@ -883,8 +914,9 @@ def main():
 
     log("reading OSM", a.pbf)
     sites = K.read_sites(a.cameras) if a.cameras and os.path.exists(a.cameras) else []
-    osm_addrs, street_names, doors, lights, stops, street_nodes, speed_cameras = read_osm(
+    osm_addrs, street_names, doors, lights, stops, street_nodes, speed_cameras, indoor = read_osm(
         a.pbf, bbox, places, stats, K.wanted_keys(sites))
+    log(f"Indoor mapping: {stats['indoor_parts']} parts of floors {stats['indoor_by_kind']}")
     cams = K.add_mapped(K.locate(sites, street_nodes, stats), speed_cameras, stats)
     stats["cameras"] = len(cams)
     log(f"Enforcement cameras: {stats['cameras_located']} of {stats['cameras_police_list']} listed sites located, "
@@ -937,7 +969,7 @@ def main():
 
     trees = read_trees(a.trees, bbox, stats)
     log(f"Public trees: {len(trees)}; records by type: {stats.get('tree_records_by_type')}")
-    write_db(a.out, places, book.rows(), buildings, lights, stops, cams, bbox, a.version, stats, trees)
+    write_db(a.out, places, book.rows(), buildings, lights, stops, cams, bbox, a.version, stats, trees, indoor)
     log(f"wrote {a.out}: {stats['poi_total']} places, {stats['addr_total']} addresses, "
         f"{stats['db_bytes'] / 1e6:.1f} MB")
     if a.stats:
