@@ -53,8 +53,9 @@ ls -la work/smoke/
 
 if [ "${PUBLISH:-true}" = "true" ]; then
   echo "=== publish release v$VER"
-  gh release create "v$VER" "work/point-b-$VER.apk" --title "Point B $VER" --latest \
-    --notes "Android APK (arm64). Install the file on the phone; map data downloads on first start."
+  # whatsnew.txt: what is new in this version, in the user's words; the app shows it before updating
+  if [ -s whatsnew.txt ]; then NOTES=(--notes-file whatsnew.txt); else NOTES=(--notes "Исправления и улучшения."); fi
+  gh release create "v$VER" "work/point-b-$VER.apk" --title "Point B $VER" --latest "${NOTES[@]}"
   # keep the last 5 app releases
   gh release list --limit 100 --json tagName,createdAt \
       --jq '[.[] | select(.tagName | startswith("v"))] | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \

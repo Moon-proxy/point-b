@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Точка Б</string>
+    <string name="app_name">Point B</string>
     <string name="search_hint">Адрес, место или категория</string>
     <string name="nothing_found">Ничего не найдено</string>
     <string name="call">Позвонить</string>
@@ -16,6 +16,18 @@
     <string name="setup_hint">Скачивается один раз, дальше карта работает без интернета.</string>
     <string name="setup_failed">Не удалось загрузить карту</string>
     <string name="update_available">Вышло обновление карты</string>
+    <string name="app_update_available">Вышла версия %1$s</string>
+    <string name="app_update_more">Подробнее</string>
+    <string name="app_update_title">Point B %1$s</string>
+    <string name="app_update_size">Размер: %1$s МБ. Настройки и избранное сохранятся.</string>
+    <string name="app_update_install">Обновить</string>
+    <string name="app_update_later">Позже</string>
+    <string name="app_update_downloading">Скачиваю обновление… %1$d%%</string>
+    <string name="app_update_allow">Разрешите Point B устанавливать приложения — обновление продолжится само</string>
+    <string name="app_update_failed">Не получилось обновить: %1$s</string>
+    <string name="app_update_latest">Установлена последняя версия</string>
+    <string name="app_update_check">Обновления</string>
+    <string name="app_update_no_notes">Исправления и улучшения.</string>
     <string name="update_action">Обновить</string>
     <string name="location_denied">Нет доступа к геолокации</string>
     <string name="location_wait">Определяю местоположение…</string>
@@ -109,7 +121,7 @@
     <string name="chip_pharmacy">Аптеки</string>
     <string name="chip_fuel">АЗС</string>
     <string name="chip_atm">Банкоматы</string>
-    <string name="about_text">Точка Б %1$s\nДанные карты: %2$s\nМест: %3$s · адресов: %4$s\n\nКарта, входы в здания и дорожный граф: © участники OpenStreetMap (ODbL), схема © OpenMapTiles.\nАдреса и почтовые индексы: Statistics Canada, National Address Register (Statistics Canada Open Licence).\nАдреса, реестр лицензий, происшествия и камеры: содержит информацию по лицензии Open Government Licence – City of Calgary.\nОрганизации: Overture Maps Foundation (CDLA Permissive 2.0, Apache 2.0).\nС вашими ключами — дорожные сообщения 511 Alberta (Government of Alberta) и пробки © TomTom.\nГолос подсказок: Silero Models — голоса kseniya и eugene (CC BY-NC 4.0), aigul и marat (MIT).\nМаршруты: Valhalla (MIT).\nЗначки: Maki (CC0). Шрифт: Noto Sans (SIL OFL).</string>
+    <string name="about_text">Point B %1$s\nДанные карты: %2$s\nМест: %3$s · адресов: %4$s\n\nКарта, входы в здания и дорожный граф: © участники OpenStreetMap (ODbL), схема © OpenMapTiles.\nАдреса и почтовые индексы: Statistics Canada, National Address Register (Statistics Canada Open Licence).\nАдреса, реестр лицензий, происшествия и камеры: содержит информацию по лицензии Open Government Licence – City of Calgary.\nОрганизации: Overture Maps Foundation (CDLA Permissive 2.0, Apache 2.0).\nС вашими ключами — дорожные сообщения 511 Alberta (Government of Alberta) и пробки © TomTom.\nГолос подсказок: Silero Models — голоса kseniya и eugene (CC BY-NC 4.0), aigul и marat (MIT).\nМаршруты: Valhalla (MIT).\nЗначки: Maki (CC0). Шрифт: Noto Sans (SIL OFL).</string>
     <string name="ok">Понятно</string>
     <string name="kind_address">Адрес</string>
     <string name="kind_building">Здание</string>

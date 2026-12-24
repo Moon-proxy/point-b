@@ -190,6 +190,18 @@ launch "--es sat off";                           sleep 8
 launch "--es demo sayrec";                       sleep 14
 launch "--es demo keycheck";                     sleep 12
 launch "--es demo flowtest";                     sleep 8;  shot 67-flow-layer
+# the app's own update: as if this were version 0.1.0, find the newest release, download it,
+# check it and hand it to the installer (its confirmation is cancelled: the release is for arm64)
+adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow || true
+launch "--es demo updatecheck";                  sleep 12; shot 68-update-offer
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+launch "--es demo updateget"
+for i in $(seq 1 36); do
+  sleep 5
+  if adb logcat -d -s PointB:I PointB:W | grep -q -E "app update: (waiting for the user|failed|installer answered)"; then break; fi
+done
+sleep 3; shot 69-update-confirm
+adb shell input keyevent KEYCODE_BACK;           sleep 3
 # the offline voice: download the model, load the engine, say a phrase
 launch "--es demo voice";                        sleep 100; shot 52-after-voice
 
@@ -274,6 +286,13 @@ grep -q -E "recorded voice: 3 pieces, [0-9.]+ s: Камера на шестьд�
 grep -q -E "recorded voice: 2 pieces, [0-9.]+ s: Вы едете быстрее" work/report/logcat.txt || { echo "ERROR: the recorded voice did not say the speeding warning"; exit 1; }
 grep -q "TomTom key check: refused" work/report/logcat.txt || echo "WARNING: TomTom did not refuse a made-up key (no network?)"
 grep -q "traffic flow: on, classic" work/report/logcat.txt || { echo "ERROR: the TomTom flow layer was not added"; exit 1; }
+grep -h -o "app update: .*" work/report/logcat.txt | head -8
+if grep -q -E "app update: [0-9.]+ available" work/report/logcat.txt; then
+  grep -q -E "app update: downloaded [0-9.]+, [0-9]+ MB, checked" work/report/logcat.txt || { echo "ERROR: the new version was not downloaded and checked"; exit 1; }
+  grep -q -E "app update: (waiting for the user to confirm|installer answered)" work/report/logcat.txt || { echo "ERROR: the installer did not answer"; exit 1; }
+else
+  echo "WARNING: GitHub could not be asked for the newest version (no network or its limit)"
+fi
 if grep -q "voice pack installed" work/report/logcat.txt; then
   grep -q "neural voice: engine loaded" work/report/logcat.txt || { echo "ERROR: the offline voice engine did not load"; exit 1; }
   grep -q -E "neural voice: [0-9.]+ s of speech" work/report/logcat.txt || { echo "ERROR: the offline voice did not speak"; exit 1; }

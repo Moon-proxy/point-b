@@ -87,6 +87,7 @@ import org.maplibre.geojson.MultiPolygon
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
 import java.util.Date
+import java.io.IOException
 import java.util.Locale
 import java.io.File
 import java.util.concurrent.ExecutorService
@@ -298,6 +299,13 @@ class MainActivity : AppCompatActivity() {
 
     private val ui = Handler(Looper.getMainLooper())
     private val net: ExecutorService = Executors.newSingleThreadExecutor()
+
+    // updates of the app itself
+    private val appUpdate by lazy { AppUpdate(this) }
+    private var appRelease: AppUpdate.Release? = null
+    private var appUpdateAfterTrip = false
+    private var appUpdateAllowAsked = false
+    private var appUpdateRunning = false
     private val dbExec: ExecutorService = Executors.newSingleThreadExecutor()
 
     private var searchGen = 0
@@ -675,6 +683,11 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         mapView.onResume()
+        // back from the settings where installing apps was allowed: go on with the update
+        if (appUpdateAllowAsked && appUpdate.allowed()) {
+            appUpdateAllowAsked = false
+            startAppUpdate()
+        }
     }
 
     override fun onPause() {
@@ -969,6 +982,8 @@ class MainActivity : AppCompatActivity() {
                     pendingIntent?.let { handleIntent(it) }
                     pendingIntent = null
                     checkForUpdate()
+                    // after the map's own offer has had its time on the screen
+                    ui.postDelayed({ checkForAppUpdate() }, 15_000)
                     ui.postDelayed({ logSymbolStats() }, 9000)
                     ui.postDelayed({ offerVoice() }, 20_000)
                 }
@@ -2623,6 +2638,10 @@ class MainActivity : AppCompatActivity() {
         drawRoute()
         tracker.last?.let { drawMe(it) }
         Log.i(TAG, "trip ended")
+        if (appUpdateAfterTrip) {
+            appUpdateAfterTrip = false
+            ui.postDelayed({ offerAppUpdate() }, 3000)
+        }
     }
 
     /** A position fix during a trip: progress, the next manoeuvre, the camera, leaving the route. */
@@ -2875,7 +2894,108 @@ class MainActivity : AppCompatActivity() {
             .setMessage(text)
             .setPositiveButton(R.string.ok, null)
             .setNeutralButton(R.string.keys_button) { _, _ -> showKeyDialog() }
+            .setNegativeButton(R.string.app_update_check) { _, _ -> checkForAppUpdate(force = true) }
             .show()
+    }
+
+    // ------------------------------------------------------------------ updates of the app
+
+    /** Asks GitHub for a newer version, at most twice a day unless [force]d. */
+    private fun checkForAppUpdate(force: Boolean = false, pretend: String? = null) {
+        val prefs = getSharedPreferences("pointb", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (!force && now - prefs.getLong("app_update_checked", 0L) < 12 * 3600_000L) return
+        net.execute {
+            try {
+                val r = appUpdate.newer(pretend ?: BuildConfig.VERSION_NAME)
+                prefs.edit().putLong("app_update_checked", now).apply()
+                Log.i(TAG, if (r == null) "app update: none" else "app update: " + r.version + " available, " + mb(r.size) + " MB")
+                ui.post {
+                    if (isFinishing || isDestroyed) return@post
+                    appRelease = r
+                    when {
+                        r != null -> if (force) showAppUpdate() else offerAppUpdate()
+                        force -> toast(R.string.app_update_latest)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.i(TAG, "app update: check failed: $e")
+                if (force) ui.post { if (!isDestroyed) toast(getString(R.string.app_update_failed, e.message ?: "")) }
+            }
+        }
+    }
+
+    /** A short note that a new version is out; during a trip it waits for the trip's end. */
+    private fun offerAppUpdate() {
+        val r = appRelease ?: return
+        if (trip != null) {
+            appUpdateAfterTrip = true
+            return
+        }
+        Snackbar.make(findViewById<View>(R.id.root), getString(R.string.app_update_available, r.version), 15_000)
+            .setAction(R.string.app_update_more) { showAppUpdate() }
+            .show()
+    }
+
+    private fun showAppUpdate() {
+        val r = appRelease ?: return
+        // the release notes are shown when they are written for the user (in Russian)
+        val notes = if (r.notes.any { it in 'а'..'я' || it in 'А'..'Я' }) r.notes else getString(R.string.app_update_no_notes)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.app_update_title, r.version))
+            .setMessage(notes + "\n\n" + getString(R.string.app_update_size, mb(r.size)))
+            .setPositiveButton(R.string.app_update_install) { _, _ -> startAppUpdate() }
+            .setNegativeButton(R.string.app_update_later, null)
+            .show()
+    }
+
+    /** Downloads the new version, checks it and hands it to Android's installer. */
+    private fun startAppUpdate() {
+        val r = appRelease ?: return
+        if (appUpdateRunning) return
+        if (!appUpdate.allowed()) {
+            // Android lets an app install updates only once the user has allowed it
+            Log.i(TAG, "app update: asking to allow installing apps")
+            appUpdateAllowAsked = true
+            toast(R.string.app_update_allow)
+            try {
+                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            } catch (e: Exception) {
+                Log.w(TAG, "app update: no settings screen: $e")
+            }
+            return
+        }
+        appUpdateRunning = true
+        val bar = Snackbar.make(findViewById<View>(R.id.root), getString(R.string.app_update_downloading, 0), Snackbar.LENGTH_INDEFINITE)
+        bar.show()
+        var shown = -1
+        net.execute {
+            try {
+                val apk = appUpdate.download(r) { got ->
+                    val pct = if (r.size > 0) (got * 100 / r.size).toInt() else 0
+                    if (pct != shown) {
+                        shown = pct
+                        ui.post { bar.setText(getString(R.string.app_update_downloading, pct)) }
+                    }
+                }
+                val wrong = appUpdate.verify(apk, r.version)
+                if (wrong != null) {
+                    apk.delete()
+                    throw IOException(wrong)
+                }
+                Log.i(TAG, "app update: downloaded " + r.version + ", " + mb(apk.length()) + " MB, checked")
+                appUpdate.install(apk)
+                ui.post { bar.dismiss() }
+            } catch (e: Exception) {
+                Log.w(TAG, "app update: failed: $e")
+                ui.post {
+                    bar.dismiss()
+                    if (!isDestroyed) toast(getString(R.string.app_update_failed, e.message ?: ""))
+                }
+            } finally {
+                appUpdateRunning = false
+            }
+        }
     }
 
     private fun setupBackHandling() {
@@ -3096,6 +3216,9 @@ class MainActivity : AppCompatActivity() {
                 if (error == null) assistant.say("Через четыреста метров камера на вашем направлении. Она следит за скоростью.", force = true)
             })
             "showall" -> showAllFound()
+            // updates of the app: as if this were an old version, then the download and the installer
+            "updatecheck" -> checkForAppUpdate(force = true, pretend = "0.1.0")
+            "updateget" -> startAppUpdate()
             // the recorded voice: a real warning, then one in two parts with a signal before it
             "sayrec" -> {
                 assistant.say("Камера на шестьдесят, четыреста метров, направлена в спину.", force = true)
