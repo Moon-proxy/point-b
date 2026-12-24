@@ -132,14 +132,14 @@ class Drive(private val settings: Settings, private val assistant: Assistant) {
                 what + ", in " + Words.metersEn(m) + (if (behind) ", it photographs from behind." else ".")
             }
             "uk" -> {
+                // worded the way Ukrainian is spoken, not word for word after the Russian phrase
                 val what = when {
-                    c.speed && c.red && limit > 0 -> "Камера на " + Words.uk(limit) + " і на червоний"
-                    c.speed && limit > 0 -> "Камера на " + Words.uk(limit)
-                    c.speed && c.red -> "Камера на швидкість і на червоний"
-                    c.speed -> "Камера на швидкість"
-                    else -> "Камера на червоний"
+                    c.speed && c.red -> "Камера швидкості на світлофорі"
+                    c.speed -> "Камера контролю швидкості"
+                    else -> "Камера на світлофорі"
                 }
-                what + ", " + Words.metersUk(m) + (if (behind) ", спрямована в спину." else ".")
+                what + (if (c.speed && limit > 0) ", обмеження " + Words.uk(limit) else "") +
+                    ", через " + Words.metersUk(m) + (if (behind) ", знімає ззаду." else ".")
             }
             else -> {
                 val what = when {
@@ -163,7 +163,7 @@ class Drive(private val settings: Settings, private val assistant: Assistant) {
 
     private fun speedingPhrase(limit: Int): String = when (assistant.lang) {
         "en" -> "You are over the limit. Speed camera ahead, the limit is " + Words.en(limit) + "."
-        "uk" -> "Ви їдете швидше дозволеного. Попереду камера, обмеження " + Words.uk(limit) + "."
+        "uk" -> "Ви перевищуєте швидкість. Попереду камера, обмеження " + Words.uk(limit) + "."
         else -> "Вы едете быстрее разрешённого. Впереди камера, ограничение " + Words.ru(limit) + "."
     }
 

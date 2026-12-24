@@ -138,8 +138,10 @@
     <string name="traffic_on">Incidents now: %1$d · cameras: %2$d</string>
     <string name="traffic_off">Incidents and cameras are hidden</string>
     <string name="traffic_offline">No connection: incidents not loaded</string>
-    <string name="incident_kind">Incident · since %1$s · City of Calgary</string>
-    <string name="incident_kind_no_time">Incident · City of Calgary</string>
+    <string name="incident_crash">Collision</string>
+    <string name="incident_since">%1$s · since %2$s</string>
+    <string name="checked_now">checked just now</string>
+    <string name="checked_min">checked %1$d min ago</string>
     <string name="camera_kind">Camera · City of Calgary · tap the picture to refresh</string>
     <string name="camera_picture">Camera picture</string>
     <string name="camera_failed">The picture did not load</string>

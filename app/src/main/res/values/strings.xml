@@ -138,8 +138,10 @@
     <string name="traffic_on">Происшествий сейчас: %1$d · камер: %2$d</string>
     <string name="traffic_off">Происшествия и камеры скрыты</string>
     <string name="traffic_offline">Нет связи: происшествия не загружены</string>
-    <string name="incident_kind">Происшествие · с %1$s · City of Calgary</string>
-    <string name="incident_kind_no_time">Происшествие · City of Calgary</string>
+    <string name="incident_crash">ДТП</string>
+    <string name="incident_since">%1$s · с %2$s</string>
+    <string name="checked_now">проверено только что</string>
+    <string name="checked_min">проверено %1$d мин назад</string>
     <string name="camera_kind">Камера · City of Calgary · нажмите на снимок, чтобы обновить</string>
     <string name="camera_picture">Снимок с камеры</string>
     <string name="camera_failed">Снимок не загрузился</string>

@@ -740,7 +740,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         mapView.onStart()
         started = true
-        if (style != null && trafficOn && SystemClock.elapsedRealtime() - incidentsFetchedAt > 120_000L) {
+        if (style != null && trafficOn && SystemClock.elapsedRealtime() - incidentsFetchedAt > 60_000L) {
             refreshTraffic(announce = false)
         }
         // the place of the phone is wanted from the start: the lists count their distances from it
@@ -2043,12 +2043,18 @@ class MainActivity : AppCompatActivity() {
     // -------------------------------------------- live incidents and cameras
 
     private fun incidentPlace(x: Traffic.Incident): Place {
-        val kind = if (x.startedMs > 0) {
-            getString(R.string.incident_kind, android.text.format.DateFormat.getTimeFormat(this).format(Date(x.startedMs)))
+        // a collision is called what drivers call it; the city words it as "Two vehicle incident"
+        val crash = CRASH_WORDS.containsMatchIn(x.what)
+        val label = getString(if (crash) R.string.incident_crash else R.string.event_incident)
+        val since = if (x.startedMs > 0) {
+            getString(R.string.incident_since, label, android.text.format.DateFormat.getTimeFormat(this).format(Date(x.startedMs)))
         } else {
-            getString(R.string.incident_kind_no_time)
+            label
         }
-        return Place(INCIDENT_ID, true, x.where.ifEmpty { x.what }, "pin", kind, x.what, "", "", "", x.lat, x.lon, 0)
+        // how fresh the list is that still has this incident in it
+        val minutes = ((SystemClock.elapsedRealtime() - incidentsFetchedAt) / 60_000L).toInt()
+        val checked = if (minutes <= 0) getString(R.string.checked_now) else getString(R.string.checked_min, minutes)
+        return Place(INCIDENT_ID, true, x.where.ifEmpty { x.what }, "pin", "$since · City of Calgary · $checked", x.what, "", "", "", x.lat, x.lon, 0)
     }
 
     private fun cameraPlace(c: Traffic.Camera): Place =
@@ -2237,7 +2243,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 drawTraffic()
                 Log.i(TAG, "traffic: " + incidents.size + " incidents, " + cameras.size + " cameras" +
-                    (if (gotIncidents == null) " (no connection)" else ""))
+                    (if (gotIncidents == null) " (no connection)" else "") + ", asked again in " + TRAFFIC_REFRESH_MS / 1000 + " s")
                 if (announce) {
                     val failed = problem
                     when {
@@ -5554,7 +5560,11 @@ class MainActivity : AppCompatActivity() {
         private const val HEAD_M = 1200.0         // the stretch of a trip's line that is redrawn as the car moves
         private const val DARK_BELOW_LX = 15f     // dusk; a lit street at night is about this bright
         private const val LIGHT_ABOVE_LX = 60f
-        private const val TRAFFIC_REFRESH_MS = 5 * 60_000L
+        /** Incidents are asked for again this often while the app is on the screen: the city renews its list every few minutes. */
+        private const val TRAFFIC_REFRESH_MS = 2 * 60_000L
+
+        /** How the city words a collision in its list of incidents. */
+        private val CRASH_WORDS = Regex("vehicle incident|collision|pedestrian incident|motorcycle|rollover|MVC", RegexOption.IGNORE_CASE)
         private const val STALE_INCIDENTS_MS = 20 * 60_000L
         private const val ARROW_NEAR = 6.0      // pixels between the arrow's tip and the door
         private const val ARROW_FAR = 20.0

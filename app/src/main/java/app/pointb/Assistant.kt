@@ -113,7 +113,7 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
     /** A camera warning as it sounds on the road: for trying a voice out. */
     fun sample(): String = when (lang) {
         "en" -> "Speed camera, limit sixty, in four hundred metres, it photographs from behind."
-        "uk" -> "Камера на шістдесят, чотириста метрів, спрямована в спину."
+        "uk" -> "Камера контролю швидкості, обмеження шістдесят, через чотириста метрів, знімає ззаду."
         else -> "Камера на шестьдесят, четыреста метров, направлена в спину."
     }
 

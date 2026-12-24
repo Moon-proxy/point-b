@@ -335,8 +335,8 @@ grep -q -E "houses: tile at zoom 1[56], [1-9][0-9]* houses" work/report/logcat.t
 grep -q "building outline:" work/report/logcat.txt || { echo "ERROR: a tapped building was not outlined"; exit 1; }
 grep -q "satellite: true" work/report/logcat.txt || { echo "ERROR: the satellite view was not switched on"; exit 1; }
 grep -h -o "recorded voice: .*\|TomTom key check: .*\|traffic flow: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -12
-grep -q -E "recorded voices: f1:115 f2:115 m1:115 m2:115; uk f1:115 f2:115 m1:115 m2:115" work/report/logcat.txt || { echo "ERROR: the recorded voices are not all in the app"; exit 1; }
-grep -q -E "recorded voice: 3 pieces, [0-9.]+ s: Камера на шістдесят" work/report/logcat.txt || { echo "ERROR: the recorded Ukrainian voice did not say a camera warning"; exit 1; }
+grep -q -E "recorded voices: f1:115 f2:115 m1:115 m2:115; uk f1:92 f2:92 m1:92 m2:92" work/report/logcat.txt || { echo "ERROR: the recorded voices are not all in the app"; exit 1; }
+grep -q -E "recorded voice: 4 pieces, [0-9.]+ s: Камера контролю швидкості, обмеження шістдесят, через чотириста метрів, знімає ззаду" work/report/logcat.txt || { echo "ERROR: the recorded Ukrainian voice did not say a camera warning"; exit 1; }
 grep -q -E "recorded voice: 3 pieces, [0-9.]+ s: Камера на шестьдесят" work/report/logcat.txt || { echo "ERROR: the recorded voice did not say a camera warning"; exit 1; }
 grep -q -E "recorded voice: 2 pieces, [0-9.]+ s: Вы едете быстрее" work/report/logcat.txt || { echo "ERROR: the recorded voice did not say the speeding warning"; exit 1; }
 grep -q "TomTom key check: refused" work/report/logcat.txt || echo "WARNING: TomTom did not refuse a made-up key (no network?)"
