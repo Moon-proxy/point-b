@@ -1,0 +1,43 @@
+name: phrases
+
+# Records the assistant's phrases with open voices and rates them; the result is the report
+# branch ci-phrases. Runs by hand, or when the phrases or the script change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/phrases.py"
+      - "tools/make_phrases.py"
+      - "ci/phrases.sh"
+      - ".github/workflows/phrases.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: phrases
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Record and rate
+        shell: bash
+        run: |
+          set -o pipefail
+          bash ci/phrases.sh 2>&1 | tee "$RUNNER_TEMP/ci.log"
+      - name: Report
+        if: always()
+        shell: bash
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: bash ci/report.sh phrases
