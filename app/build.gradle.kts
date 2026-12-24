@@ -90,6 +90,8 @@ kotlin {
 
 dependencies {
     implementation(maplibre)
+    // The map's own HTTP client (the map library uses it too): the TomTom key is added to its requests.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("com.google.android.material:material:1.12.0")

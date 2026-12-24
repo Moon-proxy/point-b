@@ -43,6 +43,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -73,10 +74,13 @@ import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.FillExtrusionLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.RasterLayer
 import org.maplibre.android.style.sources.CustomGeometrySource
 import org.maplibre.android.style.sources.CustomGeometrySourceOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.GeometryTileProvider
+import org.maplibre.android.style.sources.RasterSource
+import org.maplibre.android.style.sources.TileSet
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.MultiPolygon
@@ -399,6 +403,12 @@ class MainActivity : AppCompatActivity() {
     private var events511: List<Alberta511.Event> = emptyList()
     private var conditions511: List<Alberta511.Condition> = emptyList()
     private var cameras511: List<Traffic.Camera> = emptyList()
+
+    // traffic flow (TomTom), only with the user's own key
+    private var tomtomKey = ""
+    private var tomtomApi = TrafficFlow.CLASSIC
+    private var flowUrl = ""
+    private var flowHintShown = false
     private var incidentsFetchedAt = 0L
     private var started = false
     private val trafficRunnable = Runnable { refreshTraffic(announce = false) }
@@ -535,6 +545,12 @@ class MainActivity : AppCompatActivity() {
         btnTraffic = findViewById(R.id.btnTraffic)
         trafficOn = getSharedPreferences("pointb", Context.MODE_PRIVATE).getBoolean("traffic_on", true)
         key511 = getSharedPreferences("pointb", Context.MODE_PRIVATE).getString("key_511", "") ?: ""
+        getSharedPreferences("pointb", Context.MODE_PRIVATE).let { prefs ->
+            tomtomKey = prefs.getString("key_tomtom", "") ?: ""
+            tomtomApi = prefs.getString("tomtom_api", TrafficFlow.CLASSIC) ?: TrafficFlow.CLASSIC
+        }
+        TrafficFlow.key = tomtomKey
+        TrafficFlow.onRefused = { code -> ui.post { if (!isDestroyed) toast(getString(R.string.tomtom_stopped, code)) } }
         chipsScroll = findViewById(R.id.chipsScroll)
         chipsRow = findViewById(R.id.chipsRow)
         routeCard = findViewById(R.id.routeCard)
@@ -945,6 +961,8 @@ class MainActivity : AppCompatActivity() {
                 selected?.let { showPlace(it, moveCamera = false) }
                 if (routeOn) drawRoute()
                 drawTraffic()
+                flowUrl = ""
+                applyFlow()
                 if (trafficOn && !repaint) refreshTraffic(announce = false)
                 tracker.last?.let { if (trip == null || !replaying) onLocation(it) }
                 if (!repaint) {
@@ -1878,23 +1896,133 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** The key is typed or pasted by the user and stays in this phone's settings. */
+    /** The keys are typed or pasted by the user and stay in this phone's settings. */
     private fun showKeyDialog() {
-        val input = EditText(this)
-        input.setText(key511)
-        input.hint = getString(R.string.key511_hint)
-        input.setSingleLine()
-        val box = FrameLayout(this)
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
         box.setPadding(dp(22), dp(4), dp(22), 0)
-        box.addView(input)
+        fun label(text: Int, bold: Boolean): TextView {
+            val v = TextView(this)
+            v.setText(text)
+            v.textSize = if (bold) 15f else 13f
+            if (bold) v.setTypeface(v.typeface, android.graphics.Typeface.BOLD)
+            v.setPadding(0, if (bold) dp(10) else 0, 0, 0)
+            return v
+        }
+        fun field(value: String): EditText {
+            val e = EditText(this)
+            e.setText(value)
+            e.hint = getString(R.string.key511_hint)
+            e.setSingleLine()
+            return e
+        }
+        box.addView(label(R.string.key_tomtom_label, true))
+        box.addView(label(R.string.key_tomtom_help, false))
+        val tomtom = field(tomtomKey)
+        box.addView(tomtom)
+        box.addView(label(R.string.key_511_label, true))
+        box.addView(label(R.string.key_511_help, false))
+        val k511 = field(key511)
+        box.addView(k511)
+        box.addView(label(R.string.keys_note, false).also { it.setPadding(0, dp(8), 0, 0) })
+        val scroll = ScrollView(this)
+        scroll.addView(box)
         AlertDialog.Builder(this)
-            .setTitle(R.string.key511_title)
-            .setMessage(R.string.key511_message)
-            .setView(box)
-            .setPositiveButton(R.string.key511_save) { _, _ -> saveKey(input.text.toString().trim()) }
-            .setNeutralButton(R.string.key511_remove) { _, _ -> saveKey("") }
+            .setTitle(R.string.keys_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.key511_save) { _, _ ->
+                val t = tomtom.text.toString().trim()
+                val a = k511.text.toString().trim()
+                if (t != tomtomKey) saveTomTom(t)
+                if (a != key511) saveKey(a)
+            }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    /** A new TomTom key: find out which of its services answers, then show the traffic. */
+    private fun saveTomTom(key: String) {
+        val prefs = getSharedPreferences("pointb", Context.MODE_PRIVATE)
+        if (key.isEmpty()) {
+            tomtomKey = ""
+            TrafficFlow.key = ""
+            prefs.edit().remove("key_tomtom").apply()
+            applyFlow()
+            toast(R.string.tomtom_removed)
+            return
+        }
+        toast(R.string.tomtom_checking)
+        Thread {
+            var api: String? = null
+            var refused = 0
+            try {
+                api = TrafficFlow.check(key)
+            } catch (e: TrafficFlow.Refused) {
+                refused = e.code
+            } catch (e: Exception) {
+                Log.i(TAG, "TomTom key check: $e")
+            }
+            ui.post {
+                if (isDestroyed) return@post
+                if (refused != 0) {
+                    Log.i(TAG, "TomTom key check: refused ($refused)")
+                    toast(R.string.tomtom_rejected)
+                    return@post
+                }
+                tomtomKey = key
+                if (api != null) tomtomApi = api
+                TrafficFlow.key = key
+                TrafficFlow.reset()
+                prefs.edit().putString("key_tomtom", key).putString("tomtom_api", tomtomApi).apply()
+                if (!trafficOn) {
+                    trafficOn = true
+                    prefs.edit().putBoolean("traffic_on", true).apply()
+                    updateTrafficButton()
+                    refreshTraffic(announce = false)
+                }
+                applyFlow()
+                toast(if (api != null) R.string.tomtom_ok else R.string.tomtom_offline)
+            }
+        }.start()
+    }
+
+    /**
+     * The traffic flow layer: on while the traffic button is on and a TomTom key is set. It lies
+     * over the roads and bridges, under the route and the labels.
+     */
+    private fun applyFlow() {
+        val st = style ?: return
+        val want = trafficOn && tomtomKey.isNotEmpty()
+        val url = if (want) TrafficFlow.tiles(tomtomApi, styleDark && !settings.satellite) else ""
+        if (url == flowUrl && (url.isEmpty() || st.getSource("flow") != null)) return
+        st.removeLayer("flow")
+        st.removeSource("flow")
+        flowUrl = url
+        if (!want) {
+            Log.i(TAG, "traffic flow: off")
+            return
+        }
+        val tiles = TileSet("2.2.0", url)
+        tiles.attribution = "© TomTom"
+        tiles.setMinZoom(0f)
+        tiles.setMaxZoom(18f)
+        // around Calgary only: no pictures are asked for beyond it
+        tiles.setBounds(-115.3f, 50.5f, -113.2f, 51.6f)
+        val source = RasterSource("flow", tiles, 256)
+        // no pictures of the zoom levels above the one shown: they would only cost requests
+        try {
+            source.setPrefetchZoomDelta(0)
+        } catch (e: Throwable) {
+        }
+        st.addSource(source)
+        val layer = RasterLayer("flow", "flow").withProperties(
+            PropertyFactory.rasterOpacity(0.9f),
+            PropertyFactory.rasterFadeDuration(0f),
+        )
+        layer.minZoom = 9f
+        val below = listOf("cond-line", "event-line", "route-alt-casing", "route-casing").firstOrNull { st.getLayer(it) != null }
+        if (below != null) st.addLayerBelow(layer, below) else st.addLayer(layer)
+        Log.i(TAG, "traffic flow: on, " + tomtomApi + (if (url.contains("dark")) ", dark" else "") + ", below " + below)
     }
 
     private fun saveKey(key: String) {
@@ -2661,8 +2789,13 @@ class MainActivity : AppCompatActivity() {
             trafficOn = !trafficOn
             getSharedPreferences("pointb", Context.MODE_PRIVATE).edit().putBoolean("traffic_on", trafficOn).apply()
             updateTrafficButton()
+            applyFlow()
             if (trafficOn) {
                 refreshTraffic(announce = true)
+                if (tomtomKey.isEmpty() && !flowHintShown) {
+                    flowHintShown = true
+                    toast(R.string.tomtom_need)
+                }
             } else {
                 ui.removeCallbacks(trafficRunnable)
                 drawTraffic()
@@ -2741,7 +2874,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.about_title)
             .setMessage(text)
             .setPositiveButton(R.string.ok, null)
-            .setNeutralButton(R.string.key511_title) { _, _ -> showKeyDialog() }
+            .setNeutralButton(R.string.keys_button) { _, _ -> showKeyDialog() }
             .show()
     }
 
@@ -2963,6 +3096,23 @@ class MainActivity : AppCompatActivity() {
                 if (error == null) assistant.say("Через четыреста метров камера на вашем направлении. Она следит за скоростью.", force = true)
             })
             "showall" -> showAllFound()
+            // the recorded voice: a real warning, then one in two parts with a signal before it
+            "sayrec" -> {
+                assistant.say("Камера на шестьдесят, четыреста метров, направлена в спину.", force = true)
+                ui.postDelayed({
+                    assistant.alarm()
+                    assistant.say("Вы едете быстрее разрешённого. Впереди камера, ограничение восемьдесят.", force = true)
+                }, 6000)
+            }
+            // TomTom: the key check with a key that is not valid, then the flow layer with it
+            "keycheck" -> saveTomTom("pointb-smoke-test-key")
+            "flowtest" -> {
+                tomtomKey = "pointb-smoke-test-key"
+                TrafficFlow.key = tomtomKey
+                trafficOn = true
+                updateTrafficButton()
+                applyFlow()
+            }
             "drive" -> startFreeReplay()
             "alternative" -> if (options.size > 1) choose((chosen + 1) % options.size) else Log.i(TAG, "no alternative routes")
             "trip" -> {
@@ -4369,7 +4519,8 @@ class MainActivity : AppCompatActivity() {
 
     /** Once, after an update: offers to download the offline voice. */
     private fun offerVoice() {
-        if (settings.voiceOffered || neural.ready) return
+        // the warnings come in the recorded voice: the big download is not worth offering then
+        if (settings.voiceOffered || neural.ready || assistant.hasRecorded(settings.phraseVoice)) return
         settings.voiceOffered = true
         Snackbar.make(findViewById<View>(R.id.root), getString(R.string.voice_offer, VoicePack.SIZE_MB), 15_000)
             .setAction(R.string.voice_get) {

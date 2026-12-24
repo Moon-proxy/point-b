@@ -186,6 +186,10 @@ launch "--es demo trip";                         sleep 9;  shot 65-trip-half
 launch "--es demo endtrip";                      sleep 3;  shot 66-after-trip-half
 adb shell wm size reset;                         sleep 4
 launch "--es sat off";                           sleep 8
+# the recorded voice says two warnings; TomTom: a key that is not valid, then the flow layer
+launch "--es demo sayrec";                       sleep 14
+launch "--es demo keycheck";                     sleep 12
+launch "--es demo flowtest";                     sleep 8;  shot 67-flow-layer
 # the offline voice: download the model, load the engine, say a phrase
 launch "--es demo voice";                        sleep 100; shot 52-after-voice
 
@@ -264,6 +268,12 @@ grep -q "houses: source and 2 layers added" work/report/logcat.txt || { echo "ER
 grep -q -E "houses: tile at zoom 1[56], [1-9][0-9]* houses" work/report/logcat.txt || { echo "ERROR: no houses were built for the tiles of a residential street"; exit 1; }
 grep -q "building outline:" work/report/logcat.txt || { echo "ERROR: a tapped building was not outlined"; exit 1; }
 grep -q "satellite: true" work/report/logcat.txt || { echo "ERROR: the satellite view was not switched on"; exit 1; }
+grep -h -o "recorded voice: .*\|TomTom key check: .*\|traffic flow: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -12
+grep -q -E "recorded voices: f1:114 f2:114 m1:114 m2:114" work/report/logcat.txt || { echo "ERROR: the recorded voices are not all in the app"; exit 1; }
+grep -q -E "recorded voice: 3 pieces, [0-9.]+ s: Камера на шестьдесят" work/report/logcat.txt || { echo "ERROR: the recorded voice did not say a camera warning"; exit 1; }
+grep -q -E "recorded voice: 2 pieces, [0-9.]+ s: Вы едете быстрее" work/report/logcat.txt || { echo "ERROR: the recorded voice did not say the speeding warning"; exit 1; }
+grep -q "TomTom key check: refused" work/report/logcat.txt || echo "WARNING: TomTom did not refuse a made-up key (no network?)"
+grep -q "traffic flow: on, classic" work/report/logcat.txt || { echo "ERROR: the TomTom flow layer was not added"; exit 1; }
 if grep -q "voice pack installed" work/report/logcat.txt; then
   grep -q "neural voice: engine loaded" work/report/logcat.txt || { echo "ERROR: the offline voice engine did not load"; exit 1; }
   grep -q -E "neural voice: [0-9.]+ s of speech" work/report/logcat.txt || { echo "ERROR: the offline voice did not speak"; exit 1; }

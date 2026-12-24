@@ -154,7 +154,8 @@ class SettingsDialog(
             assistant.chime()
             assistant.say(
                 if (assistant.isRussian) {
-                    "Через четыреста метров камера на вашем направлении. Она следит за скоростью."
+                    // a real warning: it shows how the chosen voice will sound on the road
+                    "Камера на шестьдесят, четыреста метров, направлена в спину."
                 } else {
                     "Camera in four hundred metres, facing your direction. It enforces speed."
                 },
@@ -240,6 +241,13 @@ class SettingsDialog(
         if (!downloading) downloadRow.text = host.getString(R.string.voice_download, VoicePack.SIZE_MB)
         val labels = ArrayList<String>()
         val names = ArrayList<String>()
+        // the recorded voices come first: the warnings sound best in them
+        for (kind in assistant.recordedKinds()) {
+            val n = kind.drop(1).toIntOrNull() ?: 1
+            val label = host.getString(if (kind.startsWith("f")) R.string.voice_recorded_f else R.string.voice_recorded_m, n)
+            labels.add(if (kind == "f1") host.getString(R.string.voice_recorded_best, label) else label)
+            names.add("r$kind")
+        }
         if (neural) {
             // the offline model: voices 0..4 are women, 5..9 men
             for (i in 0 until 10) {
@@ -263,14 +271,25 @@ class SettingsDialog(
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         voiceSpinner.onItemSelectedListener = null
         voiceSpinner.adapter = adapter
-        val chosen = if (neural) settings.neuralVoice.coerceIn(0, 9) else names.indexOf(settings.voiceName).coerceAtLeast(0)
+        val recorded = names.indexOf("r" + settings.phraseVoice)
+        val chosen = when {
+            recorded >= 0 -> recorded
+            neural -> names.indexOf("n" + settings.neuralVoice.coerceIn(0, 9)).coerceAtLeast(0)
+            else -> names.indexOf(settings.voiceName).coerceAtLeast(0)
+        }
         voiceSpinner.setSelection(chosen, false)
         voiceSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val name = voiceNames.getOrNull(position) ?: return
+                if (name.startsWith("r") && name.length == 3) {
+                    settings.phraseVoice = name.substring(1)
+                    showVoiceHint()
+                    return
+                }
+                if (assistant.isRussian) settings.phraseVoice = ""
                 if (name.startsWith("n") && name.length == 2) {
-                    settings.neuralVoice = position
+                    settings.neuralVoice = name.substring(1).toInt()
                     return
                 }
                 if (name == settings.voiceName) return
@@ -282,7 +301,8 @@ class SettingsDialog(
     }
 
     private fun showVoiceHint() {
-        voiceHint.visibility = if (assistant.languageAvailable || voiceHost.neuralReady) View.GONE else View.VISIBLE
+        voiceHint.visibility = if (assistant.languageAvailable || voiceHost.neuralReady ||
+            assistant.hasRecorded(settings.phraseVoice)) View.GONE else View.VISIBLE
     }
 
     private fun header(text: Int): TextView {

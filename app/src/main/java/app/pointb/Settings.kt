@@ -33,6 +33,14 @@ class Settings(context: Context) {
         get() = p.getString("voice_name", "") ?: ""
         set(v) = p.edit().putString("voice_name", v).apply()
 
+    /**
+     * The recorded voice that says the warnings: "f1", "f2" women's, "m1", "m2" men's, "" none
+     * (then the chosen voice of the speech engine or of the offline model says them).
+     */
+    var phraseVoice: String
+        get() = p.getString("phrase_voice", "f1") ?: "f1"
+        set(v) = p.edit().putString("phrase_voice", v).apply()
+
     /** Which of the ten voices of the offline model speaks: 0..4 women, 5..9 men. */
     var neuralVoice: Int
         get() = p.getInt("neural_voice", 0)

@@ -6,6 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import android.util.Log
@@ -33,6 +34,25 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
 
     /** The offline neural voice; it speaks instead of the phone's engine once its model is downloaded. */
     var neural: NeuralVoice? = null
+
+    /** The recorded voice (Russian warnings put together from pieces); it comes with the app. */
+    val phrases: PhraseVoice? by lazy {
+        try {
+            PhraseVoice(app)
+        } catch (e: Exception) {
+            Log.w(TAG, "recorded voice: $e")
+            null
+        }
+    }
+
+    /** When the signal that is playing now ends: speech waits for it. */
+    @Volatile private var signalEnds = 0L
+
+    /** True when the recorded voice of this kind ("f1", "m1"...) is in the app and Russian is chosen. */
+    fun hasRecorded(kind: String): Boolean = isRussian && kind.isNotEmpty() && phrases?.has(kind) == true
+
+    /** The recorded voices that can be chosen now (none for English). */
+    fun recordedKinds(): List<String> = if (isRussian) phrases?.kinds ?: emptyList() else emptyList()
 
     /** The last phrase handed to the speech engine (also when the phone has no voice to say it). */
     var lastSaid = ""
@@ -133,6 +153,16 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
         lastSaid = text
         Log.i(TAG, "say: $text")
         if (!settings.voiceOn && !force) return
+        val kind = settings.phraseVoice
+        if (hasRecorded(kind)) {
+            val wait = (signalEnds - SystemClock.uptimeMillis() + 60).coerceAtLeast(0)
+            if (phrases!!.speak(kind, text, wait) { engineSay(text) }) return
+        }
+        engineSay(text)
+    }
+
+    /** The neural voice when it is on the phone, otherwise the phone's own speech engine. */
+    private fun engineSay(text: String) {
         val nv = neural
         if (nv != null && nv.ready) {
             nv.speak(text, if (isRussian) "ru" else "en", settings.neuralVoice) { system(text) }
@@ -144,7 +174,10 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
     /** Phrases that will be needed soon are synthesised ahead (the neural voice takes a moment). */
     fun prepare(texts: List<String>) {
         val nv = neural ?: return
-        if (settings.voiceOn && nv.ready && texts.isNotEmpty()) nv.prepare(texts, if (isRussian) "ru" else "en", settings.neuralVoice)
+        // what the recorded voice will say needs no synthesis
+        val kind = settings.phraseVoice
+        val left = if (hasRecorded(kind)) texts.filter { phrases?.cover(kind, it) == null } else texts
+        if (settings.voiceOn && nv.ready && left.isNotEmpty()) nv.prepare(left, if (isRussian) "ru" else "en", settings.neuralVoice)
     }
 
     /** The phone's own speech engine. */
@@ -178,6 +211,9 @@ class Assistant(context: Context, private val settings: Settings) : TextToSpeech
     /** [notes]: pairs of frequency in Hz (0 = silence) and length in seconds. */
     private fun play(notes: DoubleArray, volume: Double) {
         Log.i(TAG, if (volume > 0.7) "signal: speeding" else "signal: camera")
+        var seconds = 0.0
+        for (i in notes.indices step 2) seconds += notes[i + 1]
+        signalEnds = SystemClock.uptimeMillis() + (seconds * 1000).toLong()
         Thread {
             try {
                 val rate = 22050
