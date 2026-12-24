@@ -6,6 +6,6 @@ set -euo pipefail
 sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
 python3 -m pip install -q --upgrade pip
 python3 -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-python3 -m pip install -q numpy pyyaml librosa soundfile vosk vosk-tts
+python3 -m pip install -q numpy pyyaml librosa soundfile vosk
 mkdir -p work/report
 python3 tools/make_phrases.py work/report

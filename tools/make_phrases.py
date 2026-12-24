@@ -31,6 +31,10 @@ TMP = os.path.abspath("work/tmp")
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(TMP, exist_ok=True)
 
+# PHRASE_VOICES="f1=silero-v5_6_ru-kseniya,m1=..." records just these voices under these names
+# (no comparison); without it every voice is compared and the best are kept.
+ONLY = dict(x.split("=", 1) for x in os.environ.get("PHRASE_VOICES", "").split(",") if "=" in x)
+
 PAUSE_COMMA_MS = 150
 PAUSE_STOP_MS = 350
 KEEP_PER_KIND = 2      # full packs: the best two women's and the best two men's voices
@@ -69,6 +73,8 @@ def silero_voices():
             log("silero model:", lang, mid, pkg)
             if not pkg or not mid.startswith("v5") or "nostress" in mid:
                 continue
+            if ONLY and not any(c.startswith("silero-%s-" % mid) for c in ONLY.values()):
+                continue
             if lang == "ru" or "cis" in mid:
                 wanted.append((lang, mid, pkg))
     out = []
@@ -83,9 +89,12 @@ def silero_voices():
             log("silero", mid, "failed to load:", e)
             continue
         speakers = list(getattr(model, "speakers", []) or [])
-        if lang != "ru":
+        # the Russian models speak Russian with every voice; of the others only the ru_ voices do
+        if not re.match(r"^v5(_\d+)?_ru$", mid):
             speakers = [s for s in speakers if s.startswith("ru_")]
         speakers = [s for s in speakers if s != "random"]
+        if ONLY:
+            speakers = [s for s in speakers if "silero-%s-%s" % (mid, s) in ONLY.values()]
         log("silero", mid, "voices:", speakers)
         licence = "CC BY-NC 4.0 (Silero)" if lang == "ru" and "cis" not in mid else "MIT (Silero CIS)"
 
@@ -241,6 +250,22 @@ def cer(said, heard):
     return d[len(b)] / max(1, len(a))
 
 
+def ending(a16):
+    """How far the pitch moves over the last voiced 0.3 s of a piece, in semitones."""
+    import librosa
+    f0 = librosa.yin(a16, fmin=60, fmax=400, sr=16000, frame_length=1024, hop_length=160)
+    rms = librosa.feature.rms(y=a16, frame_length=1024, hop_length=160)[0]
+    m = min(len(f0), len(rms))
+    voiced = np.where(rms[:m] > rms.max() * 0.2)[0]
+    if voiced.size < 12:
+        return float("nan")
+    tail = f0[voiced[voiced >= voiced[-1] - 30]]
+    if tail.size < 6:
+        return float("nan")
+    k = max(2, tail.size // 4)
+    return float(12 * np.log2(np.median(tail[-k:]) / np.median(tail[:k])))
+
+
 def pitch(a16):
     import librosa
     f0 = librosa.yin(a16, fmin=60, fmax=400, sr=16000, frame_length=1024)
@@ -259,9 +284,14 @@ def main():
         sys.exit("no voice could be loaded")
     judge = Judge()
     lines = []
+    if ONLY:
+        by_id = {v.cid: v for v in voices}
+        missing = [c for c in ONLY.values() if c not in by_id]
+        if missing:
+            sys.exit("voices not found: %s" % missing)
 
     # 1. compare on the probe set
-    for v in voices:
+    for v in ([] if ONLY else voices):
         scores, errors, pitches = [], [], []
         try:
             for text in phrases.PROBE:
@@ -289,18 +319,27 @@ def main():
     with open(os.path.join(OUT, "scores.txt"), "w") as f:
         f.write("\n".join(sorted(lines, key=lambda s: -float(s.split("MOS ")[1].split()[0]))) + "\n")
 
-    # 2. full packs of the best voices
+    # 2. full packs of the best voices (or of the ones asked for, under their names)
+    if ONLY:
+        picks = [(name, by_id[cid]) for name, cid in ONLY.items()]
+        for name, v in picks:
+            v.kind = name[0]
+    else:
+        picks = [(v.cid, v) for kind in ("f", "m") for v in ranked[kind][:KEEP_PER_KIND]]
     pieces = phrases.pieces()
     chosen = {}
-    for kind in ("f", "m"):
-        chosen[kind] = []
-        for v in ranked[kind][:KEEP_PER_KIND]:
-            d = os.path.join(OUT, "packs", v.cid)
+    for name, v in picks:
+        kind = v.kind
+        chosen.setdefault(kind, [])
+        if True:
+            d = os.path.join(OUT, "packs", name)
             os.makedirs(d, exist_ok=True)
             clips, worst = [], []
+            ends = {",": [], ".": []}
             for i, text in enumerate(pieces):
                 a, rate = v.say(phrases.stressed(text))
                 a = tidy(a, rate)
+                ends[text[-1]].append(ending(resample(a, rate, 16000)))
                 wav = os.path.join(TMP, "p.wav")
                 write_wav(wav, a, rate)
                 name = "p%03d.ogg" % i
@@ -314,8 +353,11 @@ def main():
                      "clips": clips}
             json.dump(index, open(os.path.join(d, "index.json"), "w"), ensure_ascii=False, indent=1)
             size = sum(os.path.getsize(os.path.join(d, c["f"])) for c in clips)
-            log("pack", v.cid, len(clips), "pieces,", size // 1024, "KB; hardest to recognise:",
+            log("pack", name, v.cid, len(clips), "pieces,", size // 1024, "KB; hardest to recognise:",
                 "; ".join("%s (%.2f)" % (t, c) for c, t in worst[:4]))
+            # how the pitch moves at the end: a piece before a comma should not fall like the end of a sentence
+            log("pack", name, "pitch at the end, semitones: before a comma %+.1f, before a full stop %+.1f" % (
+                float(np.nanmedian(ends[","])), float(np.nanmedian(ends["."]))))
             chosen[kind].append({"voice": v.cid, "engine": v.engine, "licence": v.licence, "mos": round(v.score, 3),
                                  "cer": round(v.cer, 3), "pitch": round(v.pitch), "size_kb": size // 1024})
     json.dump(chosen, open(os.path.join(OUT, "choice.json"), "w"), ensure_ascii=False, indent=1)
@@ -327,8 +369,9 @@ def main():
     tone = (0.12 * np.sin(2 * np.pi * 660 * tone_t) * np.minimum(1, np.minimum(tone_t, tone_t[::-1]) / 0.01)).astype(np.float32)
     parts = []
     order = []
-    for kind in ("f", "m"):
-        for v in ranked[kind][:SAMPLE_PER_KIND]:
+    listen = [v for _, v in picks] if ONLY else [v for kind in ("f", "m") for v in ranked[kind][:SAMPLE_PER_KIND]]
+    if True:
+        for v in listen:
             order.append(v.cid)
             parts += [tone, gap[: rate // 2]]
             for demo in phrases.DEMO:
