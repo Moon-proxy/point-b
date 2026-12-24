@@ -1,0 +1,625 @@
+
+## meta
+version | 2026-12-24.23
+schema | 2
+built_at | 2026-12-24T22:58:54Z
+bbox | -120.0,49.0,-110.0,60.0
+poi_count | 295749
+addr_count | 1519746
+
+## places by group
+service | 56112
+shop | 33841
+street | 32288
+food | 24130
+other | 21818
+office | 18530
+health | 12540
+beauty | 12393
+auto | 11814
+sport | 8603
+edu | 7673
+gov | 6203
+park | 6130
+hotel | 5867
+grocery | 5216
+fastfood | 4577
+cafe | 4213
+fun | 3407
+fuel | 3226
+bank | 2685
+pharmacy | 2545
+bar | 2521
+area | 2521
+atm | 1836
+religion | 1785
+toilets | 1295
+transit | 981
+mall | 402
+charging | 366
+hospital | 231
+
+## places by source
+overture | 199307
+osm | 54286
+osm+overture | 19490
+city | 12324
+overture+city | 6356
+osm+overture+city | 3169
+osm+city | 817
+
+## poi: tim* hortons*
+Tim Hortons | grocery | casual eatery | 2121 36 Street N, Lethbridge, AB T1H 5L1 | +14033312370 |  | 49.72251 | -112.78899 | 7 | overture
+Tim Hortons | cafe | cafe | 1185 49 Th Avenue NE, Calgary, AB T2E 8V2 | +14037300556 |  | 51.096773 | -114.034157 | 6 | osm+overture+city
+Tim Hortons | cafe | cafe | 2616 39 Th Avenue NE, Calgary, AB T1Y 7J9 | +14032508807 |  | 51.089118 | -114.000138 | 6 | osm+overture+city
+Tim Hortons | cafe | cafe | 6460 Centre Street N, Calgary, AB T2K 5C5 | +14032754688 |  | 51.110258 | -114.061671 | 6 | osm+overture+city
+Tim Hortons | cafe | cafe | 9650 Harvest Hills Boulevard NE, Calgary, AB T3K 0B3 | +14035324686 |  | 51.141646 | -114.068355 | 6 | osm+overture
+Tim Hortons Express | cafe | cafe | 402 Collegiate Boulevard NW, Calgary, AB T2N 1N4 · этаж 2 | +14032205549 | Mo-Fr 08:00-15:00; PH off | 51.078354 | -114.131065 | 6 | osm+overture
+Tim Hortons | cafe | cafe | 177 Country Hills Boulevard NW #238, Calgary, AB T3K 5M6 | +15872300901 |  | 51.148524 | -114.071437 | 6 | osm+overture+city
+Tim Hortons | cafe | cafe | 37444 A Hwy #2 S, Red Deer County, AB T4E 1B2 | +14038484235 |  | 52.20909 | -113.815372 | 6 | osm+overture
+
+## poi: аптека*
+Shoppers Drug Mart | pharmacy | pharmacy | 5005 Dalhousie Drive NW #500, Calgary, AB T3A 5R8 | +14034412155 | Mo-Su 08:00-22:00 | 51.105044 | -114.160586 | 7 | osm+overture
+Shoppers Drug Mart | pharmacy | pharmacy | 120 5 Avenue W, Cochrane, AB T4C 0A4 | +14039323568 | Mo-Su 08:00-22:00 | 51.189767 | -114.473841 | 7 | osm+overture
+I.D.A. | pharmacy | pharmacy | 12749 20 Avenue, Blairmore, AB T0K 0E0 | +14035622725 |  | 49.608357 | -114.439945 | 7 | osm+overture
+London Drugs | pharmacy | pharmacy | 8120 Beddington Boulevard NW #400, Calgary, AB T3K 2A8 | +1-403-571-4940 | Mo-Sa 09:00-22:00; Su 10:00-20:00; PH 10:00-20:00 | 51.127217 | -114.074775 | 7 | osm+overture
+London Drugs | pharmacy | pharmacy | 3545 32 Avenue NE, Calgary, AB T1Y 6M6 | +1-403-250-8492 | Mo-Sa 09:00-22:00; Su 10:00-20:00; PH 09:00-21:00 | 51.080634 | -113.98287 | 7 | osm+overture
+Global Drugs | pharmacy | pharmacy | 233 16 Avenue NW #115, Calgary, AB T2M 0H5 | +1 403-246-1227 | Mo-Th 09:00-17:30; Fr 09:00-17:00; Sa 09:00-13:00; Su,PH off | 51.066516 | -114.066582 | 7 | osm+overture
+Rexall | pharmacy | pharmacy | 11625 Elbow Drive SW #14, Calgary, AB T2W 1G8 | +1-403-281-7333 | Mo-Fr 09:00-21:00; Sa-Su 09:00-18:00 | 50.949188 | -114.085997 | 7 | osm+overture
+London Drugs | pharmacy | pharmacy |  | +1-403-571-4932 | Mo-Sa 09:00-22:00; Su 10:00-20:00 | 51.016755 | -114.161604 | 7 | osm
+
+## poi: superstore*
+MOBIL@ - 1774 | fuel | fuel | 10506 Southport Road SW, Calgary, AB T2W 3M5 | +1-403-225-2711 | Mo-Sa 06:00-23:00; Su 07:00-23:00 | 50.960638 | -114.072377 | 7 | osm
+Real Canadian Superstore | grocery | supermarket | 428 6 Avenue SE, Calgary, AB T2G 0G7 | +1 825 513 9510 | Mo-Su 08:00-22:00 | 51.047444 | -114.055056 | 7 | osm+overture+city
+Real Canadian Superstore | grocery | supermarket | 3400 69 Street NW #110, Calgary, AB T3B 2J8 | +1-403-288-8670 | 07:00-11:00 | 51.082133 | -114.186919 | 7 | osm+city
+Real Canadian Superstore Pharmacy | pharmacy | pharmacy |  | +1 780 608 2235 | Mo-Fr 09:00-19:00; Sa 09:00-18:00; Su 12:00-18:00 | 53.016309 | -112.864538 | 7 | osm
+Walmart Pharmacy | pharmacy | pharmacy | 700 St. Albert Trail, AB T8N 7A5 | +1 780-458-1629 |  | 53.659727 | -113.635003 | 7 | osm+overture
+Real Canadian Superstore | grocery | supermarket | 9711 23 Avenue NW, Edmonton, AB T6N 1K7 | +1-780-490-3918 |  | 53.452279 | -113.48126 | 7 | osm
+Real Canadian Superstore | grocery | supermarket | 3575 20 Avenue NE, Calgary, AB T1Y 6R3 | +1-403-280-8222 | Mo-Su 07:00-22:00 | 51.069176 | -113.983991 | 7 | osm
+Real Canadian Superstore | grocery | supermarket | 5251 Country Hills Boulevard NW, Calgary, AB T3A 5H8 | +14032414027 | Mo-Su 07:00-22:00 | 51.136452 | -114.161263 | 7 | osm
+
+## poi: chinook*
+Chinook | transit | bus station | 229 61 Avenue SW, Calgary, AB | +14032621000 |  | 50.997293 | -114.066513 | 10 | osm+overture
+Chinook Regional Hospital | hospital | hospital | 960 19 Street S, Lethbridge, AB T1J 1W5 | +14033886111 |  | 49.6855 | -112.816511 | 9 | osm+overture
+Alberta Health Services Chinook Regional Hospital-ER | hospital | hospital | 953 19 Street S, Lethbridge, AB T1J 3H5 | +14033886300 |  | 49.68547 | -112.81556 | 9 | overture
+Chinook Park | area | suburb |  |  |  | 50.983123 | -114.089301 | 8 | osm
+Chinook | area | hamlet |  |  |  | 51.44921 | -110.92365 | 8 | osm
+Chinook Valley | area | hamlet |  |  |  | 56.480789 | -117.66247 | 8 | osm
+Chinook Gate | area | neighbourhood |  |  |  | 51.268943 | -114.042952 | 8 | osm
+Chinook Centre | mall | mall | 6455 Macleod Trail SW, Calgary, AB T2H 0K9 | +1-403-259-2022 | Mo-Sa 09:30-21:00; Su 11:00-19:00; PH 11:00-19:00; Dec 25 off | 50.997224 | -114.074051 | 8 | osm+city
+
+## poi: macleod* tr*
+Victoria Park/Stampede | transit | station | 1414 Macleod Trail SE, Calgary, AB | +14032621000 |  | 51.038667 | -114.058226 | 10 | osm+overture
+Chinook Centre | mall | mall | 6455 Macleod Trail SW, Calgary, AB T2H 0K9 | +1-403-259-2022 | Mo-Sa 09:30-21:00; Su 11:00-19:00; PH 11:00-19:00; Dec 25 off | 50.997224 | -114.074051 | 8 | osm+city
+CF Chinook Centre | mall | shopping mall | 6455 Macleod Trail S, Calgary, AB T2H 0K8 | +14032592022 |  | 50.998496 | -114.073345 | 8 | overture
+Esso | fuel | fuel | 6815 Macleod Trail SW, Calgary, AB T2H 0L5 | +1-587-291-4020 | Mo-Su 05:00-23:59 | 50.992763 | -114.072343 | 7 | osm+overture
+Tempo Chinook | fuel | fuel | 5316 Macleod Trail SW, Calgary, AB T2H 0J4 | +1 403-259-3364 | Mo-Su 06:00-22:00 | 51.006433 | -114.068897 | 7 | osm
+Chevron | fuel | fuel | 4201 Macleod Trail SW, Calgary, AB T2G 2R8 | +14034533665 | 24/7 | 51.016351 | -114.064574 | 7 | osm+overture
+Days Inn | hotel | hotel | 3828 Macleod Trail S, Calgary, AB | +18332685237 |  | 51.020489 | -114.060378 | 7 | osm+overture
+Bombay Spices | grocery | supermarket | 14331 Macleod Trail S, Calgary, AB | +1-825-407-8626 |  | 50.924516 | -114.072485 | 7 | osm+overture+city
+
+## poi: city* hall*
+City Hall/Bow Valley College | transit | station |  |  |  | 51.046319 | -114.056791 | 9 | osm
+City Hall Park | park | park |  |  |  | 52.268506 | -113.810923 | 7 | osm
+Edmonton City Hall | gov | townhall | 1 Sir Winston Churchill Square NW, Edmonton, AB T5J 2R7 | +17804425311 | Mo-Fr 07:00-20:00; Sa 09:00-17:00; Su 11:00-17:00; PH off | 53.545479 | -113.490288 | 6 | osm+overture
+Fort Saskatchewan City Hall and Public Library | gov | townhall | 10005 102 Street, Fort Saskatchewan, AB T8L 2C5 | +1-780-992-6200 |  | 53.713088 | -113.214092 | 6 | osm
+Airdrie City Hall | gov | townhall | 400 Main Street SE, Airdrie, AB T4B 3C3 | +14039488844 |  | 51.288317 | -114.012438 | 6 | osm+overture
+Medicine Hat City Hall | gov | townhall | 580 1 Street SE, Medicine Hat, AB T1A 8E6 | +1-403-529-8220 |  | 50.041594 | -110.678243 | 6 | osm+overture
+Red Deer City Hall | gov | townhall | 4914 48 Avenue, Red Deer, AB T4N 3T3 | +14033428111 |  | 52.268641 | -113.809519 | 6 | osm+overture
+Chestermere City Hall | gov | townhall | 105 Marina Road, Chestermere, AB T1X 1V7 | +1 403 207 7050 |  | 51.05314 | -113.824481 | 6 | osm
+
+## poi: ikea*
+Ikea, South Edmonton Common | mall | shopping mall |  |  |  | 53.464464 | -113.528623 | 7 | overture
+IKEA Restaurant | fastfood | fast food |  |  |  | 53.443132 | -113.48956 | 5 | osm
+IKEA Restaurant | fastfood | fast food |  |  |  | 50.980711 | -114.043109 | 5 | osm
+IKEA | shop | hardware home and garden store | 8000 11 Street SE, Calgary, AB T2H 3B2 | +1-866-866-4532 | Mo-Fr 10:00-20:00; Su 10:00-18:00; Sa 10:00-19:00 | 50.981292 | -114.043029 | 5 | osm+overture
+IKEA Kelowna - Plan and order point & Pick-up location | shop | hardware home and garden store | 1500 Banks Road, Kelowna, BC V1X 7K2 | +18668664532 |  | 49.888059 | -119.427316 | 5 | overture
+IKEA | shop | hardware home and garden store | 555 36 Street NE, Calgary, AB T2A 6K3 | +14032734338 |  | 51.0564 | -113.981962 | 5 | overture
+IKEA | shop | hardware home and garden store | 4210 Calgary Trail NW, Edmonton, AB T6J 6Y8 | +17804336000 |  | 53.47812 | -113.495849 | 5 | overture
+IKEA Edmonton | shop | hardware home and garden store | 1311 102 Street NW, Edmonton, AB T6N 1M3 | +18668664532 |  | 53.443406 | -113.489675 | 5 | overture
+
+## poi: costco*
+Costco Pharmacy | pharmacy | pharmacy | 7259 Winterburn Road, Edmonton, AB T5T 4K2 | +1-780-341-2800 |  | 53.509976 | -113.684961 | 7 | osm+overture
+Costco Pharmacy | pharmacy | pharmacy | 11588 Sarcee Trail NW, Calgary, AB T3R 0A1 | +14035163701 |  | 51.154941 | -114.155436 | 7 | osm+overture
+Costco Pharmacy | pharmacy | pharmacy | 99 99 Heritage Gate SE, Calgary, AB T2H 3A7 | +14033137647 | Mo-Fr 09:00-20:30; Sa 09:00-19:00; Su 09:00-19:00 | 50.989328 | -114.0469 | 7 | osm+overture
+Costco Pharmacy | pharmacy | pharmacy | 3200 Mayor Magrath Drive S, Lethbridge, AB T1K 6Y6 | +1 403 320 8917 | Mo-Fr 09:00-20:30; Sa,Su 09:00-18:00 | 49.6603 | -112.796304 | 7 | osm+overture
+Costco Pharmacy | pharmacy | pharmacy | 162 Leva Avenue, Red Deer County, AB T4E 0A5 | +14033471424 |  | 52.213111 | -113.819266 | 7 | osm+overture
+Costco Pharmacy | pharmacy | pharmacy | 2350 Box Springs Boulevard NW, Medicine Hat, AB T1C 0C8 | +14035815700 |  | 50.064368 | -110.74255 | 7 | osm+overture
+Costco Pharmacy | pharmacy | pharmacy | 13650 50 Street NW, Edmonton, AB T5A 4Y3 | +17804780066 |  | 53.596132 | -113.416924 | 7 | osm+overture
+Costco Gasoline | fuel | fuel | 11588 Sarcee Trail NW, Calgary, AB T3R 0A1 | +1-403-516-3701 | Mo-Fr 06:30-21:30; Sa 06:30-19:00; Su 06:30-18:30 | 51.154364 | -114.15747 | 7 | osm
+
+## addr: 800 macleod*
+800 Macleod Trail SE | Calgary, AB T2G 2M3 | 51.045397 | -114.057927
+
+## addr: 1410 olympic*
+1410 Olympic Way SE | Calgary, AB T2G 2W1 | 51.037715 | -114.05377
+
+## addr: 100 4*
+100 10A Street NW | Calgary, AB T2N 4T3 | 51.051798 | -114.086904
+100 3 Avenue S | Lethbridge, AB T1J 4L2 | 49.695158 | -112.846993
+100 3619 61 Avenue SE | Calgary, AB T2C 4T8 | 50.998024 | -113.981391
+100 4 Avenue | Marwayne, AB T0B 2X0 | 53.516031 | -110.334617
+100 4 Avenue SW | Calgary, AB T2P 3N2 | 51.049459 | -114.063103
+100 4 Street S | Picture Butte, AB T0K 1V0 | 49.875358 | -112.779907
+100 4224 Township Road 545 | Lac Ste. Anne County, AB T0E 0L0 | 53.702828 | -114.51696
+100 464031 Range Road 244 | Alder Flats, AB T0C 0A0 | 52.99665 | -113.432055
+
+## addr: 9 av* sw*
+10 9 Avenue SW | Redcliff, AB | 50.064243 | -110.790784
+1000 9 Avenue SW | Calgary, AB T2P 2Y6 | 51.045314 | -114.083976
+1009 9 Avenue SW | Calgary, AB T2P 1L3 | 51.044856 | -114.083565
+1009A 9 Avenue SW | Calgary, AB | 51.04502 | -114.083054
+1009B 9 Avenue SW | Calgary, AB | 51.045068 | -114.083647
+1009C 9 Avenue SW | Calgary, AB | 51.044997 | -114.083782
+1009D 9 Avenue SW | Calgary, AB | 51.045092 | -114.084505
+101 9 Avenue SW | Calgary, AB T2P 1J9 | 51.044464 | -114.063099
+
+## addr: t2g 2m3*
+700 Macleod Trail SE | Calgary, AB T2G 2M3 | 51.046016 | -114.057885
+716 Macleod Trail SE | Calgary, AB T2G 2M3 | 51.046067 | -114.057355
+800 Macleod Trail SE | Calgary, AB T2G 2M3 | 51.045397 | -114.057927
+
+## addr: t2g2m3*
+700 Macleod Trail SE | Calgary, AB T2G 2M3 | 51.046016 | -114.057885
+716 Macleod Trail SE | Calgary, AB T2G 2M3 | 51.046067 | -114.057355
+800 Macleod Trail SE | Calgary, AB T2G 2M3 | 51.045397 | -114.057927
+
+## addr: okotoks* main*
+
+## addr: airdrie* 1*
+1 Bayview Mews SW | Airdrie, AB T4B 5P1 | 51.285009 | -114.041727
+1 Baywater Lane SW | Airdrie, AB T4B 3V6 | 51.274271 | -114.037097
+1 Baywater Rise SW | Airdrie, AB T4B 5S6 | 51.281024 | -114.038994
+1 Big Springs Drive SE | Airdrie, AB | 51.278708 | -113.990116
+1 Canals Cove SW | Airdrie, AB T4B 3E8 | 51.286555 | -114.027622
+1 Hillcrest Square SW | Airdrie, AB T4B 4H8 | 51.250239 | -114.02081
+1 Kings Heights Drive SE | Airdrie, AB | 51.267162 | -113.983687
+1 Kingsbridge Place SE | Airdrie, AB T4A 0S4 | 51.25897 | -113.988288
+
+## addr: passage*
+10 Amblefield Passage NW | Calgary, AB | 51.187835 | -114.111529
+10 Copperpond Passage SE | Calgary, AB | 50.926193 | -113.934079
+10 Heirloom Passage SE | Calgary, AB | 50.884571 | -113.922703
+10 Homestead Passage NE | Calgary, AB | 51.118891 | -113.917001
+10 Marmot Passage NW | Calgary, AB | 51.192111 | -114.170315
+10 Shawnee Passage SW | Calgary, AB | 50.925297 | -114.087505
+10 Walgrove Passage SE | Calgary, AB | 50.866719 | -114.015465
+100 Legacy Passage SE | Calgary, AB | 50.855783 | -114.01311
+
+## addr: estates*
+1 Bridle Estates Road SW | Calgary, AB T2Y 5A8 | 50.896422 | -114.119149
+1 Camwood Estates | Leduc, AB T9E 4E5 | 53.254154 | -113.548698
+1 Cimarron Estates Gardens | Okotoks, AB T1S 0R2 | 50.709584 | -113.95247
+1 Cimarron Estates Gate | Okotoks, AB T1S 0M9 | 50.708563 | -113.953365
+1 Estates Court | Sherwood Park, AB T8B 1M9 | 53.511014 | -113.2946
+1 Glaewyn Estates | St. Albert, AB T8N 2P1 | 53.618893 | -113.612
+1 Greenfield Estates | St. Albert, AB T8N 2G2 | 53.617017 | -113.635346
+1 Gregoire Avenue | Gregoire Lake Estates, AB T9H 0L2 | 56.467911 | -111.199894
+
+## addresses by town
+Calgary | 454027 | 401490
+Edmonton | 333626 | 293278
+Lethbridge | 34764 | 34708
+Red Deer | 33408 | 32290
+Sherwood Park | 31217 | 30766
+Airdrie | 26460 | 26197
+Medicine Hat | 24327 | 24075
+Grande Prairie | 23183 | 22634
+St. Albert | 22234 | 22017
+Fort McMurray | 19488 | 18932
+Spruce Grove | 19265 | 18456
+Cochrane | 14322 | 14181
+Leduc | 11901 | 11700
+Okotoks | 11153 | 10909
+Fort Saskatchewan | 10549 | 10333
+Chestermere | 9761 | 9651
+Parkland County | 9308 | 6420
+Sturgeon County | 8622 | 4513
+Rocky View County | 8085 | 7620
+Red Deer County | 8067 | 6332
+Lloydminster | 7975 | 6601
+Beaumont | 7883 | 7769
+Sylvan Lake | 7386 | 7182
+Camrose | 7323 | 7241
+Leduc County | 6778 | 3027
+Stony Plain | 6524 | 6236
+High River | 6167 | 6063
+Cold Lake | 6057 | 5795
+Strathmore | 5547 | 5368
+Canmore | 5483 | 5280
+Brooks | 5391 | 4921
+Lacombe | 5366 | 5069
+Taber | 5004 | 4566
+Foothills | 4750 | 4622
+Lacombe County | 4542 | 1689
+Wetaskiwin | 4477 | 4225
+Rocky Mountain House | 4473 | 3981
+Bonnyville | 4467 | 4189
+Ponoka County | 4096 | 2114
+Strathcona County | 3995 | 326
+
+## place addresses (sample)
+Runway 29 Pub & Lounge | этаж 2 | osm
+Great Clips | 2335 162 Avenue SW #221, Calgary, AB T2Y 4S6 | osm+overture+city
+Shoppers Drug Mart | 3625 Shaganappi Trail NW, Calgary, AB T3A 0E2 | osm+overture
+Pharmasave | 5905 50 Street, Leduc, AB T9E 6S7 | osm+overture
+Cosmedic Laser And Skin Care | 401 Coopers Boulevard SW #1107, Airdrie, AB T4B 4J3 · этаж 2 | osm
+Fabutan | 4300 South Park Drive #150, Stony Plain, AB T7Z 2W7 | osm+overture
+Pizzorama | 6815 Temple Drive NE #3, Calgary, AB T1Y 5N4 | osm+overture+city
+Original Joe's | 15240 127 Street, Edmonton, AB T6V 0C5 | osm+overture
+Immigration Nation | 9038 51 Avenue NW #206, Edmonton, AB T6E 5X4 | osm+overture
+Oak & Vine | 1139 9 Avenue SE, Calgary, AB T2G 0S8 | osm
+Naturally Good Health Clinic | 1904B 20 Avenue NW, Calgary, AB T2M 1H5 | osm+overture+city
+Expedia Cruises | 11 Westwind Drive, Spruce Grove, AB T7X 1R3 | osm
+Alberta precision laboratories | 11936 104 Avenue NW #204, Edmonton, AB T5K 0G6 · этаж 3 | osm
+Gas Plus - Bitcoin Well ATM | 400 Merganser Drive, Chestermere, AB T1X 1E1 | osm
+Remedy'sRX | 1300 Hewetson Avenue, Pincher Creek, AB T0K 1W0 · этаж 1 | osm+overture
+Scotiabank | 700 Country Hills Boulevard NW, Calgary, AB T3A 5K8 · этаж 1 | osm+overture
+Shell Select | 1820 Uxbridge Drive NW, Calgary, AB T2N 3Z1 | osm
+Just Donairs | 16904 107 Avenue NW, Edmonton, AB T5P 4C3 | osm+overture
+Jasper Lutheran Church | 308 Geikie Street, Jasper, AB T0E 1E0 | osm+overture
+Petro-Canada | 5661 23 Avenue NW, Edmonton, AB T6L 7B9 | osm+overture
+Belvedere Community Hall | 13223 62 Street NW, Edmonton, AB T5A 0V5 | osm+overture
+Fire Station 22 (Temple) | 7199 Temple Drive NE, Calgary, AB T1Y 5R9 | osm
+Orijin Integrated Dentistry | 319 15 Avenue SW, Calgary, AB T2R 0R1 | osm+overture
+Husky | 701 Broadway Avenue E, Redcliff, AB T0J 2P0 | osm+overture
+Stardust Restaurant | 639 3 Street SE, Medicine Hat, AB T1A 0H4 | osm+overture
+Dollarama | 5309 Discovery Way, Leduc, AB T9E 8N4 | osm+overture
+Great Canadian Oil Change | 112 Southbank Boulevard, Okotoks, AB T1S 0L3 | osm+overture
+Anthony Henday Museum | 2503 20 Street, Delburne, AB T0M 0V0 | osm+overture
+Pioneer Apartments | 211 1 Avenue W, Cremona, AB T0M 0W0 | osm
+Christ Lutheran Church | 9909 90 Street, Fort Saskatchewan, AB T8L 3T1 | osm+overture
+Hero Security Company Ltd. | 2424 Last Road, West Kelowna, BC V4T 1K7 | overture
+Bricks 4 Kidz | #11,14615, Victoria Rd N, Summerland, BC V0H 1Z5 | overture
+Dr. B J Bredenkamp | 665 Winnipeg Street, Penticton, BC V2A 5N1 | overture
+OACyouth | 6835 Leighton Crescent, Okanagan-Similkameen, BC V0H 1T2 | overture
+MV Dental Centre | 2504 Skaha Lake Road, Penticton, BC V2A 6G1 | overture
+Remax City Realty Renata Steele | 1669 Vineyard Drive, West Kelowna, BC V4T 2V8 | overture
+Circle K | 2147 Richter Street, Kelowna, BC V1Y 2N7 | overture
+Gordon & Co | 1433 St. Paul Street #207, Kelowna, BC V1Y 2E4 | overture
+Mosaic Books | 411 Bernard Avenue, Kelowna, BC V1Y 6N8 | overture
+Willow CADD Services | 1371 Orchard, Kelowna, BC V1Y 3V1 | overture
+Everden Rust Funeral Services and Crematorium | 1910 Windsor Road, Kelowna, BC V1Y 4R5 | overture
+Maccabee Financial Inc. | 1925 Kirschner Road #7, Kelowna, BC V1Y 4N7 | overture
+East Kelowna Fruit Market | 3395 Neid Road, Kelowna, BC V1W 4A5 | overture
+Samantha Banks Photography | 1251 Lewis Road, Kelowna, BC V1P 1C7 | overture
+Snap Labels | 1050 Leathead Road, Kelowna, BC V1X 2K1 | overture
+Royal LePage Kelowna | 1890 Cooper Road, Kelowna, BC V1Y 8B7 | overture
+Rosenau Transport, a GLS company | 235 Beaver Lake Road #130, Kelowna, BC V4V 1S5 | overture
+Rostek Accounting & Tax Svc | 1670 Santa Rosa Road, Christina Lake, BC V0H 1E3 | overture
+CWMM Consulting Engineers | 1005D Canyon Street, Creston, BC V0B 1G5 | overture
+Trail Riverfront Centre | 1505 Bay Ave, Trail, BC V1R 4B2 | overture
+Justin Kanigan Sports Acupuncture | 1020 Columbia Avenue, Castlegar, BC V1N 1H2 | overture
+Axe Barbershop | 530 Josephine Street, Nelson, BC V1L 1W6 | overture
+Valhalla Pure Outfitters | 430 6 Avenue, New Denver, BC V1N 1T4 | overture
+Players Bench Sports | 824 Kootenay Street N, Cranbrook, BC V1C 3V3 | overture
+Tamarack Mall | 1500 Cranbrook Street N #9B, BC V1C 3S8 | overture
+Meat Matters Butchery | 417A 304 Street, Kimberley, BC V1A 3H4 | overture
+C. Etheridge Construction | 14 Kananaskis Drive, Coleman, AB T0K 0M0 | overture
+Marquee Kitchen & Bath | 885 Lakeshore Drive, Salmon Arm, BC V1E 1E4 | overture
+Kal Tire | 1160 Hwy 1 SW, Salmon Arm, BC V1E 4P2 | overture
+Husky | 7072 Herbert Road, Vernon, BC V1B 3P2 | overture
+
+## place addresses without a postal code (sample)
+Waffleton | 301 Windflower Avenue, Waterton Park, AB | osm+overture
+Kernels Popcorn | этаж 1 | osm
+Junk In The Trunk | ##11 2808 Ogden Road SE, Calgary, AB | osm+overture+city
+OEB Breakfast Co. | 10174 100A Street NW, Edmonton, AB | osm+overture
+Aston Martin Calgary | 150 Glendeer Circle SE, Calgary, AB | osm+overture
+Dahlak Restaurant | 1919J 31 Street SE, Calgary, AB | osm+city
+RBC Royal Bank | этаж 1 | osm
+The Mash | 10404 Whyte Avenue, Edmonton, AB | osm
+Gadget Care | этаж 2 | osm
+Greengrove Park | 138 Greengrove Avenue, Sherwood Park, AB | osm
+Mountain View Dodge Chrysler Jeep Ram | 43 32580 Range Road 11, Mountain View County, AB | osm+overture
+Hairworx | 213 Main Street, Irricana, AB | osm
+Mahogany Central Park | 2121 Mahogany Boulevard SE, Calgary, AB | osm
+Kelowna Laser Spa | 246 Lawrence Avenue, Kelowna, BC V1Y 6L3 | overture
+ALEXANDRIA HOUSE Bed & Breakfast | 2462 Alexandria Way, West Kelowna, BC V4T 1T6 | overture
+CoinFlip Bitcoin ATM - Peachland Vape (Peachland) | 5500 Clements Crescent, Peachland, BC V0H 1X5 | overture
+Talktel Communications Corp | 3689 Yorkton Road, West Kelowna, BC V4T 2T7 | overture
+Westbank Chiropractic | 2447 Main Street, West Kelowna, BC V4T 1K5 | overture
+Barry's Trucking | 2550 Butt Road, Westbank, BC V4T 1R2 | overture
+Holroyd Family Chiropractic | 3500 Carrington Road #103, West Kelowna, BC V4T 3C1 | overture
+Summerland Health Centre | 12815 Atkinson Road, Summerland, BC V0H 1Z4 | overture
+Bella Vita Flowers | 10122A Main Street, Summerland, BC V0H 1Z0 | overture
+Summerland Pentecostal Church | 9918 Julia Street, Summerland, BC V0H 1Z5 | overture
+Booster Juice | 290 Riverside Drive #168, Penticton, BC V2A 5Y5 | overture
+Peach City Runners | 214 Main Street, Penticton, BC V2A 5B2 | overture
+Mykonos Pizza & Spaghetti House | 329 Main Street, Penticton, BC V2A 5B7 | overture
+The Wellness Studio Penticton | 249 Westminster Avenue W, Penticton, BC V2A 1K1 | overture
+The Nest | 1475 Fairview Road, Penticton, BC V2A 7W5 | overture
+Kaleden Community Hall | 320 Lakehill Road, Okanagan-Similkameen, BC V0H 1K0 | overture
+Hunnifordskeremeos | 2796 Barcelo Road, Okanagan-Similkameen, BC V0X 1N4 | overture
+McKinney Place | 911 McKinney Road, Oliver, BC V0H 1T3 | overture
+Desert Country Liquor Store | 5717 Main Street #170, Oliver, BC V0H 1T9 | overture
+Mackenzie Robert | 100 Nanaimo Avenue E #102, Penticton, BC V2A 1M4 | overture
+Motion (formerly Motion Specialties) | Mobility Equipment & Stairlifts | 78 Industrial Avenue W #113, Penticton, BC V2A 6M2 | overture
+BC SPCA Penticton Veterinary Hospital | 15 Duncan Avenue E, Penticton, BC V2A 2W2 | overture
+Lee's Fusion Restaurant | 2007 Main Street, Penticton, BC V2A 5H6 | overture
+Pharmasave Penticton Regional Hospital | 550 Carmi Avenue, Penticton, BC V2A 3G6 | overture
+Ponderosa Point Resort | 319 Ponderosa Avenue, Okanagan-Similkameen, BC V0H 1K0 | overture
+Klassen Electric | 695 Pineview Road #117, Penticton, BC V2A 7S8 | overture
+Lake Breeze Vineyards | 930 Sammet Road, Okanagan-Similkameen, BC V0H 1N1 | overture
+
+## enforcement cameras by kind
+red | cps | 53
+red+speed | cps | 5
+speed | osm | 45
+
+## stop signs
+8746 | 8746
+
+## public trees by kind
+0 | 32346
+1 | 115446
+2 | 226861
+3 | 494
+4 | 2368
+5 | 121384
+
+## places with e-mail
+84274
+
+## addresses by town (all)
+Calgary | 454027
+Edmonton | 333626
+Lethbridge | 34764
+Red Deer | 33408
+Sherwood Park | 31217
+Airdrie | 26460
+Medicine Hat | 24327
+Grande Prairie | 23183
+St. Albert | 22234
+Fort McMurray | 19488
+Spruce Grove | 19265
+Cochrane | 14322
+Leduc | 11901
+Okotoks | 11153
+Fort Saskatchewan | 10549
+Chestermere | 9761
+Parkland County | 9308
+Sturgeon County | 8622
+Rocky View County | 8085
+Red Deer County | 8067
+Lloydminster | 7975
+Beaumont | 7883
+Sylvan Lake | 7386
+Camrose | 7323
+Leduc County | 6778
+Stony Plain | 6524
+High River | 6167
+Cold Lake | 6057
+Strathmore | 5547
+Canmore | 5483
+Brooks | 5391
+Lacombe | 5366
+Taber | 5004
+Foothills | 4750
+Lacombe County | 4542
+Wetaskiwin | 4477
+Rocky Mountain House | 4473
+Bonnyville | 4467
+Ponoka County | 4096
+Strathcona County | 3995
+Westlock County | 3970
+Mountain View County | 3942
+Lac Ste. Anne County | 3913
+Blackfalds | 3902
+Wainwright | 3780
+Morinville | 3741
+Olds | 3654
+Whitecourt | 3637
+Coaldale | 3601
+Drumheller | 3467
+Hinton | 3454
+Yellowhead County | 3432
+Innisfail | 3316
+Ponoka | 3272
+Drayton Valley | 3021
+Saddle Hills County | 2956
+Peace River | 2875
+Ardrossan | 2862
+Northern Lights | 2836
+Stettler | 2815
+Edson | 2779
+Carstairs | 2716
+Vegreville | 2672
+St Paul | 2591
+Devon | 2572
+Blairmore | 2507
+Redcliff | 2500
+Camrose County | 2453
+Westlock | 2389
+Slave Lake | 2376
+County Of Grande Prairie No. 1 | 2367
+Mackenzie County | 2279
+Vermilion | 2200
+Sundre | 2182
+Claresholm | 2164
+Langdon | 2135
+Wheatland County | 2030
+Birch Hills County | 1970
+Barrhead | 1940
+Didsbury | 1895
+
+## traffic lights
+c | 0 | 15538
+s | 2805 | 9572
+
+## traffic lights downtown (sample)
+51.044438 | -114.060659 | -1.0 | c
+51.044542 | -114.060515 | -1.0 | c
+51.044548 | -114.065579 | 3.1 | s
+51.044549 | -114.060802 | -1.0 | c
+51.04455 | -114.060844 | 92.2 | s
+51.044572 | -114.065577 | -1.0 | c
+51.044601 | -114.062963 | -1.0 | c
+51.044609 | -114.063236 | -1.0 | c
+51.04461 | -114.063277 | 92.7 | s
+51.044618 | -114.067976 | 356.2 | s
+51.044635 | -114.060646 | -1.0 | c
+51.044638 | -114.067989 | -1.0 | c
+51.044642 | -114.068103 | -1.0 | c
+51.044661 | -114.060644 | 182.2 | s
+51.044666 | -114.065439 | -1.0 | c
+51.044672 | -114.065696 | -1.0 | c
+51.044673 | -114.065739 | 92.3 | s
+51.044701 | -114.063104 | -1.0 | c
+51.044726 | -114.067869 | -1.0 | c
+51.044735 | -114.068182 | -1.0 | c
+51.044736 | -114.06823 | 92.5 | s
+51.044738 | -114.071331 | -1.0 | c
+51.044764 | -114.065562 | -1.0 | c
+51.044784 | -114.073863 | 1.7 | s
+51.04479 | -114.063097 | 182.5 | s
+51.044804 | -114.070608 | -1.0 | c
+51.044805 | -114.070652 | 92.7 | s
+51.044807 | -114.074012 | -1.0 | c
+51.044808 | -114.073922 | -1.0 | c
+51.044808 | -114.073861 | -1.0 | c
+
+## entrances by kind
+door | 8425
+main | 1790
+
+## places with a known entrance, by group
+shop | 4376
+food | 2896
+service | 2576
+office | 1582
+beauty | 1423
+health | 1396
+fastfood | 746
+cafe | 684
+edu | 633
+other | 609
+grocery | 574
+sport | 528
+auto | 446
+gov | 401
+fun | 363
+bar | 350
+pharmacy | 280
+bank | 254
+atm | 193
+hotel | 146
+toilets | 141
+mall | 99
+park | 92
+religion | 83
+transit | 66
+fuel | 37
+hospital | 32
+charging | 21
+
+## buildings with most places
+1731 | 701 | 1st RND | 18
+64 | 436 | A&W | 13
+439 | 355 | A&W | 7
+24 | 332 | A & W (Market Mall) | 15
+72 | 268 | !Lahui | 13
+393 | 267 | A & W - #1185 | 5
+1617 | 238 | A&W | 11
+340 | 225 | A&W | 1
+860 | 173 | A&W | 12
+46 | 166 | 2 Dimensional Life | 11
+3125 | 145 | 90S Gold Closet | 4
+2676 | 140 | A&W | 6
+4617 | 132 | 5 Min Passport Photos | 13
+3776 | 122 | A&W | 11
+89 | 122 | 2020 Hair | 7
+934 | 118 | 4 Elements Massage Clinic | 5
+407 | 108 | A & W - Eaton'S Centre | 2
+405 | 106 | AKITA Drilling Ltd. | 2
+336 | 105 | 7-Eleven | 22
+170 | 104 | Air Canada | 3
+838 | 101 | A&W | 13
+77 | 101 | 203 Collectibles | 7
+500 | 94 | A&W | 3
+2182 | 93 | Academy for Mathematics & English, Northgate Centre | 5
+854 | 92 | A&W | 6
+
+## downtown places with an entrance
+Naked Soap Co | service | 1316 1 Street SW #100, Calgary, AB T2R 0V7 | 2516
+Campbell Gary Commercial Photographer | service | 1316 1 Street SW, Calgary, AB T2R 0V7 | 2516
+Horsim | shop | 1314 1 Street SW, Calgary, AB T2R 0V7 | 2516
+Raw By Robyn | food | 1327 1 Street SW, Calgary, AB T2R 0W3 | 3163
+Pure Street Food | food | 1327 1 Street SW, Calgary, AB T2R 0W3 | 3163
+La Mano | food | 1327 1 Street SW, Calgary, AB T2R 0W3 | 3163
+K Town Fried Chicken | food | 1327 1 Street SW, Calgary, AB T2R 0W3 | 3163
+Mestizo Taqueria | food | 1327 1 Street SW, Calgary, AB T2R 0W3 | 3163
+Alforno First Street Market | food | 1327 1 Street SW, Calgary, AB T2R 0W3 | 3163
+The Underwood Presentation Centre | other | 1314 1 Street SW, Calgary, AB T2R 0V7 | 2516
+Mt. Norquay, Banff | park |  | 2516
+First Street Market | fastfood | 1327 1 Street SW, Calgary, AB T2R 0W3 | 3163
+Instrumental Society of Calgary | edu | 1121 14 Avenue SW, Calgary, AB T2R 0P3 | 443
+FSM Food Hall & Bar | food | 1327 1 Street SW, Calgary, AB T2R 0W3 | 3163
+Corporate Suites of Calgary | hotel | 812 14 Avenue SW, Calgary, AB T2R 0N6 | 423
+Nuera Dental Center | health | 201 13 Avenue SE, Calgary, AB T2G 1Z8 | 2484
+bb.q Chicken | food | 207 13 Avenue SE, Calgary, AB T2G 1Z8 | 2484
+Nuera Dental Centre | health | 201 13 Avenue SE, Calgary, AB T2G 1Z8 | 2484
+Second Mile Barbershop | beauty | 1304 4 Street SW, Calgary, AB T2R 0X8 | 2514
+Hair Lab Calgary | service | 1304 4 Street SW, Calgary, AB T2R 0X8 | 2514
+Cove Properties | office | 211 13 Avenue SE, Calgary, AB T2G 1E1 | 2484
+BBQ Chicken | food | 207 13 Avenue SE, Calgary, AB T2G 1Z8 | 2484
+Aura Spa | beauty | 1304 4 Street SW #3A, Calgary, AB T2R 0X8 | 2514
+Fourth St BarberShop | beauty | 1304 4 Street SW, Calgary, AB T2R 0X8 | 2514
+Dear Penthouse | shop | 211 13 Avenue SE, Calgary, AB T2G 1E1 | 2484
+Best Western Plus | hotel | 1330 8 Street SW, Calgary, AB T2R 1B6 | 322
+Simple Simple Advertising | service | 1304 4 Street SW #5, Calgary, AB T2R 0X8 | 2514
+Altar Tattoo | beauty | 1304 4 Street SW, Calgary, AB T2R 0X8 | 2514
+Doc Barnet Barber Shop | beauty | 1304 4 Street SW, Calgary, AB T2R 0X8 | 2514
+Beltline Barbers | beauty | 1304 4 Street SW #1A, Calgary, AB T2R 0X8 | 2514
+Haven | beauty | 1304 4 Street SW #4A, Calgary, AB T2R 0X8 | 2514
+Three Fives Hair Studio | shop | 1304 4 Street SW #3B, Calgary, AB T2R 0X8 | 2514
+McCallum James Chartered Accountants | office | 1002 14 Avenue SW, Calgary, AB T2R 0P1 | 2534
+Aeraden Energy Group | office | 1002 14 Avenue SW, Calgary, AB T2R 0P1 | 2534
+Beautymarc Salon | beauty | 1304 4 Street SW, Calgary, AB T2R 0X8 | 2514
+Jimmy's A&A | food | 1304 4 Street SW, Calgary, AB T2R 0X8 | 2514
+Neoteric Architecture | office | 1010 14 Avenue SW, Calgary, AB T2R 0P1 | 2535
+Pho Daddy | food | 1304 4 Street SW, Calgary, AB T2R 0X8 · этаж 3 | 2514
+Melrose | food | 421 12 Avenue SE, Calgary, AB T2G 1A5 | 812
+Fin Gallery | shop | 1304 4 Street SW, Calgary, AB T2R 0X8 | 2514
+
+## downtown, rank >= 5
+Royal Canadian Pacific | transit | 10 | overture
+Center Street | transit | 10 | overture
+Calgary | transit | 9 | osm
+C Train-Centre Street | transit | 9 | overture
+Centre Street | transit | 9 | osm
+3 Street Southwest C-Train Station | transit | 9 | overture
+1 Street Southwest | transit | 9 | osm
+3 Street Southwest | transit | 9 | osm
+4 Street Southwest | transit | 9 | osm
+3rd Street C-Train Station | transit | 9 | overture
+TD Square | mall | 8 | overture
+Scotia Centre | mall | 8 | overture
+The Core | mall | 8 | osm+overture
+Devonian Gardens | park | 8 | osm+overture
+International Avenue BRZ | mall | 8 | overture
+Calgary Eaton Ctr | mall | 8 | overture
+Indigo Park Canada | park | 8 | overture
+Harley Hotchkiss Gardens | park | 8 | osm+overture
+Downtown Commercial Core | area | 8 | osm
+Seed Drop | mall | 7 | overture
+Fairmont Palliser Hotel | hotel | 7 | osm+overture+city
+Calgary Hotel Assn | hotel | 7 | overture
+9 Avenue SW | street | 7 | osm
+Associate Clinic | pharmacy | 7 | overture
+The Medicine Shoppe Pharmacy | pharmacy | 7 | overture
+Le Germain Hotel Calgary | hotel | 7 | overture
+Hôtel Le Germain Calgary | hotel | 7 | osm+overture+city
+Calgary Marriott Downtown Hotel | hotel | 7 | osm+overture
+Rexall | pharmacy | 7 | osm+overture
+Stephanie Coffee Mugs Store | mall | 7 | overture
+Fashion Central | mall | 7 | overture
+Downtown Drug Mart | pharmacy | 7 | overture
+8 Avenue SW | street | 7 | osm
+Cookies By George | grocery | 7 | overture+city
+Home Oil Tower | hotel | 7 | overture
+SAIT Culinary Campus | grocery | 7 | overture
+BAKED Doughnuts | grocery | 7 | overture
+The Core Shopping Centre | mall | 7 | overture
+AG Gardens | park | 7 | overture
+Hyatt Regency Calgary | hotel | 7 | osm+overture+city
