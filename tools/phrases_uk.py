@@ -25,6 +25,8 @@ STRESS = {
     "спрямована": "спрям+ована", "в": "в", "спину": "сп+ину",
     "ви": "в+и", "їдете": "+їдете", "швидше": "шв+идше", "дозволеного": "дозв+оленого",
     "попереду": "попер+еду", "обмеження": "обм+еження",
+    # the end of the route; "до" leans on the next word
+    "прибули": "прибул+и", "до": "до", "місця": "м+ісця", "призначення": "призн+ачення",
 }
 
 
@@ -103,6 +105,8 @@ def pieces():
     out.append("Ви їдете швидше дозволеного.")
     for n in LIMITS:
         out.append("Попереду камера, обмеження %s." % uk(n))
+    # said at the end of the route; new pieces go last, so the files already made keep their names
+    out.append("Ви прибули до місця призначення.")
     seen = set()
     unique = []
     for p in out:
