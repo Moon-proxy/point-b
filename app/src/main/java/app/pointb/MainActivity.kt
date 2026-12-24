@@ -3912,31 +3912,35 @@ class MainActivity : AppCompatActivity() {
         val w = (perimeter / 170.0).coerceIn(0.35, 1.3)
         val side = if (twice >= 0) 1.0 else -1.0
         val out = ArrayList<DoubleArray>()
-        var phase = 0.0
+        val cycle = dash + gap
+        // dash number j covers [j * cycle, j * cycle + dash] of the way round the outline
+        var along = 0.0
         for (i in 0 until n) {
             val len = kotlin.math.hypot(x[i + 1] - x[i], y[i + 1] - y[i])
-            if (len < 0.01) continue
+            if (len < 0.01) {
+                along += len
+                continue
+            }
             val dx = (x[i + 1] - x[i]) / len
             val dy = (y[i + 1] - y[i]) / len
             // half the band out of the outline, half in
             val nx = dy * side * w / 2
             val ny = -dx * side * w / 2
-            var s = 0.0
-            while (s < len - 1e-6) {
-                val pos = phase % (dash + gap)
-                val run = if (pos < dash) min(dash - pos, len - s) else min(dash + gap - pos, len - s)
-                if (pos < dash && run > 0.05) {
-                    val ax = x[i] + dx * s
-                    val ay = y[i] + dy * s
-                    val bx = x[i] + dx * (s + run)
-                    val by = y[i] + dy * (s + run)
-                    val q = doubleArrayOf(ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, ax - nx, ay - ny)
-                    out.add(DoubleArray(8) { if (it % 2 == 0) ring[0] + q[it] / (k * 111_320.0) else ring[1] + q[it] / 111_320.0 })
-                }
-                s += run
-                phase += run
+            val first = floor(along / cycle).toInt()
+            val last = floor((along + len) / cycle).toInt()
+            for (j in first..last) {
+                val s0 = max(j * cycle, along) - along
+                val s1 = min(j * cycle + dash, along + len) - along
+                if (s1 - s0 < 0.05) continue
+                val ax = x[i] + dx * s0
+                val ay = y[i] + dy * s0
+                val bx = x[i] + dx * s1
+                val by = y[i] + dy * s1
+                val q = doubleArrayOf(ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, ax - nx, ay - ny)
+                out.add(DoubleArray(8) { if (it % 2 == 0) ring[0] + q[it] / (k * 111_320.0) else ring[1] + q[it] / 111_320.0 })
+                if (out.size >= 400) return out
             }
-            if (out.size > 400) break
+            along += len
         }
         return out
     }

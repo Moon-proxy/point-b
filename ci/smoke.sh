@@ -184,6 +184,9 @@ launch "--es demo voice";                        sleep 100; shot 52-after-voice
 
 applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
 applog logcat.txt
+# a crash leaves its story in the crash buffer, whatever process it was
+adb logcat -d -b crash > work/report/crash.txt 2>/dev/null || true
+if [ -s work/report/crash.txt ]; then echo "--- crash buffer:"; head -60 work/report/crash.txt; fi
 
 grep -h "PointB" work/report/logcat.txt | tail -20
 if grep -q "FATAL EXCEPTION" work/report/logcat.txt; then echo "ERROR: the app crashed"; exit 1; fi
