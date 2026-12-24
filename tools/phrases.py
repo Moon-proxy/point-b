@@ -124,6 +124,19 @@ def pieces():
     return unique
 
 
+def carrier(piece):
+    """
+    A piece that ends with a comma is followed by more in the app, so it is recorded inside a
+    whole phrase and cut out of it: its voice then stays up at the comma instead of falling as
+    at the end of a sentence. Returns (the pieces of that phrase, which one is this) or None.
+    """
+    if not piece.endswith(","):
+        return None
+    if piece.startswith("Камера на"):
+        return [piece, "четыреста метров."], 0
+    return ["Камера на скорость,", piece, "направлена в спину."], 1
+
+
 # A few phrases as the app puts them together: for comparing voices, and for the sample to listen to.
 DEMO = [
     ["Камера на шестьдесят,", "четыреста метров,", "направлена в спину."],

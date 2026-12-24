@@ -182,6 +182,55 @@ def tidy(a, rate):
     return a
 
 
+def cut(a, rate, n):
+    """Splits a recorded phrase of n pieces at its n-1 longest pauses; None when it has fewer."""
+    a = np.asarray(a, dtype=np.float32).flatten()
+    frame = max(1, int(rate * 0.01))
+    m = a.size // frame
+    env = np.sqrt(np.mean(a[: m * frame].reshape(m, frame) ** 2, axis=1) + 1e-12)
+    thr = env.max() * 10 ** (-32 / 20)
+    loud = np.where(env > thr)[0]
+    if loud.size == 0:
+        return None
+    runs = []
+    i = loud[0]
+    while i <= loud[-1]:
+        if env[i] <= thr:
+            j = i
+            while j <= loud[-1] and env[j] <= thr:
+                j += 1
+            if j - i >= 4:                       # 40 ms or more of quiet
+                runs.append((j - i, i, j))
+            i = j
+        else:
+            i += 1
+    if len(runs) < n - 1:
+        return None
+    gaps = sorted(sorted(runs, reverse=True)[: n - 1], key=lambda r: r[1])
+    edges = [0] + [((i + j) // 2) * frame for _, i, j in gaps] + [a.size]
+    return [a[edges[k]: edges[k + 1]] for k in range(n)]
+
+
+def record(v, text, judge, tally):
+    """A piece in the voice; a piece before a comma is cut out of a whole phrase when that works."""
+    c = phrases.carrier(text)
+    if c is not None:
+        parts, idx = c
+        try:
+            a, rate = v.say(phrases.stressed(" ".join(parts)))
+            segs = cut(a, rate, len(parts))
+            if segs is not None:
+                piece = tidy(segs[idx], rate)
+                if piece.size > rate * 0.3 and cer(text, judge.hear(resample(piece, rate, 16000))) <= 0.25:
+                    tally["cut"] += 1
+                    return piece, rate
+        except Exception as e:
+            log("cutting", text, "failed:", e)
+        tally["alone"] += 1
+    a, rate = v.say(phrases.stressed(text))
+    return tidy(a, rate), rate
+
+
 def write_wav(path, a, rate):
     pcm = (np.clip(a, -1, 1) * 32767).astype("<i2")
     with wave.open(path, "wb") as w:
@@ -336,15 +385,15 @@ def main():
             os.makedirs(d, exist_ok=True)
             clips, worst = [], []
             ends = {",": [], ".": []}
+            tally = {"cut": 0, "alone": 0}
             for i, text in enumerate(pieces):
-                a, rate = v.say(phrases.stressed(text))
-                a = tidy(a, rate)
+                a, rate = record(v, text, judge, tally)
                 ends[text[-1]].append(ending(resample(a, rate, 16000)))
                 wav = os.path.join(TMP, "p.wav")
                 write_wav(wav, a, rate)
-                name = "p%03d.ogg" % i
-                opus(wav, os.path.join(d, name))
-                clips.append({"t": text, "f": name})
+                file = "p%03d.ogg" % i
+                opus(wav, os.path.join(d, file))
+                clips.append({"t": text, "f": file})
                 a16 = resample(a, rate, 16000)
                 worst.append((cer(text, judge.hear(a16)), text))
             worst.sort(reverse=True)
@@ -356,8 +405,9 @@ def main():
             log("pack", name, v.cid, len(clips), "pieces,", size // 1024, "KB; hardest to recognise:",
                 "; ".join("%s (%.2f)" % (t, c) for c, t in worst[:4]))
             # how the pitch moves at the end: a piece before a comma should not fall like the end of a sentence
-            log("pack", name, "pitch at the end, semitones: before a comma %+.1f, before a full stop %+.1f" % (
-                float(np.nanmedian(ends[","])), float(np.nanmedian(ends["."]))))
+            log("pack", name, "pitch at the end, semitones: before a comma %+.1f, before a full stop %+.1f;"
+                " pieces before a comma cut out of a whole phrase: %d, recorded alone: %d" % (
+                    float(np.nanmedian(ends[","])), float(np.nanmedian(ends["."])), tally["cut"], tally["alone"]))
             chosen[kind].append({"voice": v.cid, "engine": v.engine, "licence": v.licence, "mos": round(v.score, 3),
                                  "cer": round(v.cer, 3), "pitch": round(v.pitch), "size_kb": size // 1024})
     json.dump(chosen, open(os.path.join(OUT, "choice.json"), "w"), ensure_ascii=False, indent=1)
@@ -376,8 +426,8 @@ def main():
             parts += [tone, gap[: rate // 2]]
             for demo in phrases.DEMO:
                 for j, text in enumerate(demo):
-                    a, r = v.say(phrases.stressed(text))
-                    parts.append(resample(tidy(a, r), r, rate))
+                    a, r = record(v, text, judge, {"cut": 0, "alone": 0})
+                    parts.append(resample(a, r, rate))
                     ms = PAUSE_COMMA_MS if text.endswith(",") else PAUSE_STOP_MS
                     if j < len(demo) - 1:
                         parts.append(np.zeros(int(rate * ms / 1000), dtype=np.float32))
