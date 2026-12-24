@@ -154,6 +154,13 @@ class Drive(private val settings: Settings, private val assistant: Assistant) {
         }
     }
 
+    /** Said at the end of the route. */
+    fun arrivedPhrase(): String = when (assistant.lang) {
+        "en" -> "You have arrived at your destination."
+        "uk" -> "Ви прибули до місця призначення."
+        else -> "Вы у места назначения."
+    }
+
     private fun speedingPhrase(limit: Int): String = when (assistant.lang) {
         "en" -> "You are over the limit. Speed camera ahead, the limit is " + Words.en(limit) + "."
         "uk" -> "Ви їдете швидше дозволеного. Попереду камера, обмеження " + Words.uk(limit) + "."

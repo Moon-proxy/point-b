@@ -17,8 +17,9 @@ import kotlin.math.ln
 import kotlin.math.tan
 
 /**
- * Traffic flow from TomTom: pictures of the roads coloured by how fast traffic moves (green
- * free, orange slow, red jammed), laid over the map. Needs the user's own free TomTom key; the
+ * Traffic flow from TomTom: how fast traffic moves on every road (green free, orange slow,
+ * red jammed). It comes as data, which the map draws as lines of its own (the "flowv" source of
+ * the style), or, where that cannot be used, as TomTom's ready pictures laid over the map. Needs the user's own free TomTom key; the
  * key stays in this phone's settings. It is added to the requests here, at the moment they
  * are made, so it never becomes part of the map's addresses or of its cache.
  */
@@ -35,6 +36,9 @@ object TrafficFlow {
     private const val HOST = "api.tomtom.com"
 
     @Volatile var key = ""
+
+    /** How many tiles of traffic data (not pictures) TomTom has given in this run of the app. */
+    val dataTiles = java.util.concurrent.atomic.AtomicInteger()
 
     /** Called once when TomTom stops accepting the key (with its answer code). */
     @Volatile var onRefused: ((Int) -> Unit)? = null
@@ -79,6 +83,7 @@ object TrafficFlow {
                 }
                 return response
             }
+            if (response.code == 200 && url.encodedPath.endsWith(".pbf")) dataTiles.incrementAndGet()
             // the map asks again for a picture that is still on the screen once this runs out
             return response.newBuilder()
                 .header("Cache-Control", "max-age=$REFRESH_S")

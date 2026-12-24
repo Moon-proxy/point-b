@@ -81,8 +81,11 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.GeometryTileProvider
 import org.maplibre.android.style.sources.RasterSource
 import org.maplibre.android.style.sources.TileSet
+import org.maplibre.android.style.sources.VectorSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.MultiPolygon
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
@@ -99,6 +102,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 class MainActivity : AppCompatActivity() {
@@ -122,6 +126,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var placeTitle: TextView
     private lateinit var placeSubtitle: TextView
     private lateinit var placeAddress: TextView
+    private lateinit var placeDrive: TextView
     private lateinit var placeHours: TextView
     private lateinit var placeEntrance: TextView
     private lateinit var placeImage: ImageView
@@ -325,7 +330,30 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var router: Router? = null
     private var routeOn = false
     private var flowBelow: String? = null
+
+    /** The traffic is drawn as lines of our own, from TomTom's data (not as TomTom's pictures). */
+    private var flowOwnLines = false
+
+    /** TomTom's data could not be read as roads in this run of the app: its pictures are shown instead. */
+    private var flowPicturesOnly = false
+    private var flowSeen = false
+
+    /** What is known of the jams on each route that is on the map; a route is told by being the same object. */
+    private val jamBooks = java.util.IdentityHashMap<Router.Route, RouteJams>()
+    private val jamShown = java.util.IdentityHashMap<Router.Route, List<RouteJams.Piece>>()
+    private val jamExec: ExecutorService = Executors.newSingleThreadExecutor()
+    private var jamDueAt = 0L
+    private var jamRanAt = 0L
+    private var jamDrawnAt = 0L
+    private var jamRoutes: Any? = null
+
+    /** Test aid: traffic lines made up along the route, in place of TomTom's. */
+    private var jamDemo: List<RouteJams.Flow>? = null
     private var rowsWaitForFix = false
+
+    /** The building in the card has no name: its title is only what kind of building it is. */
+    private var buildingPlain = false
+    private var driveGen = 0
     private var routeFrom: Endpoint? = null
     private var routeTo: Endpoint? = null
     private var routeMode = "auto"
@@ -564,6 +592,7 @@ class MainActivity : AppCompatActivity() {
         placeTitle = findViewById(R.id.placeTitle)
         placeSubtitle = findViewById(R.id.placeSubtitle)
         placeAddress = findViewById(R.id.placeAddress)
+        placeDrive = findViewById(R.id.placeDrive)
         placeHours = findViewById(R.id.placeHours)
         placeEntrance = findViewById(R.id.placeEntrance)
         placeImage = findViewById(R.id.placeImage)
@@ -927,6 +956,7 @@ class MainActivity : AppCompatActivity() {
                     lastIdleWork = now
                 }
                 applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
+                if (flowOwnLines && (route != null || options.isNotEmpty())) scheduleJams(1300L)
                 refreshPois()
                 refreshHouseNumbers()
                 refreshTrees()
@@ -1008,7 +1038,9 @@ class MainActivity : AppCompatActivity() {
                 if (routeOn) drawRoute()
                 drawTraffic()
                 flowUrl = ""
+                flowOwnLines = false
                 applyFlow()
+                drawJams()
                 if (trafficOn && !repaint) refreshTraffic(announce = false)
                 tracker.last?.let { if (trip == null || !replaying) onLocation(it) }
                 if (!repaint) {
@@ -1661,6 +1693,7 @@ class MainActivity : AppCompatActivity() {
         }
         setTextOrGone(placeSubtitle, subtitle)
         setTextOrGone(placeAddress, localAddr(p.addr))
+        showDriveTo(p)
         setTextOrGone(placeHours, if (p.hours.isEmpty()) "" else getString(R.string.hours_prefix, p.hours))
         btnCall.visibility = if (p.phone.isEmpty()) View.GONE else View.VISIBLE
         btnSite.visibility = if (p.web.isEmpty()) View.GONE else View.VISIBLE
@@ -1674,7 +1707,8 @@ class MainActivity : AppCompatActivity() {
         updateBottom()
 
         val grp = if (p.isAddress || db?.groups?.containsKey(p.grp) != true) "pin" else p.grp
-        val props = JSONObject().put("name", mapLabel(shownName(p))).put("grp", grp)
+        val nameless = p.id == BUILDING_ID && buildingPlain
+        val props = JSONObject().put("name", if (nameless) "" else mapLabel(shownName(p))).put("grp", grp)
         setSource("sel", JSONObject().put("type", "FeatureCollection")
             .put("features", JSONArray().put(feature(p.lon, p.lat, props))).toString())
         refreshPois()
@@ -1696,6 +1730,33 @@ class MainActivity : AppCompatActivity() {
             }
         } else if (moveCamera) {
             moveCameraTo(p, null)
+        }
+    }
+
+    /**
+     * How long the way to the place in the card is by car, from where the phone is: counted by
+     * the route engine a moment after the card opens. Nothing is shown without a fix.
+     */
+    private fun showDriveTo(p: Place) {
+        val gen = ++driveGen
+        placeDrive.visibility = View.GONE
+        val me = tracker.last ?: return
+        if (p.id == INCIDENT_ID || p.id == CAMERA_ID || trip != null) return
+        val straight = Geo.distanceM(me.latitude, me.longitude, p.lat, p.lon)
+        if (straight < 150.0 || straight > 250_000.0) return
+        routeExec.execute {
+            val r = try {
+                engineOrNull()?.routes(me.latitude, me.longitude, p.lat, p.lon, "auto", 0)?.firstOrNull()
+            } catch (e: Throwable) {
+                null
+            } ?: return@execute
+            ui.post {
+                if (gen != driveGen || selected !== p || isDestroyed) return@post
+                placeDrive.text = getString(R.string.place_drive, formatDuration(r.seconds), Geo.formatDistance(r.meters))
+                placeDrive.visibility = View.VISIBLE
+                updateBottom()
+                Log.i(TAG, "place card: by car " + (r.seconds / 60).toInt() + " min, " + r.meters.toInt() + " m")
+            }
         }
     }
 
@@ -2092,17 +2153,32 @@ class MainActivity : AppCompatActivity() {
     private fun applyFlow() {
         val st = style ?: return
         val want = flowOn && tomtomKey.isNotEmpty()
-        val url = if (want) TrafficFlow.tiles(tomtomApi, styleDark && !settings.satellite) else ""
+        // our own lines from TomTom's data; its pictures when the key is of the newer service
+        // only, or when its data did not come the way we read it
+        val lines = want && tomtomApi == TrafficFlow.CLASSIC && !flowPicturesOnly && st.getLayer("flow-line") != null
+        st.getLayer("flow-line")?.setProperties(PropertyFactory.visibility(if (lines) Property.VISIBLE else Property.NONE))
+        if (lines != flowOwnLines) {
+            flowOwnLines = lines
+            ui.removeCallbacks(flowCheck)
+            if (lines) {
+                flowSeen = false
+                ui.postDelayed(flowCheck, 9000L)
+                Log.i(TAG, "traffic flow: on, " + tomtomApi + ", our own lines" + (if (st.getLayer("building-3d") != null) ", under the buildings" else ""))
+            }
+            scheduleJams(1500L)
+        }
+        updateAttribution()
+        val url = if (want && !lines) TrafficFlow.tiles(tomtomApi, styleDark && !settings.satellite) else ""
         val sameSource = url == flowUrl && (url.isEmpty() || st.getSource("flow") != null)
-        val below = if (want) flowPlace(st) else null
+        val below = if (url.isNotEmpty()) flowPlace(st) else null
         if (sameSource && (url.isEmpty() || (below == flowBelow && st.getLayer("flow") != null))) return
         st.removeLayer("flow")
         if (!sameSource) {
             st.removeSource("flow")
             flowUrl = url
         }
-        if (!want) {
-            Log.i(TAG, "traffic flow: off")
+        if (url.isEmpty()) {
+            if (!lines) Log.i(TAG, "traffic flow: off")
             return
         }
         if (!sameSource) {
@@ -2128,7 +2204,160 @@ class MainActivity : AppCompatActivity() {
         if (below != null) st.addLayerBelow(layer, below) else st.addLayer(layer)
         flowBelow = below
         Log.i(TAG, "traffic flow: on, " + tomtomApi + (if (url.contains("dark")) ", dark" else "") +
-", on the ground, below " + below)
+            ", pictures, on the ground, below " + below)
+    }
+
+    /**
+     * A while after our own lines were switched on: did TomTom's data bring roads? If its tiles
+     * came and nothing in them reads as a road, the data is not what we expect, and TomTom's
+     * ready pictures are shown instead for the rest of this run.
+     */
+    private val flowCheck = object : Runnable {
+        override fun run() {
+            if (!flowOwnLines || isDestroyed) return
+            val m = map ?: return
+            val n = flowLines().size
+            if (n > 0) {
+                if (!flowSeen) Log.i(TAG, "traffic flow: $n stretches of road from TomTom around the screen")
+                flowSeen = true
+            } else if (!flowSeen && TrafficFlow.dataTiles.get() >= 4 && m.cameraPosition.zoom >= 11.0) {
+                Log.w(TAG, "traffic flow: " + TrafficFlow.dataTiles.get() + " tiles of data came with no road we can read: TomTom's pictures instead")
+                flowPicturesOnly = true
+                applyFlow()
+            } else {
+                ui.postDelayed(this, 9000L)
+            }
+        }
+    }
+
+    /** The traffic lines TomTom's data has around the screen now, each in the direction of its cars. */
+    private fun flowLines(): List<RouteJams.Flow> {
+        val src = try {
+            style?.getSourceAs<VectorSource>("flowv")
+        } catch (e: Exception) {
+            null
+        } ?: return emptyList()
+        val found = try {
+            src.querySourceFeatures(arrayOf("Traffic flow"), null)
+        } catch (e: Exception) {
+            Log.w(TAG, "traffic flow: $e")
+            return emptyList()
+        }
+        fun flat(points: List<Point>): DoubleArray {
+            val a = DoubleArray(points.size * 2)
+            for ((i, pt) in points.withIndex()) {
+                a[i * 2] = pt.longitude()
+                a[i * 2 + 1] = pt.latitude()
+            }
+            return a
+        }
+        val out = ArrayList<RouteJams.Flow>(found.size)
+        for (f in found) {
+            val level = try {
+                f.getNumberProperty("traffic_level")?.toDouble()
+            } catch (e: Exception) {
+                null
+            } ?: continue
+            val closed = f.hasProperty("road_closure")
+            when (val g = f.geometry()) {
+                is LineString -> out.add(RouteJams.Flow(flat(g.coordinates()), level, closed))
+                is MultiLineString -> for (line in g.coordinates()) out.add(RouteJams.Flow(flat(line), level, closed))
+                else -> {}
+            }
+        }
+        return out
+    }
+
+    // ------------------------------------------------ the jams of a route, painted on its line
+
+    private val jamRun = Runnable { lookForJams() }
+
+    /** Looks for the jams again in [delay] ms, unless a look is due sooner anyway. */
+    private fun scheduleJams(delay: Long) {
+        val now = SystemClock.elapsedRealtime()
+        // while the camera follows the car this is asked for all the time: not more often than it is worth
+        val wait = max(delay, 6000L - (now - jamRanAt))
+        if (jamDueAt > now && jamDueAt <= now + wait) return
+        ui.removeCallbacks(jamRun)
+        jamDueAt = now + wait
+        ui.postDelayed(jamRun, wait)
+    }
+
+    /**
+     * Lays the traffic lines around the screen over the routes on the map and paints the slow
+     * stretches on the routes' own lines. What was learnt of a stretch stays for some minutes
+     * after the map has moved away from it.
+     */
+    private fun lookForJams() {
+        jamDueAt = 0L
+        if (isDestroyed) return
+        val wanted = ArrayList<Router.Route>()
+        route?.let { wanted.add(it) }
+        if (trip == null) for (o in options) if (wanted.none { it === o.route }) wanted.add(o.route)
+        val demo = jamDemo
+        if ((!flowOwnLines && demo == null) || wanted.isEmpty()) {
+            if (jamBooks.isNotEmpty() || jamShown.isNotEmpty()) {
+                jamBooks.clear()
+                jamShown.clear()
+                drawJams()
+            }
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        jamRanAt = now
+        val flows = demo ?: flowLines()
+        jamBooks.keys.retainAll { k -> wanted.any { it === k } }
+        jamShown.keys.retainAll { k -> wanted.any { it === k } }
+        val books = wanted.map { r -> jamBooks.getOrPut(r) { RouteJams(r.coords) } }
+        jamExec.execute {
+            var steps = 0
+            val found = ArrayList<List<RouteJams.Piece>>()
+            try {
+                for (b in books) {
+                    steps += b.update(flows, now)
+                    found.add(b.pieces(now))
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "route jams: $e")
+                return@execute
+            }
+            ui.post {
+                if (isDestroyed) return@post
+                for ((i, r) in wanted.withIndex()) if (jamBooks.containsKey(r)) jamShown[r] = found[i]
+                drawJams()
+                val main = route?.let { jamShown[it] } ?: emptyList()
+                Log.i(TAG, "route jams: " + main.size + " slow stretches on the route, " + main.sumOf { it.to - it.from }.toInt() +
+                    " m of " + (route?.meters?.toInt() ?: 0) + "; " + wanted.size + " routes looked at with " + flows.size +
+                    " traffic lines, " + steps + " steps matched")
+            }
+        }
+        // traffic changes: another look in a while, whether the map moves or not
+        scheduleJams(45_000L)
+    }
+
+    /** The slow stretches on the lines of the routes; on a trip only what is still ahead of the car. */
+    private fun drawJams() {
+        jamDrawnAt = SystemClock.elapsedRealtime()
+        val features = JSONArray()
+        fun put(r: Router.Route, kind: String, from: Double) {
+            val book = jamBooks[r] ?: return
+            for (p in jamShown[r] ?: return) {
+                if (p.to <= from + 5.0) continue
+                val line = book.slice(max(p.from, from), p.to)
+                if (line.size >= 4) features.put(lineFeature(line, JSONObject().put("kind", kind).put("g", p.grade)))
+            }
+        }
+        val t = trip
+        if (t == null) for ((i, o) in options.withIndex()) if (i != chosen) put(o.route, "alt", 0.0)
+        route?.let { put(it, "main", if (t != null) shownAlong else 0.0) }
+        setSource("routejam", collection(features))
+    }
+
+    /** The line under the map that names whose data is on it: TomTom too while its traffic is shown. */
+    private fun updateAttribution() {
+        val base = getString(if (settings.satellite) R.string.attribution_sat else R.string.attribution_short)
+        val text = if (flowOn && tomtomKey.isNotEmpty()) "$base · TomTom" else base
+        (findViewById<View>(R.id.attribution) as? TextView)?.let { if (it.text.toString() != text) it.text = text }
     }
 
     private fun saveKey(key: String) {
@@ -2292,6 +2521,10 @@ class MainActivity : AppCompatActivity() {
         routeWaitsForFix = false
         setSource("route", EMPTY_FC)
         setSource("routehead", EMPTY_FC)
+        jamBooks.clear()
+        jamShown.clear()
+        jamRoutes = null
+        setSource("routejam", EMPTY_FC)
         decorate(null)
         drawEnforcement()
         updateBottom()
@@ -2626,6 +2859,12 @@ class MainActivity : AppCompatActivity() {
             routeTo?.let { e -> resolve(e)?.let { features.put(feature(it[1], it[0], JSONObject().put("kind", "b"))) } }
         }
         setSource("route", collection(features))
+        val shown: Any? = if (planning) options else route
+        if (shown !== jamRoutes) {
+            jamRoutes = shown
+            scheduleJams(1200L)
+        }
+        drawJams()
         if (st != null) {
             for (name in oldImages) {
                 try {
@@ -2793,7 +3032,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (st.arrived) {
             Log.i(TAG, "trip: arrived")
-            toast(R.string.trip_arrived)
+            arrive()
             endTrip()
             clearRoute()
         } else if (st.lost && !replaying && SystemClock.elapsedRealtime() - lastRerouteAt > 8000L) {
@@ -3374,6 +3613,19 @@ class MainActivity : AppCompatActivity() {
                 applyFlow()
             }
             "noroute" -> clearRoute()
+            // traffic made up along the route: a jam, a standstill, and the opposite roadway that must not count
+            "jamtest" -> route?.let { r ->
+                val line = RouteJams(r.coords)
+                val back = r.coords.toList().chunked(2).reversed().flatten().toDoubleArray()
+                jamDemo = listOf(
+                    RouteJams.Flow(line.slice(line.total * 0.20, line.total * 0.35), 0.6, false),
+                    RouteJams.Flow(line.slice(line.total * 0.35, line.total * 0.45), 0.3, false),
+                    RouteJams.Flow(line.slice(line.total * 0.70, line.total * 0.74), 0.1, false),
+                    RouteJams.Flow(back, 0.05, false),
+                )
+                lookForJams()
+            }
+            "arrive" -> arrive()
             "drive" -> startFreeReplay()
             "alternative" -> if (options.size > 1) choose((chosen + 1) % options.size) else Log.i(TAG, "no alternative routes")
             "trip" -> {
@@ -3564,6 +3816,15 @@ class MainActivity : AppCompatActivity() {
         return Place(CAMERA_ID, true, title, "pin", parts.joinToString(" · "), c.name, "", "", "", c.lat, c.lon, 0)
     }
 
+    /** At the end of the route: said aloud and shown. */
+    private fun arrive() {
+        toast(R.string.trip_arrived)
+        if (settings.voiceOn) {
+            assistant.chime()
+            assistant.say(drive.arrivedPhrase())
+        }
+    }
+
     // ------------------------------------------------- speed and its limit
 
     /** The speed badge: the limit of the road as a sign, the speed under it (red when over). */
@@ -3634,8 +3895,14 @@ class MainActivity : AppCompatActivity() {
         val now = SystemClock.elapsedRealtime()
         val moving = l.hasSpeed() && l.speed >= 4f && l.hasBearing()
         if (!moving) {
-            // a stop at a light keeps the badge; parking takes it away
-            if (now - movedAt > 90_000L) showDrive(null)
+            // a stop at a light keeps the badge, with the speed of this moment; parking takes it away
+            if (now - movedAt > 90_000L) {
+                showDrive(null)
+            } else if (speedBadge.visibility == View.VISIBLE) {
+                val kmh = if (l.hasSpeed()) (l.speed * 3.6f).roundToInt() else 0
+                // a receiver that stands still drifts by a step or two: that is not a speed
+                showDrive(Drive.View(if (kmh < 4) 0 else kmh, drive.freeLimit, false, null, 0.0))
+            }
             return
         }
         movedAt = now
@@ -4291,6 +4558,7 @@ class MainActivity : AppCompatActivity() {
             lastHeadAt = now
             val head = t.slice(shownAlong, min(restFrom, t.total))
             setSource("routehead", if (head.size >= 4) collection(JSONArray().put(lineFeature(head, JSONObject()))) else EMPTY_FC)
+            if (now - jamDrawnAt >= 400L && route?.let { jamShown[it] }?.isNotEmpty() == true) drawJams()
         }
         val m = map
         if (tripFollow && m != null) {
@@ -4705,6 +4973,7 @@ class MainActivity : AppCompatActivity() {
         val d = db
         if (d == null) {
             buildingOrgs = emptyList()
+            buildingPlain = true
             showPlace(bare, moveCamera = false)
             return
         }
@@ -4733,17 +5002,21 @@ class MainActivity : AppCompatActivity() {
             // (a mall, a school, the only shop in it), else its address
             fun near(x: SearchDb.Described) = Geo.distanceM(b.lat, b.lon, x.lat, x.lon)
             val own = known.filter { it.name.isNotEmpty() }.minByOrNull { near(it) } ?: known.minByOrNull { near(it) }
-            // a house is not called by the name of a business registered in it
-            val homely = own?.kind in HOME_KINDS || (own?.kind.let { it == null || it == "yes" } && b.height <= 11.0 && ringArea(b.ring) <= 420.0)
-            val main = mainPlace(orgs, lone = !homely)
+            // a house is not called by the name of a business registered in it; but a small
+            // building with a shop, a cafe or a bank in it is that shop, not a house
+            val area = ringArea(b.ring)
+            val shop = orgs.any { it.grp in STOREFRONT_GROUPS }
+            val plain = own?.kind.let { it == null || it == "yes" }
+            val homely = own?.kind in HOME_KINDS || (plain && b.height <= 11.0 && area <= 420.0 && !shop)
+            val main = mainPlace(orgs, lone = !homely, small = plain && shop && area <= 700.0)
             val named = own?.name?.takeIf { it.isNotEmpty() }
             val title = named ?: main?.name ?: address?.name
             // the place's own details when the building goes by its name
             val by = main?.takeIf { named == null || it.name.equals(named, ignoreCase = true) }
-            val what = if (by != null && own?.kind.let { it == null || it == "yes" }) {
-                groupLabel(by.grp).ifEmpty { buildingKind(own, b) }
+            val what = if (by != null && plain) {
+                groupLabel(by.grp).ifEmpty { buildingKind(own, b, shop) }
             } else {
-                buildingKind(own, b)
+                buildingKind(own, b, shop)
             }
             // a big building often has no address point inside: then the address its main place
             // gives, or the one most of its organisations give
@@ -4752,6 +5025,14 @@ class MainActivity : AppCompatActivity() {
             } else {
                 streetOf(main?.addr ?: "").ifEmpty {
                     orgs.map { streetOf(it.addr) }.filter { it.isNotEmpty() }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: ""
+                }.ifEmpty {
+                    // the address point of a lot often stands by the street, away from the building
+                    val near = if (area >= 120.0) try {
+                        d.nearestAddress(b.lat, b.lon, 45.0)
+                    } catch (e: Exception) {
+                        null
+                    } else null
+                    if (near != null) listOf(near.name, near.addr).filter { it.isNotEmpty() }.joinToString(", ") else ""
                 }
             }
             val p = at.copy(
@@ -4762,7 +5043,9 @@ class MainActivity : AppCompatActivity() {
             )
             ui.post {
                 if (gen != buildingGen || isDestroyed) return@post
-                buildingOrgs = orgs
+                // a building that is one shop needs no list of the one organisation in it
+                buildingOrgs = if (by != null && orgs.size == 1) emptyList() else orgs
+                buildingPlain = title == null
                 showPlace(p, moveCamera = false)
                 Log.i(TAG, "building card: '" + p.name + "' (" + p.cat + "), " + orgs.size + " organisations" +
                     (if (named != null) ", named on the map" else if (main != null) ", known by a place in it" else "") +
@@ -4781,23 +5064,26 @@ class MainActivity : AppCompatActivity() {
      * The place a building is known by: a mall, a hospital or a campus in it; in a building with
      * few tenants a hotel, a supermarket, a school and the like; or, when [lone], its only organisation.
      */
-    private fun mainPlace(orgs: List<Place>, lone: Boolean): Place? {
+    private fun mainPlace(orgs: List<Place>, lone: Boolean, small: Boolean = false): Place? {
         val real = orgs.filter { it.grp !in MINOR_GROUPS }
         if (real.isEmpty()) return null
         fun best(xs: List<Place>) = xs.maxWithOrNull(compareBy<Place> { it.rank }.thenBy { -it.name.length })
         best(real.filter { it.grp == "mall" || it.grp == "hospital" || it.cat in CAMPUS_CATS })?.let { return it }
         if (real.size <= 6) best(real.filter { it.grp == "hotel" || it.grp == "religion" || it.cat in ANCHOR_CATS })?.let { return it }
-        return if (lone) real.singleOrNull() else null
+        if (lone) real.singleOrNull()?.let { return it }
+        // a small shop building with a few names for the same counter: the best known of them
+        return if (small && real.size <= 4) best(real.filter { it.grp in STOREFRONT_GROUPS }) else null
     }
 
     /** "Многоквартирный дом" for the map's kind of building; a house or a shed by its size when the map does not say. */
-    private fun buildingKind(own: SearchDb.Described?, b: Bld): String {
+    private fun buildingKind(own: SearchDb.Described?, b: Bld, shop: Boolean = false): String {
         val kinds = buildingKinds ?: resources.getStringArray(R.array.building_kinds).associate {
             it.substringBefore('|') to it.substringAfter('|')
         }.also { buildingKinds = it }
         own?.kind?.let { k -> kinds[k]?.let { return it } }
         val area = ringArea(b.ring)
         return when {
+            shop -> kinds["retail"] ?: getString(R.string.kind_building)
             area < 45.0 -> getString(R.string.kind_small_building)
             b.height <= 11.0 && area <= 420.0 -> getString(R.string.kind_house)
             else -> getString(R.string.kind_building)
@@ -4843,7 +5129,7 @@ class MainActivity : AppCompatActivity() {
     private fun showMapKind() {
         val sat = settings.satellite
         findViewById<ImageView>(R.id.btnSat).imageTintList = ColorStateList.valueOf(if (sat) Palette.accent else Palette.icon)
-        (findViewById<View>(R.id.attribution) as? TextView)?.setText(if (sat) R.string.attribution_sat else R.string.attribution_short)
+        updateAttribution()
     }
 
     private fun flat(ring: List<Point>): DoubleArray {
@@ -5025,6 +5311,9 @@ class MainActivity : AppCompatActivity() {
         /** Set when the language is changed in the settings: the new screen opens them again. */
         private var reopenSettings = false
         private var remade = false
+        /** A place of one of these kinds has a counter and a door from the street: the building is known by it. */
+        private val STOREFRONT_GROUPS = setOf("grocery", "pharmacy", "fuel", "hotel", "food", "fastfood", "cafe", "bank", "bar", "shop", "auto", "mall")
+
         private val HOME_KINDS = setOf("house", "detached", "residential", "apartments", "terrace", "semidetached_house", "bungalow", "dormitory")
         // places that do not say what a building is
         private val MINOR_GROUPS = setOf("toilets", "atm", "charging", "area", "street", "park", "other")

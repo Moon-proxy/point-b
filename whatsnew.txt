@@ -1,12 +1,18 @@
 [ru]
-• Маршрут снова виден целиком: пробки рисуются под ним.
-• Расстояние в поиске считается от вас, а не от середины карты.
-• В поездке можно включить вид сверху (2D) — он запоминается, метка машины круглая.
+• Затор красится прямо на линии маршрута — и на запасных маршрутах.
+• Пробки нарисованы заново: линии идут по самой дороге, оба направления рядом.
+• Карточка магазина показывает сам магазин, а не «жилой дом»; есть адрес и время на машине.
+• На стоянке скорость показывает ноль.
+• В конце маршрута голос говорит «Вы у места назначения».
 [en]
-• The route is seen whole again: traffic is drawn under it.
-• Distances in search are counted from you, not from the middle of the map.
-• A trip can be watched from above (2D); the choice is remembered and the car mark is round.
+• A jam is painted right on the route line, and on the alternative routes.
+• Traffic is redrawn: the lines follow the road itself, both directions side by side.
+• A shop's card shows the shop, not "a house", with its address and the time by car.
+• A parked car shows zero speed.
+• At the end of the route the voice says you have arrived.
 [uk]
-• Маршрут знову видно повністю: затори малюються під ним.
-• Відстань у пошуку рахується від вас, а не від середини карти.
-• У поїздці можна ввімкнути вигляд згори (2D) — він запам'ятовується, мітка авто кругла.
+• Затор фарбується прямо на лінії маршруту — і на запасних маршрутах.
+• Затори намальовано наново: лінії йдуть по самій дорозі, обидва напрямки поруч.
+• Картка магазину показує сам магазин, а не «житловий будинок»; є адреса й час автомобілем.
+• На стоянці швидкість показує нуль.
+• Наприкінці маршруту голос каже «Ви прибули до місця призначення».

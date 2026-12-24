@@ -76,7 +76,7 @@
     <string name="trip_lights_left">lights: %1$d</string>
     <string name="trip_rerouting">You left the route — rebuilding</string>
     <string name="trip_reroute_failed">Could not rebuild the route</string>
-    <string name="trip_arrived">You have arrived</string>
+    <string name="trip_arrived">You have arrived at your destination</string>
     <string name="trip_finish_line">to the end of the route</string>
     <string name="key511_hint">paste the key</string>
     <string name="key511_save">Save</string>
@@ -325,6 +325,7 @@
     <string name="grp_office">Office</string>
     <string name="grp_other">Place</string>
     <string name="place_phone">☎ %1$s</string>
+    <string name="place_drive">By car %1$s · %2$s</string>
     <string name="place_email">✉ %1$s</string>
     <string name="no_mail_app">No mail app</string>
 </resources>

@@ -76,7 +76,7 @@
     <string name="trip_lights_left">світлофорів: %1$d</string>
     <string name="trip_rerouting">Ви зійшли з маршруту — перебудовую</string>
     <string name="trip_reroute_failed">Не вдалося перебудувати маршрут</string>
-    <string name="trip_arrived">Ви приїхали</string>
+    <string name="trip_arrived">Ви прибули до місця призначення</string>
     <string name="trip_finish_line">до кінця маршруту</string>
     <string name="key511_hint">вставте ключ</string>
     <string name="key511_save">Зберегти</string>
@@ -327,6 +327,7 @@
     <string name="grp_office">Офіс</string>
     <string name="grp_other">Місце</string>
     <string name="place_phone">☎ %1$s</string>
+    <string name="place_drive">Автомобілем %1$s · %2$s</string>
     <string name="place_email">✉ %1$s</string>
     <string name="no_mail_app">Немає поштової програми</string>
 </resources>

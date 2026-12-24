@@ -306,6 +306,39 @@ add(id="trees-2d", type="circle", source="treepts", minzoom=15.5, layout={"visib
 road_layers("bridge")
 path_and_rail("bridge")
 
+# ------------------------------------------------------------- traffic ---
+# Traffic from TomTom as data (vector flow tiles), drawn here as lines of our own: on the road,
+# as wide as the road is important, the two directions of a two-way road side by side. The app
+# switches the layer on when the user has given a key (TrafficFlow.kt adds it to the requests);
+# until then nothing is asked of TomTom. "traffic_level" is the speed as a share of the speed
+# of the free road. A line of TomTom's runs the way the cars drive, so a positive offset puts
+# it on the right, where they drive here.
+FLOW_LEVEL = ["to-number", ["coalesce", ["get", "traffic_level"], 1]]
+FLOW_SLOW, FLOW_JAM, FLOW_STILL = 0.75, 0.45, 0.2
+FLOW_COLORS = ("#2fb344", "#f59f00", "#e03131", "#8b1a1a")       # free, slow, jam, standing
+FLOW_BIG = ["Motorway", "International road", "Major road"]
+FLOW_MID = ["Secondary road", "Connecting road", "Major local road"]
+FLOW_ROAD = ["match", ["get", "road_type"], FLOW_BIG, 1.0, FLOW_MID, 0.8, 0.6]
+FLOW_ONE_SIDE = ["==", ["get", "traffic_road_coverage"], "one_side"]
+FLOW_WIDE = ["*", FLOW_ROAD, ["case", FLOW_ONE_SIDE, 0.6, 1.0]]
+FLOW_ASIDE = ["*", FLOW_ROAD, ["case", FLOW_ONE_SIDE, ["case", ["has", "left_hand_traffic"], -0.38, 0.38], 0]]
+
+
+def flow_by_zoom(factor):
+    return ["interpolate", ["exponential", 1.5], ["zoom"],
+            9, ["*", 1.8, factor], 13, ["*", 3.6, factor], 16, ["*", 8.5, factor], 18, ["*", 16, factor]]
+
+
+add(id="flow-line", type="line", source="flowv", source_layer="Traffic flow", minzoom=9,
+    layout={"visibility": "none", "line-join": "round"},
+    paint={"line-color": ["case", ["has", "road_closure"], "#5c5f66",
+                          ["<", FLOW_LEVEL, FLOW_STILL], FLOW_COLORS[3],
+                          ["<", FLOW_LEVEL, FLOW_JAM], FLOW_COLORS[2],
+                          ["<", FLOW_LEVEL, FLOW_SLOW], FLOW_COLORS[1],
+                          FLOW_COLORS[0]],
+           "line-width": flow_by_zoom(FLOW_WIDE), "line-offset": flow_by_zoom(FLOW_ASIDE),
+           "line-opacity": 0.9})
+
 HEIGHT = ["coalesce", ["get", "render_height"], 5]
 # A building keeps its true height at every zoom: it does not grow as the map comes closer.
 # Coming closer, the raised buildings show through the flat ones (RISE) and take their place.
@@ -422,6 +455,16 @@ add(id="routehead-casing", type="line", source="routehead",
 add(id="routehead-line", type="line", source="routehead",
     layout={"line-cap": "round", "line-join": "round"},
     paint={"line-color": "#4b7bff", "line-width": zexp(1.4, 9, 3, 14, 6, 18, 12)})
+
+# Where traffic is slow on a route, that stretch of its line is painted over in the colour of
+# the jam (the app finds the stretches, RouteJams.kt); the rest of the line stays blue.
+JAM_COLOR = ["match", ["get", "g"], 1, FLOW_COLORS[1], 2, FLOW_COLORS[2], FLOW_COLORS[3]]
+add(id="route-jam-alt", type="line", source="routejam", filter=IS_OTHER_ROUTE,
+    layout={"line-cap": "butt", "line-join": "round"},
+    paint={"line-color": JAM_COLOR, "line-width": zexp(1.4, 9, 3, 14, 6, 18, 12), "line-opacity": 0.75})
+add(id="route-jam", type="line", source="routejam", filter=["!=", ["get", "kind"], "alt"],
+    layout={"line-cap": "butt", "line-join": "round"},
+    paint={"line-color": JAM_COLOR, "line-width": zexp(1.4, 9, 3, 14, 6, 18, 12)})
 
 # ------------------------------------------------------------------ labels --
 add(id="waterway-name", type="symbol", source_layer="waterway", minzoom=13,
@@ -630,6 +673,11 @@ style = {
         "enf": {"type": "geojson", "data": EMPTY},
         "fav": {"type": "geojson", "data": EMPTY},
         "routehead": {"type": "geojson", "data": EMPTY},
+        "routejam": {"type": "geojson", "data": EMPTY},
+        # TomTom's traffic as data, around Calgary only; asked for only while its layer is shown
+        "flowv": {"type": "vector", "minzoom": 6, "maxzoom": 16, "bounds": [-115.3, 50.5, -113.2, 51.6],
+                  "tiles": ["https://api.tomtom.com/traffic/map/4/tile/flow/relative/{z}/{x}/{y}.pbf?margin=0.05"],
+                  "attribution": "© TomTom"},
         "trees": {"type": "geojson", "data": EMPTY},
         "treepts": {"type": "geojson", "data": EMPTY},
         "bsel": {"type": "geojson", "data": EMPTY},
