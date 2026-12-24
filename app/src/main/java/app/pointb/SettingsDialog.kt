@@ -245,7 +245,7 @@ class SettingsDialog(
         for (kind in assistant.recordedKinds()) {
             val n = kind.drop(1).toIntOrNull() ?: 1
             val label = host.getString(if (kind.startsWith("f")) R.string.voice_recorded_f else R.string.voice_recorded_m, n)
-            labels.add(if (kind == "f1") host.getString(R.string.voice_recorded_best, label) else label)
+            labels.add(label)
             names.add("r$kind")
         }
         if (neural) {
@@ -359,7 +359,9 @@ class SettingsDialog(
         val t = TextView(ctx)
         t.setText(label)
         t.textSize = 16f
-        line.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // the label keeps its width; a long choice is cut short instead of squeezing the label
+        line.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        line.addView(View(ctx), LinearLayout.LayoutParams(dp(12), 1, 1f))
         line.addView(control, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return line
     }

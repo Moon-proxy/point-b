@@ -141,9 +141,8 @@
     <string name="assistant_language">Язык</string>
     <string name="assistant_voice">Голос</string>
     <string name="voice_default">По умолчанию</string>
-    <string name="voice_recorded_f">Записанный женский %1$d</string>
-    <string name="voice_recorded_m">Записанный мужской %1$d</string>
-    <string name="voice_recorded_best">%1$s (лучший)</string>
+    <string name="voice_recorded_f">Запись · женский %1$d</string>
+    <string name="voice_recorded_m">Запись · мужской %1$d</string>
     <string name="voice_female">Женский %1$d</string>
     <string name="voice_male">Мужской %1$d</string>
     <string name="voice_other">Голос %1$d</string>
