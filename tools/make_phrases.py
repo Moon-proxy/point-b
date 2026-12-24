@@ -24,7 +24,12 @@ import wave
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import phrases  # noqa: E402
+# PHRASE_LANG: "ru" (tools/phrases.py) or "uk" (tools/phrases_uk.py)
+LANG = os.environ.get("PHRASE_LANG", "ru")
+if LANG == "uk":
+    import phrases_uk as phrases  # noqa: E402
+else:
+    import phrases  # noqa: E402
 
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "work/report")
 TMP = os.path.abspath("work/tmp")
@@ -72,11 +77,15 @@ def silero_voices():
         for mid, v in models.items():
             pkg = (v.get("latest") or {}).get("package", "")
             log("silero model:", lang, mid, pkg)
-            if not pkg or not mid.startswith("v5") or "nostress" in mid:
+            if not pkg or "nostress" in mid:
                 continue
             if ONLY and not any(c.startswith("silero-%s-" % mid) for c in ONLY.values()):
                 continue
-            if lang == "ru" or "cis" in mid:
+            if LANG == "uk":
+                # the Ukrainian models, and the models of many languages that may have Ukrainian voices
+                if (lang == "ua" and re.match(r"^v[345]", mid)) or (mid.startswith("v5") and "cis" in mid):
+                    wanted.append((lang, mid, pkg))
+            elif mid.startswith("v5") and (lang == "ru" or "cis" in mid):
                 wanted.append((lang, mid, pkg))
     out = []
     for lang, mid, pkg in wanted:
@@ -90,30 +99,54 @@ def silero_voices():
             log("silero", mid, "failed to load:", e)
             continue
         speakers = list(getattr(model, "speakers", []) or [])
-        # the Russian models speak Russian with every voice; of the others only the ru_ voices do
-        if not re.match(r"^v5(_\d+)?_ru$", mid):
+        if LANG == "uk":
+            if lang != "ua":
+                log("silero", mid, "has the voices:", speakers)
+                speakers = [s for s in speakers if re.match(r"^(ukr|ua|uk)[_-]", s)]
+        elif not re.match(r"^v5(_\d+)?_ru$", mid):
+            # the Russian models speak Russian with every voice; of the others only the ru_ voices do
             speakers = [s for s in speakers if s.startswith("ru_")]
         speakers = [s for s in speakers if s != "random"]
         if ONLY:
             speakers = [s for s in speakers if "silero-%s-%s" % (mid, s) in ONLY.values()]
         log("silero", mid, "voices:", speakers)
-        licence = "CC BY-NC 4.0 (Silero)" if lang == "ru" and "cis" not in mid else "MIT (Silero CIS)"
+        licence = "MIT (Silero CIS)" if "cis" in mid else "CC BY-NC 4.0 (Silero)"
+
+        def spellings(text):
+            # Ukrainian has an apostrophe inside words; a model may know another sign for it, or none
+            if "'" not in text:
+                return [text]
+            return [text, text.replace("'", "\u02bc"), text.replace("'", "\u2019"), text.replace("'", "")]
 
         def make(m, spk):
             def say(text):
-                with torch.no_grad():
+                last = None
+                for t in spellings(text):
                     try:
-                        audio = m.apply_tts(text=text, speaker=spk, sample_rate=48000, put_accent=True, put_yo=True)
+                        with torch.no_grad():
+                            try:
+                                audio = m.apply_tts(text=t, speaker=spk, sample_rate=48000, put_accent=True, put_yo=True)
+                            except TypeError:
+                                audio = m.apply_tts(text=t, speaker=spk, sample_rate=48000)
+                        return np.asarray(audio, dtype=np.float32), 48000
                     except TypeError:
-                        audio = m.apply_tts(text=text, speaker=spk, sample_rate=48000)
-                return np.asarray(audio, dtype=np.float32), 48000
+                        raise
+                    except Exception as e:      # a sign the model does not know: the next spelling
+                        last = e
+                raise last
             return say
 
         def make_ssml(m, spk):
             def say(ssml):
-                with torch.no_grad():
-                    audio = m.apply_tts(ssml_text=ssml, speaker=spk, sample_rate=48000)
-                return np.asarray(audio, dtype=np.float32), 48000
+                last = None
+                for t in spellings(ssml):
+                    try:
+                        with torch.no_grad():
+                            audio = m.apply_tts(ssml_text=t, speaker=spk, sample_rate=48000)
+                        return np.asarray(audio, dtype=np.float32), 48000
+                    except Exception as e:
+                        last = e
+                raise last
             return say
 
         for s in speakers:
@@ -124,6 +157,8 @@ def silero_voices():
 
 
 def vosk_voices():
+    if LANG != "ru":
+        return []
     try:
         from vosk_tts import Model, Synth
     except Exception as e:
@@ -288,7 +323,7 @@ class Judge:
         cwd = os.getcwd()
         os.chdir(TMP)
         try:
-            self.asr = Model(model_name="vosk-model-small-ru-0.22")
+            self.asr = Model(model_name="vosk-model-small-uk-v3-small" if LANG == "uk" else "vosk-model-small-ru-0.22")
         finally:
             os.chdir(cwd)
         self.Rec = KaldiRecognizer
@@ -306,7 +341,7 @@ class Judge:
 
 def plain(t):
     t = t.lower().replace("ё", "е").replace("+", "")
-    return re.sub(r"[^а-я ]", "", t).split()
+    return re.sub(r"[^а-яіїєґ ]", "", t).split()
 
 
 def cer(said, heard):
@@ -386,7 +421,8 @@ def main():
         lines.append(line)
         log(line)
 
-    good = [v for v in voices if v.score > 0 and v.cer <= 0.2]
+    # the small Ukrainian recogniser errs more often on short phrases than the Russian one
+    good = [v for v in voices if v.score > 0 and v.cer <= (0.35 if LANG == "uk" else 0.2)]
     ranked = {k: sorted([v for v in good if v.kind == k], key=lambda v: -v.score) for k in ("f", "m")}
     with open(os.path.join(OUT, "scores.txt"), "w") as f:
         f.write("\n".join(sorted(lines, key=lambda s: -float(s.split("MOS ")[1].split()[0]))) + "\n")

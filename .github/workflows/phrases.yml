@@ -6,14 +6,17 @@ on:
   workflow_dispatch:
     inputs:
       compare:
-        description: "Compare every Russian voice again instead of recording the chosen ones"
+        description: "Compare every voice of the language again instead of recording the chosen ones"
         type: boolean
         default: false
+      lang:
+        description: "Language: ru or uk"
+        type: string
+        default: "ru"
   push:
     branches: [main]
     paths:
       - "tools/phrases.py"
-      - "tools/make_phrases.py"
       - "ci/phrases.sh"
       - ".github/workflows/phrases.yml"
 
@@ -31,7 +34,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       # the voices in the app: two women's, two men's (chosen by the comparison of December 2026)
-      PHRASE_VOICES: ${{ inputs.compare && '' || 'f1=silero-v5_6_ru-kseniya,f2=silero-v5_cis_base-ru_aigul,m1=silero-v5_6_ru-eugene,m2=silero-v5_cis_base-ru_marat' }}
+      PHRASE_LANG: ${{ inputs.lang || 'ru' }}
+      PHRASE_VOICES: ${{ (inputs.compare || inputs.lang == 'uk') && '' || 'f1=silero-v5_6_ru-kseniya,f2=silero-v5_cis_base-ru_aigul,m1=silero-v5_6_ru-eugene,m2=silero-v5_cis_base-ru_marat' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
