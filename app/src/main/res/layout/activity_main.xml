@@ -466,6 +466,18 @@
                 android:textIsSelectable="true"
                 android:textSize="15sp" />
 
+            <!-- a stop of public transport: its next departures, one to a line -->
+            <TextView
+                android:id="@+id/placeTransit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="10dp"
+                android:lineSpacingExtra="5dp"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
             <!-- the way by car from where the phone is -->
             <TextView
                 android:id="@+id/placeDrive"

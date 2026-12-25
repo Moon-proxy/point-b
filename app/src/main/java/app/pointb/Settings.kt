@@ -100,6 +100,16 @@ class Settings(context: Context) {
         get() = p.getStringSet("poi_groups", emptySet()) ?: emptySet()
         set(v) = p.edit().putStringSet("poi_groups", v).apply()
 
+    /** The stops of public transport are drawn on the map. */
+    var transitStops: Boolean
+        get() = p.getBoolean("transit_stops", true)
+        set(v) = p.edit().putBoolean("transit_stops", v).apply()
+
+    /** The buses and trains on the road are drawn on the map, and a stop says when they come: needs the network. */
+    var transitLive: Boolean
+        get() = p.getBoolean("transit_live", false)
+        set(v) = p.edit().putBoolean("transit_live", v).apply()
+
     /** City traffic cameras as a part of the traffic layer. */
     var trafficCams: Boolean
         get() = p.getBoolean("traffic_cams", false)

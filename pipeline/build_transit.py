@@ -238,7 +238,8 @@ def build(gtfs, db_path, bbox=None):
     used = [s for s in stop_rows if s in stop_routes]
     db.executemany("INSERT INTO tstop VALUES (?,?,?,?,?,?,?)", [
         (s, stop_rows[s][0], stop_rows[s][1], stop_rows[s][2], stop_rows[s][3],
-         ",".join(route_rows[i - 1][2] for i in sorted(stop_routes[s], key=route_order)), stop_kind.get(s, 3))
+         # a route comes once for each edition of the timetable in the feed: its number once
+         ",".join(dict.fromkeys(route_rows[i - 1][2] for i in sorted(stop_routes[s], key=route_order))), stop_kind.get(s, 3))
         for s in used])
     db.execute("CREATE INDEX tstop_at ON tstop (lat, lon)")
     db.execute("CREATE INDEX tstop_code ON tstop (code)")

@@ -22,6 +22,9 @@ adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || true
 adb logcat -G 16M || true
 adb logcat -c
+# The emulator's own launcher sometimes stops answering, and Android then puts its "isn't
+# responding" window over everything: it would cover every screenshot and take every key press.
+adb shell settings put global hide_error_dialogs 1 || true
 # A freshly booted emulator needs a moment before its network resolves names; the app's
 # first start downloads the data pack, so wait for that rather than test an offline start.
 for i in $(seq 1 45); do
@@ -306,6 +309,20 @@ launch "--es demo noroute";                      sleep 4
 launch "--es area calgary";                      sleep 22; shot 81-back-to-calgary
 launch "--es area delete";                       sleep 6
 
+# Public transport: the stops of the data pack on the map and the timetable of one of them; then
+# the live data (made-up feeds in the city's shape, ci/mocktransit, made for a moment the app is
+# told): live times at the stop, buses and trains on the map, the card of one, the settings.
+MOCKTRANSIT="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/ci/mocktransit/"
+launch "--es theme light --es cam '51.0455,-114.0655,16.8,0'";            sleep 12; shot 90-transit-stops
+launch "--es demo stop";                         sleep 6;  shot 91-stop-card-timetable
+launch "--es transitfeeds '$MOCKTRANSIT' --el transittime 1798300000 --es demo transiton"; sleep 14; shot 92-stop-card-live
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+launch "--es cam '51.0455,-114.0655,14.7,0'";    sleep 9;  shot 93-buses-on-the-map
+launch "--es cam '51.0455,-114.0655,15.6,50'";   sleep 10; shot 93a-buses-3d
+launch "--es demo bus";                          sleep 5;  shot 94-bus-card
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+launch "--es demo transitoff";                   sleep 3;  shot 95-buses-off
+
 applog() { adb logcat -d --pid="$(adb shell pidof -s $PKG | tr -d '\r')" > "work/report/$1" 2>/dev/null || adb logcat -d > "work/report/$1"; }
 applog logcat.txt
 # a crash leaves its story in the crash buffer, whatever process it was
@@ -367,6 +384,15 @@ grep -h -o "window [0-9x]* dp: .*" work/report/logcat.txt | uniq | head -6
 grep -q "dp: compact panels" work/report/logcat.txt || { echo "ERROR: a half-height window did not get the compact panels"; exit 1; }
 grep -q "home: set" work/report/logcat.txt || { echo "ERROR: a place was not made the home"; exit 1; }
 grep -q "home: route asked" work/report/logcat.txt || { echo "ERROR: the home button did not ask for a route"; exit 1; }
+grep -h -o "transit: .*" work/report/logcat.txt | head -24
+if grep -q "transit: [1-9][0-9]* stops on the map" work/report/logcat.txt; then
+  grep -q "transit: stop 5299 " work/report/logcat.txt || echo "WARNING: the stop nearest to the test's place is not 5299 any more"
+  grep -q -E "transit: departures at [0-9]+: [0-9]+ lines, [1-9] of them live" work/report/logcat.txt || { echo "ERROR: the stop did not show the live times of its buses"; exit 1; }
+  grep -q -E "transit: [1-9][0-9]* buses and trains on the road, [1-9][0-9]* of them on the map" work/report/logcat.txt || { echo "ERROR: no buses were drawn on the map from the live feed"; exit 1; }
+  grep -q "transit: card of '" work/report/logcat.txt || { echo "ERROR: the card of a bus did not open"; exit 1; }
+else
+  echo "ERROR: no stops of public transport were drawn (does the data pack have them?)"; exit 1
+fi
 grep -h -o "history: .*" work/report/logcat.txt | head -8
 grep -q -i -E "history: 1 places, the latest: calgary tower.*, visited on 3 days" work/report/logcat.txt || { echo "ERROR: three trips to a place on three days were not counted as three visits"; exit 1; }
 grep -h -o "often: .*" work/report/logcat.txt | head -4

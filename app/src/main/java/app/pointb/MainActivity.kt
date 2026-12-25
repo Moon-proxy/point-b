@@ -200,6 +200,9 @@ class MainActivity : AppCompatActivity() {
     private var tallList = false
     @Volatile private var houseTiles: HouseTiles? = null
     private var houseTilesOf: File? = null
+
+    /** The woods of the map, read from its archive for planting the trees. */
+    @Volatile private var woodTiles: WoodTiles? = null
     private val houseTilesMade = java.util.concurrent.atomic.AtomicInteger()
     private var buildingShown = false
     private lateinit var favorites: Favorites
@@ -373,6 +376,30 @@ class MainActivity : AppCompatActivity() {
 
     /** How many places visited often are marked on the map now. */
     private var oftenShown = 0
+
+    // ---- public transport: the stops of the data pack, the buses on the road from the city's live feeds
+    private lateinit var placeTransit: TextView
+    private val transitExec: ExecutorService = Executors.newSingleThreadExecutor()
+    private var tstopsKey = ""
+    private var tstopsShown = -1
+
+    /** The stop whose card is open, what the live feed last said of it and when. */
+    private var stopShown: SearchDb.TStop? = null
+    private var stopLive: List<TransitLive.Arrival> = emptyList()
+    private var stopLiveAt = 0L
+    private var stopLiveAsking = false
+
+    /** The buses and trains on the road as last heard of, when that was, and those drawn on the map now. */
+    private var buses: List<TransitLive.Vehicle> = emptyList()
+    private var busesAt = 0L
+    private var busesDrawn: List<TransitLive.Vehicle> = emptyList()
+    private var busesAsking = false
+
+    /** The routes by the name the live data gives them; filled on a worker thread before it is used here. */
+    @Volatile private var busRoutes: Map<String, SearchDb.TRoute> = emptyMap()
+
+    /** Test aid: the live feeds of the tests were made for this moment (seconds since 1970); their times are moved to now. */
+    private var transitFeedTime = 0L
 
     /** The trees are made for a close look (fewer, rounder) or for a look from further away. */
     private var treesNear = false
@@ -630,6 +657,7 @@ class MainActivity : AppCompatActivity() {
         placeHours = findViewById(R.id.placeHours)
         placeEntrance = findViewById(R.id.placeEntrance)
         placeImage = findViewById(R.id.placeImage)
+        placeTransit = findViewById(R.id.placeTransit)
         btnTraffic = findViewById(R.id.btnTraffic)
         btnFlow = findViewById(R.id.btnFlow)
         trafficOn = getSharedPreferences("pointb", Context.MODE_PRIVATE).getBoolean("traffic_on", true)
@@ -779,6 +807,8 @@ class MainActivity : AppCompatActivity() {
         // the place of the phone is wanted from the start: the lists count their distances from it
         if (tracker.hasPermission()) tracker.start()
         if (route != null || options.isNotEmpty()) scheduleJams(900L)
+        scheduleBuses(1500L)
+        if (stopShown != null) showDepartures()
         watchTheme()
     }
 
@@ -802,6 +832,8 @@ class MainActivity : AppCompatActivity() {
         // nobody looks at the route now: TomTom is not asked for its traffic until the app is back
         ui.removeCallbacks(jamRun)
         jamDueAt = 0L
+        ui.removeCallbacks(busRun)
+        ui.removeCallbacks(departuresRun)
         ui.removeCallbacks(trafficRunnable)
         ui.removeCallbacks(themeTick)
         ui.removeCallbacks(lightCheck)
@@ -1249,6 +1281,12 @@ class MainActivity : AppCompatActivity() {
                 Log.w(TAG, "houses: no tiles to read: $e")
                 null
             }
+            woodTiles = try {
+                WoodTiles(pk.tiles)
+            } catch (e: Exception) {
+                Log.w(TAG, "trees: no tiles to read the woods from: $e")
+                null
+            }
         }
         val houseLayers = try {
             JSONObject(json).optJSONObject("metadata")?.optJSONObject("pointb:houses")
@@ -1271,6 +1309,10 @@ class MainActivity : AppCompatActivity() {
                 drawEnforcement()
                 drawFound()
                 drawFavorites()
+                tstopsKey = ""
+                refreshTransitStops()
+                busesDrawn = emptyList()
+                drawBuses()
                 treesKey = ""
                 treesShown = false
                 refreshTrees()
@@ -1322,6 +1364,12 @@ class MainActivity : AppCompatActivity() {
             st.addImage("t-enf", Icons.marker(this, "camera", Color.parseColor("#9C36B5"), 26f))
             st.addImage("t-fav", Art.star(this))
             st.addImage("t-often", Art.often(this))
+            st.addImage("t-busstop", Art.transitStop(this, train = false))
+            st.addImage("t-station", Art.transitStop(this, train = true))
+            st.addImage("t-bus", Art.transitVehicle(this, train = false, pointer = false))
+            st.addImage("t-bus-go", Art.transitVehicle(this, train = false, pointer = true))
+            st.addImage("t-train", Art.transitVehicle(this, train = true, pointer = false))
+            st.addImage("t-train-go", Art.transitVehicle(this, train = true, pointer = true))
             st.addImage("t-stop", Art.stopSign(this))
             for (i in 0..2) st.addImage("win-$i", Art.windows(this, i))
         } catch (e: Exception) {
@@ -1411,6 +1459,319 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ------------------------------------------------------------ public transport
+
+    /** The part of the ground the screen shows: south, west, north, east; null before the map is laid out. */
+    private fun viewBox(): DoubleArray? {
+        val m = map ?: return null
+        val w = mapView.width.toFloat()
+        val h = mapView.height.toFloat()
+        if (w <= 0f || h <= 0f) return null
+        val c = m.cameraPosition.target ?: return null
+        val box = doubleArrayOf(c.latitude, c.longitude, c.latitude, c.longitude)
+        // with a tilted camera the top corners can land far away: start below the horizon
+        for (corner in arrayOf(PointF(0f, h * 0.2f), PointF(w, h * 0.2f), PointF(0f, h), PointF(w, h))) {
+            val ll = m.projection.fromScreenLocation(corner)
+            box[0] = min(box[0], ll.latitude)
+            box[1] = min(box[1], ll.longitude)
+            box[2] = max(box[2], ll.latitude)
+            box[3] = max(box[3], ll.longitude)
+        }
+        return box
+    }
+
+    /** The stops of public transport for the part of the map on the screen. */
+    private fun refreshTransitStops() {
+        val m = map ?: return
+        val d = db
+        if (style == null) return
+        if (d == null || !d.hasTransit || !settings.transitStops || m.cameraPosition.zoom < STOPS_ZOOM) {
+            if (tstopsKey.isNotEmpty()) setSource("tstops", EMPTY_FC)
+            tstopsKey = ""
+            return
+        }
+        val box = viewBox() ?: return
+        val key = String.format(Locale.ROOT, "%.4f,%.4f,%.4f,%.4f", box[0], box[1], box[2], box[3])
+        if (key == tstopsKey) return
+        tstopsKey = key
+        dbExec.execute {
+            val list = try {
+                d.transitStopsIn(box[0], box[1], box[2], box[3], 400)
+            } catch (e: Exception) {
+                Log.w(TAG, "transit: $e")
+                emptyList()
+            }
+            val features = JSONArray()
+            for (s in list) {
+                features.put(feature(s.lon, s.lat, JSONObject().put("ts", s.id).put("k", if (s.train) 0 else 3)
+                    .put("r", s.routes.take(4).joinToString(" · "))))
+            }
+            val json = collection(features)
+            ui.post {
+                if (tstopsKey != key || isDestroyed) return@post
+                setSource("tstops", json)
+                if (list.size != tstopsShown) {
+                    tstopsShown = list.size
+                    Log.i(TAG, "transit: " + list.size + " stops on the map")
+                }
+            }
+        }
+    }
+
+    /** The switches of public transport were turned. */
+    private fun transitChanged() {
+        tstopsKey = "?"
+        refreshTransitStops()
+        if (settings.transitLive) {
+            fetchBuses()
+        } else {
+            ui.removeCallbacks(busRun)
+            buses = emptyList()
+            drawBuses()
+        }
+        if (stopShown != null) showDepartures()
+    }
+
+    /** What the settings say under the switches of public transport. */
+    private fun transitNote(): String {
+        val d = db
+        val dates = d?.transitDates
+        if (d == null || !d.hasTransit || dates == null) return getString(R.string.transit_no_data)
+        val last = dates.second
+        return getString(R.string.transit_until, String.format(Locale.ROOT, "%02d.%02d.%04d", last % 100, last / 100 % 100, last / 10000))
+    }
+
+    /** The moment the live data is read against, seconds since 1970, and how far the times of the tests' feeds are moved. */
+    private fun liveShift(): Long = if (transitFeedTime > 0L) System.currentTimeMillis() / 1000 - transitFeedTime else 0L
+
+    private fun showStop(s: SearchDb.TStop) {
+        val kind = getString(if (s.train) R.string.transit_station else R.string.transit_stop, s.code)
+        val routes = if (s.routes.isEmpty()) "" else getString(R.string.transit_routes, s.routes.joinToString(", "))
+        val p = Place(TSTOP_ID, false, Transit.niceName(s.name), "transit", kind, routes, "", "", "", s.lat, s.lon, 0)
+        showPlace(p, moveCamera = false)
+        stopShown = s
+        stopLive = emptyList()
+        stopLiveAt = 0L
+        placeTransit.text = ""
+        Log.i(TAG, "transit: stop " + s.code + " '" + s.name + "', routes " + s.routes.joinToString(","))
+        showDepartures()
+    }
+
+    private val departuresRun = Runnable { showDepartures() }
+
+    /** One line of the list of departures. */
+    private class Due(val route: String, val head: String, val minutes: Int, val clock: Int, val live: Boolean)
+
+    /**
+     * The next departures from the stop whose card is open: by the timetable of the data pack,
+     * and, with the live data switched on, by what the buses on the road report - for the
+     * routes that report, the live times take the place of the timetable's.
+     */
+    private fun showDepartures() {
+        ui.removeCallbacks(departuresRun)
+        val s = stopShown ?: return
+        val d = db ?: return
+        val cal = java.util.Calendar.getInstance(Transit.ZONE)
+        val nowSec = cal.timeInMillis / 1000
+        val now = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+        val dates = IntArray(3)
+        val weekdays = IntArray(3)
+        for (i in 0..2) {
+            val c = cal.clone() as java.util.Calendar
+            c.add(java.util.Calendar.DAY_OF_YEAR, i - 1)
+            dates[i] = c.get(java.util.Calendar.YEAR) * 10000 + (c.get(java.util.Calendar.MONTH) + 1) * 100 + c.get(java.util.Calendar.DAY_OF_MONTH)
+            weekdays[i] = (c.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7        // Monday is 0
+        }
+        val live = if (settings.transitLive && SystemClock.elapsedRealtime() - stopLiveAt < 3 * 60_000L) stopLive else emptyList()
+        val shift = liveShift()
+        dbExec.execute {
+            val rows = ArrayList<Due>()
+            var fromLive = 0
+            try {
+                val liveRoutes = HashSet<String>()
+                val seen = HashMap<String, Int>()
+                for (a in live.sortedBy { it.time }) {
+                    val at = a.time + shift
+                    if (at < nowSec - 30 || at - nowSec > DEPARTURES_AHEAD * 60L) continue
+                    val trip = d.transitTrip(a.tripId)
+                    val route = trip?.first ?: d.transitRoutes[a.routeId]
+                    val short = route?.short ?: a.routeId.substringBefore('-')
+                    if (short.isEmpty()) continue
+                    val head = trip?.second ?: ""
+                    liveRoutes.add(short)
+                    val n = seen["$short|$head"] ?: 0
+                    if (n >= 2) continue
+                    seen["$short|$head"] = n + 1
+                    val wait = max(0L, (at - nowSec) / 60).toInt()
+                    rows.add(Due(short, head, wait, (now + wait) % 1440, true))
+                    fromLive++
+                }
+                for (t in d.departures(s.id, dates, weekdays, now, DEPARTURES_AHEAD, 2)) {
+                    if (t.route !in liveRoutes) rows.add(Due(t.route, t.head, t.minutes, t.clock, false))
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "transit: departures: $e")
+            }
+            rows.sortBy { it.minutes }
+            val out = rows.take(8)
+            val liveCount = fromLive
+            ui.post {
+                if (stopShown !== s || isDestroyed) return@post
+                val text = android.text.SpannableStringBuilder()
+                for (r in out) {
+                    if (text.isNotEmpty()) text.append("\n")
+                    val from = text.length
+                    text.append(r.route)
+                    text.setSpan(android.text.style.StyleSpan(Typeface.BOLD), from, text.length, 0)
+                    if (r.head.isNotEmpty()) text.append("  → ").append(Transit.niceName(r.head))
+                    text.append("  ·  ")
+                    val at = text.length
+                    text.append(if (r.minutes == 0) getString(R.string.transit_now) else getString(R.string.transit_in_min, r.minutes))
+                    text.setSpan(android.text.style.StyleSpan(Typeface.BOLD), at, text.length, 0)
+                    val tail = text.length
+                    if (r.live) {
+                        text.append("  ").append(getString(R.string.transit_live_mark))
+                        text.setSpan(android.text.style.ForegroundColorSpan(Palette.accent), tail, text.length, 0)
+                    } else {
+                        text.append("  ").append(String.format(Locale.ROOT, "%02d:%02d", r.clock / 60, r.clock % 60))
+                        text.setSpan(android.text.style.ForegroundColorSpan(Palette.text2), tail, text.length, 0)
+                    }
+                }
+                if (out.isEmpty()) text.append(getString(R.string.transit_none))
+                placeTransit.setTextColor(Palette.text)
+                placeTransit.text = text
+                placeTransit.visibility = View.VISIBLE
+                Log.i(TAG, "transit: departures at " + s.code + ": " + out.size + " lines, " + liveCount + " of them live" +
+                    (out.firstOrNull()?.let { ", the first: " + it.route + " in " + it.minutes + " min" } ?: ""))
+            }
+        }
+        if (started) ui.postDelayed(departuresRun, 30_000L)
+        // what the buses on the road say of this stop: asked when the card opens and about once a minute after
+        if (settings.transitLive && !stopLiveAsking && (stopLiveAt == 0L || SystemClock.elapsedRealtime() - stopLiveAt > 55_000L)) {
+            stopLiveAsking = true
+            transitExec.execute {
+                val got = try {
+                    Transit.arrivals(s.code)
+                } catch (e: Exception) {
+                    Log.i(TAG, "transit: no live arrivals: $e")
+                    null
+                }
+                ui.post {
+                    stopLiveAsking = false
+                    if (got == null || stopShown !== s || isDestroyed) return@post
+                    stopLive = got
+                    stopLiveAt = SystemClock.elapsedRealtime()
+                    Log.i(TAG, "transit: " + got.size + " live arrivals at stop " + s.code)
+                    showDepartures()
+                }
+            }
+        }
+    }
+
+    private val busRun = Runnable { fetchBuses() }
+
+    private fun scheduleBuses(delay: Long) {
+        ui.removeCallbacks(busRun)
+        if (settings.transitLive && started) ui.postDelayed(busRun, delay)
+    }
+
+    /** Asks the city where its buses and trains are; nothing is asked while the map is too far out to show them. */
+    private fun fetchBuses() {
+        ui.removeCallbacks(busRun)
+        if (!settings.transitLive || !started || isDestroyed) return
+        if (busesAsking || (map?.cameraPosition?.zoom ?: 0.0) < BUSES_ZOOM) {
+            scheduleBuses(BUSES_EVERY_MS)
+            return
+        }
+        busesAsking = true
+        val d = db
+        transitExec.execute {
+            val got = try {
+                Transit.vehicles()
+            } catch (e: Exception) {
+                Log.i(TAG, "transit: no live places of the buses: $e")
+                null
+            }
+            val routes = try {
+                d?.transitRoutes
+            } catch (e: Exception) {
+                null
+            }
+            ui.post {
+                busesAsking = false
+                if (isDestroyed) return@post
+                if (routes != null) busRoutes = routes
+                if (got != null && settings.transitLive) {
+                    buses = got
+                    busesAt = SystemClock.elapsedRealtime()
+                    drawBuses(say = true)
+                }
+                scheduleBuses(BUSES_EVERY_MS)
+            }
+        }
+    }
+
+    /** The buses and trains on the road, those of them the screen shows. */
+    private fun drawBuses(say: Boolean = false) {
+        val m = map ?: return
+        if (style == null) return
+        val box = viewBox()
+        val old = SystemClock.elapsedRealtime() - busesAt > 3 * 60_000L
+        if (!settings.transitLive || buses.isEmpty() || old || box == null || m.cameraPosition.zoom < BUSES_ZOOM) {
+            if (busesDrawn.isNotEmpty()) setSource("tbuses", EMPTY_FC)
+            busesDrawn = emptyList()
+            return
+        }
+        val padLat = (box[2] - box[0]) * 0.15
+        val padLon = (box[3] - box[1]) * 0.15
+        val nowSec = System.currentTimeMillis() / 1000
+        val shift = liveShift()
+        val shown = ArrayList<TransitLive.Vehicle>()
+        val features = JSONArray()
+        for (v in buses) {
+            if (v.lat < box[0] - padLat || v.lat > box[2] + padLat || v.lon < box[1] - padLon || v.lon > box[3] + padLon) continue
+            // a bus not heard of for five minutes is not where it was
+            if (v.time > 0L && nowSec - (v.time + shift) > 300L) continue
+            val route = busRoutes[v.routeId]
+            val number = route?.short ?: v.routeId.substringBefore('-')
+            val props = JSONObject().put("tb", shown.size).put("n", number).put("k", if (route?.train == true) 0 else 3)
+            if (!v.bearing.isNaN()) props.put("brg", v.bearing.toDouble())
+            features.put(feature(v.lon, v.lat, props))
+            shown.add(v)
+            if (shown.size >= 400) break
+        }
+        setSource("tbuses", collection(features))
+        busesDrawn = shown
+        if (say) Log.i(TAG, "transit: " + buses.size + " buses and trains on the road, " + shown.size + " of them on the map")
+    }
+
+    private fun showBus(v: TransitLive.Vehicle) {
+        val d = db
+        dbExec.execute {
+            val trip = try {
+                d?.transitTrip(v.tripId)
+            } catch (e: Exception) {
+                null
+            }
+            val route = trip?.first ?: busRoutes[v.routeId]
+            ui.post {
+                if (isDestroyed) return@post
+                val number = route?.short ?: v.routeId.substringBefore('-')
+                val title = getString(if (route?.train == true) R.string.transit_train else R.string.transit_bus, number)
+                val head = trip?.second ?: ""
+                val to = if (head.isNotEmpty()) getString(R.string.transit_to, Transit.niceName(head)) else Transit.niceName(route?.name ?: "")
+                val age = if (v.time > 0L) max(0L, System.currentTimeMillis() / 1000 - (v.time + liveShift())) else -1L
+                val seen = when {
+                    age < 0L -> ""
+                    age < 60L -> getString(R.string.transit_seen_s, age.toInt())
+                    else -> getString(R.string.transit_seen_min, (age / 60).toInt())
+                }
+                showPlace(Place(TBUS_ID, false, title, "transit", to, seen, "", "", "", v.lat, v.lon, 0), moveCamera = false)
+                Log.i(TAG, "transit: card of '" + title + "', " + to + ", " + seen)
+            }
+        }
+    }
+
     private val lookAroundRun = Runnable { lookAround() }
 
     /** What is done for the new view once the map has stopped: places, house numbers, trees. */
@@ -1425,6 +1786,8 @@ class MainActivity : AppCompatActivity() {
         val t3 = SystemClock.elapsedRealtime()
         if (category != null) refreshCategory(showList = false)
         update3dLabel()
+        refreshTransitStops()
+        drawBuses()
         val t4 = SystemClock.elapsedRealtime()
         // this runs on the thread that also moves the map under the finger: it has to be quick
         if (t4 - t0 >= 40L) {
@@ -1600,7 +1963,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val marks: List<Feature> = try {
-            m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "enf-icon", "found-dot", "fav-icon")
+            m.queryRenderedFeatures(RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), "enf-icon", "found-dot", "fav-icon", "tbus-icon", "tstop-icon")
         } catch (e: Exception) {
             emptyList()
         }
@@ -1609,6 +1972,25 @@ class MainActivity : AppCompatActivity() {
         val star = marks.firstOrNull { it.hasProperty("f") }
         if (star != null) {
             favorites.all().getOrNull(star.getNumberProperty("f").toInt())?.let { showPlace(it, moveCamera = false) }
+            return
+        }
+        val bus = marks.firstOrNull { it.hasProperty("tb") }
+        if (bus != null) {
+            busesDrawn.getOrNull(bus.getNumberProperty("tb").toInt())?.let { showBus(it) }
+            return
+        }
+        val stop = marks.firstOrNull { it.hasProperty("ts") }
+        if (stop != null) {
+            val id = stop.getNumberProperty("ts").toInt()
+            val d = db ?: return
+            dbExec.execute {
+                val s = try {
+                    d.transitStop(id)
+                } catch (e: Exception) {
+                    null
+                }
+                ui.post { if (s != null && !isDestroyed) showStop(s) }
+            }
             return
         }
         val often = marks.firstOrNull { it.hasProperty("h") }
@@ -2085,7 +2467,12 @@ class MainActivity : AppCompatActivity() {
     private fun showPlace(p: Place, moveCamera: Boolean) {
         val again = selected === p
         selected = p
-        val starable = p.id != INCIDENT_ID && p.id != CAMERA_ID
+        if (p.id != TSTOP_ID) {
+            stopShown = null
+            ui.removeCallbacks(departuresRun)
+            placeTransit.visibility = View.GONE
+        }
+        val starable = p.id != INCIDENT_ID && p.id != CAMERA_ID && p.id != TSTOP_ID && p.id != TBUS_ID
         placeFav.visibility = if (starable) View.VISIBLE else View.GONE
         placeFav.text = if (starable && favorites.has(p)) "★" else "☆"
         placeHome.visibility = placeFav.visibility
@@ -2096,7 +2483,7 @@ class MainActivity : AppCompatActivity() {
         placeTitle.text = shownName(p)
         placeWorks.visibility = if (p.id == INCIDENT_ID && p in roadWorkCards) View.VISIBLE else View.GONE
         val subtitle = when {
-            p.id == INCIDENT_ID || p.id == CAMERA_ID || p.id == BUILDING_ID || p.id == ROOM_ID -> p.cat
+            p.id == INCIDENT_ID || p.id == CAMERA_ID || p.id == BUILDING_ID || p.id == ROOM_ID || p.id == TSTOP_ID || p.id == TBUS_ID -> p.cat
             p.isAddress && p.id < 0 && p.name == getString(R.string.point_on_map) -> ""
             p.isAddress -> getString(R.string.kind_address)
             else -> {
@@ -2217,6 +2604,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun hidePlace() {
         selected = null
+        stopShown = null
+        ui.removeCallbacks(departuresRun)
+        placeTransit.visibility = View.GONE
         if (buildingShown) setSource("bsel", EMPTY_FC)
         buildingShown = false
         clearEntrances()
@@ -4012,6 +4402,12 @@ class MainActivity : AppCompatActivity() {
                 requestRoute()
             }
         }
+        // the tests: the live feeds of public transport from an address of their own, made for a known moment
+        intent.getStringExtra("transitfeeds")?.let {
+            Transit.testBase = it.ifEmpty { null }
+            transitFeedTime = intent.getLongExtra("transittime", 0L)
+            Log.i(TAG, "transit: live data from " + (Transit.testBase ?: "the city") + ", made for " + transitFeedTime)
+        }
         // the tests: traffic data for the routes from an address of their own
         intent.getStringExtra("flowtiles")?.let {
             TrafficFlow.testTiles = it.ifEmpty { null }
@@ -4088,6 +4484,28 @@ class MainActivity : AppCompatActivity() {
                 historyDayShift += 1L
             }
             "zoomtest" -> zoomTest()
+            // public transport: the live data on; the card of the stop nearest to the middle of the map; the card of a bus
+            "transiton" -> {
+                settings.transitLive = true
+                transitChanged()
+            }
+            "transitoff" -> {
+                settings.transitLive = false
+                transitChanged()
+            }
+            "stop" -> {
+                val c = map?.cameraPosition?.target
+                val d = db
+                if (c != null && d != null) dbExec.execute {
+                    val s = try {
+                        d.transitStopNear(c.latitude, c.longitude)
+                    } catch (e: Exception) {
+                        null
+                    }
+                    ui.post { if (s != null) showStop(s) else Log.i(TAG, "transit: no stop near the middle of the map") }
+                }
+            }
+            "bus" -> busesDrawn.firstOrNull()?.let { showBus(it) } ?: Log.i(TAG, "transit: no bus on the map to show")
             // traffic made up along the route: a jam, a standstill, and the opposite roadway that must not count
             "jamtest" -> route?.let { r ->
                 val line = RouteJams(r.coords)
@@ -5231,28 +5649,17 @@ class MainActivity : AppCompatActivity() {
             floor(c.latitude * 600).toString() + "," + floor(c.longitude * 380) + (if (tilted) "t" else "f")
         }
         if (key == treesKey && !again) return
-        if (key != treesKey) {
-            // the woods of a new place may not be loaded yet: look once more in a moment
-            ui.postDelayed({ if (treesKey == key) refreshTrees(again = true) }, 1800L)
-        }
         treesKey = key
-        val woods = ArrayList<Trees.Wood>()
-        if (tilted) {
-            val shapes: List<Feature> = try {
-                m.queryRenderedFeatures(RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat()), "landcover-wood")
-            } catch (e: Exception) {
-                emptyList()
-            }
-            for (f in shapes) {
-                when (val g = f.geometry()) {
-                    is Polygon -> woods.add(Trees.Wood(g.coordinates().map { ring -> flat(ring) }))
-                    is MultiPolygon -> for (poly in g.coordinates()) woods.add(Trees.Wood(poly.map { ring -> flat(ring) }))
-                    else -> {}
-                }
-            }
-        }
+        val wt = woodTiles
+        // Nothing of this is done on this thread, which also moves the map under a finger: the
+        // woods are read from the map's archive and the trees are made on a worker thread.
         artExec.execute {
             try {
+                val woods: List<Trees.Wood> = if (tilted && wt != null) {
+                    wt.woods(c.longitude - 0.012, c.latitude - 0.0075, c.longitude + 0.012, c.latitude + 0.0075)
+                } else {
+                    emptyList()
+                }
                 val planted = d.treesIn(c.latitude - 0.0075, c.longitude - 0.012, c.latitude + 0.0075, c.longitude + 0.012, 7000)
                 val solid = when {
                     !tilted -> EMPTY_FC
@@ -5789,6 +6196,9 @@ class MainActivity : AppCompatActivity() {
             onArea = { chooseArea(it) },
             onCheckData = { checkForUpdate(force = true) },
             onDeleteAlberta = { deleteAlberta() },
+            transitNote = transitNote(),
+            transitReady = db?.hasTransit == true,
+            onTransit = { transitChanged() },
         ).show()
     }
 
@@ -5852,6 +6262,18 @@ class MainActivity : AppCompatActivity() {
             "place of worship", "station", "bus station", "post office", "clinic", "fuel",
         )
         private const val ROOM_ID = -6L
+        private const val TSTOP_ID = -7L
+        private const val TBUS_ID = -8L
+
+        /** The stops are drawn from this zoom on, the buses from this one. */
+        private const val STOPS_ZOOM = 14.6
+        private const val BUSES_ZOOM = 11.5
+
+        /** The live places of the buses are asked for this often while they are shown. */
+        private const val BUSES_EVERY_MS = 20_000L
+
+        /** A stop lists the departures of the next this many minutes. */
+        private const val DEPARTURES_AHEAD = 180
         private val FOOD = setOf(
             "restaurant", "cafe", "fast_food", "food_court", "bar", "pub", "ice_cream", "bakery", "confectionery",
             "coffee", "deli", "tea", "chocolate", "pastry",

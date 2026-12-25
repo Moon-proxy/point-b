@@ -56,6 +56,11 @@ class SettingsDialog(
     private val onArea: (String) -> Unit,
     private val onCheckData: () -> Unit,
     private val onDeleteAlberta: () -> Unit,
+    /** What to say under the switches of public transport: how long the timetable holds, or that the data has none. */
+    private val transitNote: String,
+    /** The data on the phone has public transport in it. */
+    private val transitReady: Boolean,
+    private val onTransit: () -> Unit,
 ) {
     /** The offline voice model: whether it is on the phone, and how to get it. */
     interface VoiceHost {
@@ -219,6 +224,26 @@ class SettingsDialog(
             })
         }
 
+        // ---- public transport
+        box.addView(header(R.string.settings_transit))
+        box.addView(switch(R.string.transit_stops, settings.transitStops) {
+            settings.transitStops = it
+            onTransit()
+        })
+        box.addView(switch(R.string.transit_live, settings.transitLive) {
+            settings.transitLive = it
+            onTransit()
+        })
+        if (transitReady) {
+            if (transitNote.isNotEmpty()) box.addView(note(transitNote))
+        } else {
+            // the data on the phone is older than this part of the app: a tap looks for newer data
+            box.addView(action(transitNote) {
+                dialog?.dismiss()
+                onCheckData()
+            })
+        }
+
         // ---- what the map shows
         box.addView(header(R.string.settings_map))
         fun layersText(): String {
@@ -350,6 +375,16 @@ class SettingsDialog(
         v.setPadding(side, dp(8), side, dp(8))
         tappable(v)
         v.setOnClickListener { tapped() }
+        return v
+    }
+
+    /** A line of small grey text that explains the setting above it. */
+    private fun note(text: String): TextView {
+        val v = TextView(ctx)
+        v.text = text
+        v.textSize = 13f
+        v.setTextColor(Palette.text2)
+        v.setPadding(side, dp(2), side, dp(8))
         return v
     }
 

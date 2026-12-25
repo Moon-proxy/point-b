@@ -347,6 +347,147 @@ class SearchDb(file: File) : Closeable {
         return out
     }
 
+    // ------------------------------------------------------------ public transport
+
+    /** False for a data pack built before public transport was put into it. */
+    val hasTransit: Boolean = columns("tstop").contains("code") && columns("ttime").contains("times")
+
+    /** A stop: [code] is the number the transit agency knows it by; [routes] the numbers of the routes that call, in order. */
+    class TStop(val id: Int, val code: String, val name: String, val lat: Double, val lon: Double, val routes: List<String>, val train: Boolean)
+
+    /** A route: its number as riders know it, its name; [train]: light rail, not a bus. */
+    class TRoute(val id: Int, val short: String, val name: String, val train: Boolean)
+
+    /** A departure from a stop: in how many minutes from now, and at what time of the day (minutes after midnight). */
+    class Departure(val route: String, val train: Boolean, val head: String, val minutes: Int, val clock: Int)
+
+    private fun readStop(c: Cursor): TStop =
+        // a route may be in the list once for each edition of the timetable: each number once
+        TStop(c.getInt(0), c.getString(1), c.getString(2), c.getDouble(3), c.getDouble(4),
+            c.getString(5).split(',').filter { it.isNotEmpty() }.distinct(), c.getInt(6) == 0)
+
+    /** The stops in a part of the map, the train stations first. */
+    fun transitStopsIn(south: Double, west: Double, north: Double, east: Double, limit: Int): List<TStop> {
+        if (!hasTransit) return emptyList()
+        val out = ArrayList<TStop>()
+        val args = arrayOf(south.toString(), north.toString(), west.toString(), east.toString(), limit.toString())
+        db.rawQuery("SELECT id, code, name, lat, lon, routes, kind FROM tstop WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? " +
+            "ORDER BY kind, id LIMIT ?", args).use { c ->
+            while (c.moveToNext()) out.add(readStop(c))
+        }
+        return out
+    }
+
+    fun transitStop(id: Int): TStop? {
+        if (!hasTransit) return null
+        return db.rawQuery("SELECT id, code, name, lat, lon, routes, kind FROM tstop WHERE id = ?", arrayOf(id.toString())).use { c ->
+            if (c.moveToFirst()) readStop(c) else null
+        }
+    }
+
+    /** The stop nearest to a point, within some hundreds of metres. */
+    fun transitStopNear(lat: Double, lon: Double): TStop? =
+        transitStopsIn(lat - 0.004, lon - 0.006, lat + 0.004, lon + 0.006, 400)
+            .minByOrNull { (it.lat - lat) * (it.lat - lat) + (it.lon - lon) * (it.lon - lon) * 0.4 }
+
+    /** The routes by the name the transit agency gives them in its data (its "route id"). */
+    val transitRoutes: Map<String, TRoute> by lazy {
+        val out = HashMap<String, TRoute>()
+        if (hasTransit) {
+            try {
+                db.rawQuery("SELECT id, rid, short, name, kind FROM troute", null).use { c ->
+                    while (c.moveToNext()) out[c.getString(1)] = TRoute(c.getInt(0), c.getString(2), c.getString(3), c.getInt(4) == 0)
+                }
+            } catch (e: Exception) {
+            }
+        }
+        out
+    }
+
+    private val transitRoutesById: Map<Int, TRoute> by lazy { transitRoutes.values.associateBy { it.id } }
+
+    private val transitHeads: Map<Int, String> by lazy {
+        val out = HashMap<Int, String>()
+        if (hasTransit) {
+            try {
+                db.rawQuery("SELECT id, text FROM thead", null).use { c ->
+                    while (c.moveToNext()) out[c.getInt(0)] = c.getString(1)
+                }
+            } catch (e: Exception) {
+            }
+        }
+        out
+    }
+
+    /** The route and the destination of a trip the live data names; null for a trip the timetable of this pack does not know. */
+    fun transitTrip(tripId: String): Pair<TRoute, String>? {
+        if (!hasTransit || tripId.isEmpty()) return null
+        return db.rawQuery("SELECT route, head FROM ttrip WHERE tid = ?", arrayOf(tripId)).use { c ->
+            if (!c.moveToFirst()) return@use null
+            val route = transitRoutesById[c.getInt(0)] ?: return@use null
+            Pair(route, transitHeads[c.getInt(1)] ?: "")
+        }
+    }
+
+    /** The kinds of day ("services") that run on a date (20261224; [weekday]: 0 Monday). */
+    private fun servicesOn(date: Int, weekday: Int): Set<Int> {
+        val exceptions = HashMap<Int, Int>()
+        db.rawQuery("SELECT svc, kind FROM tsvcx WHERE day = ?", arrayOf(date.toString())).use { c ->
+            while (c.moveToNext()) exceptions[c.getInt(0)] = c.getInt(1)
+        }
+        val out = HashSet<Int>()
+        db.rawQuery("SELECT id, days, first, last FROM tsvc", null).use { c ->
+            while (c.moveToNext()) {
+                if (TransitLive.runs(c.getInt(1), c.getInt(2), c.getInt(3), exceptions[c.getInt(0)] ?: 0, date, weekday)) out.add(c.getInt(0))
+            }
+        }
+        return out
+    }
+
+    /**
+     * The next departures from a stop by the timetable. [dates] and [weekdays]: yesterday,
+     * today and tomorrow (trips that began before midnight still run after it); [now]: minutes
+     * after today's midnight. Of each route and destination the next [each] departures, all
+     * within [ahead] minutes, the soonest first.
+     */
+    fun departures(stop: Int, dates: IntArray, weekdays: IntArray, now: Int, ahead: Int, each: Int): List<Departure> {
+        if (!hasTransit) return emptyList()
+        val running = Array(3) { servicesOn(dates[it], weekdays[it]) }
+        val found = HashMap<String, ArrayList<Departure>>()
+        db.rawQuery("SELECT route, head, svc, times FROM ttime WHERE stop = ?", arrayOf(stop.toString())).use { c ->
+            while (c.moveToNext()) {
+                val route = transitRoutesById[c.getInt(0)] ?: continue
+                val head = transitHeads[c.getInt(1)] ?: ""
+                val svc = c.getInt(2)
+                var times: IntArray? = null
+                for (day in 0..2) {
+                    if (svc !in running[day]) continue
+                    val list = times ?: TransitLive.unpack(c.getBlob(3)).also { times = it }
+                    val shift = (day - 1) * 1440
+                    for (t in list) {
+                        val wait = t + shift - now
+                        if (wait < 0 || wait > ahead) continue
+                        // the same bus under two editions of the timetable is one bus
+                        val key = route.short + "\u0000" + head
+                        val group = found.getOrPut(key) { ArrayList() }
+                        if (group.none { it.minutes == wait }) group.add(Departure(route.short, route.train, head, wait, ((t + shift) % 1440 + 1440) % 1440))
+                    }
+                }
+            }
+        }
+        val out = ArrayList<Departure>()
+        for (group in found.values) out.addAll(group.sortedBy { it.minutes }.take(each))
+        out.sortBy { it.minutes }
+        return out
+    }
+
+    /** The days the timetable of this pack holds for, as 20261130 and 20270314; null when it has none. */
+    val transitDates: Pair<Int, Int>? by lazy {
+        val a = meta["transit_first"]?.toIntOrNull() ?: 0
+        val b = meta["transit_last"]?.toIntOrNull() ?: 0
+        if (hasTransit && a > 0 && b > 0) Pair(a, b) else null
+    }
+
     /** Doors of a building, as mapped in OpenStreetMap. */
     fun entrances(bld: Long): List<Entrance> {
         if (!hasBuildings || bld <= 0) return emptyList()

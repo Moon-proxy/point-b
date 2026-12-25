@@ -1,21 +1,12 @@
 [ru]
-• Пробки на маршруте видны по всей его линии: цвет плавно переходит из синего в жёлтый и красный. Работает и тогда, когда пробки на карте выключены.
-• Места, куда вы часто ездите, отмечены на карте своим знаком.
-• Деревья стали округлыми, без ступенек.
-• Увеличение и уменьшение карты облегчено.
-• История поездок: нажмите на пустую строку поиска — появятся места, куда вы ездили.
-• Настройки стали аккуратнее.
+• Общественный транспорт Калгари: остановки на карте, по нажатию — ближайшие отправления по расписанию. В настройках можно включить автобусы и поезда на карте и время прибытия онлайн. Нужны свежие данные карты.
+• Убрана главная причина замираний карты при увеличении и уменьшении.
+• Пробки на маршруте видны по всей его линии, цвет меняется плавно; места, куда вы часто ездите, отмечены знаком; деревья стали округлыми.
 [en]
-• Traffic on a route shows along its whole line: the colour runs smoothly from blue into yellow and red. It works with the traffic switched off for the map too.
-• The places you often drive to have their own mark on the map.
-• The trees are round now, with no steps.
-• Zooming the map in and out is lighter.
-• Trip history: tap the empty search box to see the places you drove to.
-• The settings are tidier.
+• Calgary's public transport: stops on the map, tap one for its next departures by the timetable. In the settings you can switch on buses and trains on the map and live arrival times. Newer map data is needed.
+• The main cause of the map freezing while zooming in and out is removed.
+• Traffic on a route shows along its whole line, in colours that change smoothly; the places you often drive to have a mark; the trees are round.
 [uk]
-• Затори на маршруті видно по всій його лінії: колір плавно переходить із синього в жовтий і червоний. Працює й тоді, коли затори на карті вимкнено.
-• Місця, куди ви часто їздите, позначено на карті своїм знаком.
-• Дерева стали округлими, без сходинок.
-• Збільшення і зменшення карти полегшено.
-• Історія поїздок: торкніться порожнього рядка пошуку — з'являться місця, куди ви їздили.
-• Налаштування стали охайнішими.
+• Громадський транспорт Калгарі: зупинки на карті, за дотиком — найближчі відправлення за розкладом. У налаштуваннях можна ввімкнути автобуси й потяги на карті та час прибуття онлайн. Потрібні свіжі дані карти.
+• Усунено головну причину завмирань карти під час збільшення і зменшення.
+• Затори на маршруті видно по всій його лінії, колір змінюється плавно; місця, куди ви часто їздите, позначено знаком; дерева стали округлими.

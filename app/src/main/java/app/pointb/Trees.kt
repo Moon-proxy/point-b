@@ -17,7 +17,7 @@ object Trees {
     private const val K = 0.63                 // cos of Calgary's latitude: keeps the grid square and fixed
     private const val CELL = 13.0              // metres between trees
 
-    /** A wood: its outer ring and holes, each lon, lat, lon, lat, ... with a bounding box. */
+    /** A wood: its outer rings and holes, each lon, lat, lon, lat, ... with a bounding box. */
     class Wood(val rings: List<DoubleArray>) {
         var west = 180.0
         var east = -180.0
@@ -25,14 +25,14 @@ object Trees {
         var north = -90.0
 
         init {
-            val outer = rings.firstOrNull()
-            if (outer != null) {
+            // every ring counts: a wood may come as several patches, each with a ring of its own
+            for (ring in rings) {
                 var i = 0
-                while (i + 1 < outer.size) {
-                    if (outer[i] < west) west = outer[i]
-                    if (outer[i] > east) east = outer[i]
-                    if (outer[i + 1] < south) south = outer[i + 1]
-                    if (outer[i + 1] > north) north = outer[i + 1]
+                while (i + 1 < ring.size) {
+                    if (ring[i] < west) west = ring[i]
+                    if (ring[i] > east) east = ring[i]
+                    if (ring[i + 1] < south) south = ring[i + 1]
+                    if (ring[i + 1] > north) north = ring[i + 1]
                     i += 2
                 }
             }

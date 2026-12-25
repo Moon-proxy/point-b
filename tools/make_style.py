@@ -604,6 +604,26 @@ add(id="fav-icon", type="symbol", source="fav", minzoom=8,
     layout={"icon-image": ["case", ["has", "h"], "t-often", "t-fav"], "icon-size": zlin(8, 0.6, 13, 0.9, 17, 1.1),
             "icon-allow-overlap": True, "icon-ignore-placement": True})
 
+# Public transport: the stops (a station of the trains is "k" 0) with the numbers of their routes
+# from close by, and the buses and trains on the road, each a disc with the number of its route
+# and a tip that shows where it heads ("brg", when the vehicle says so).
+add(id="tstop-icon", type="symbol", source="tstops", minzoom=14.6,
+    layout={"icon-image": ["case", ["==", ["get", "k"], 0], "t-station", "t-busstop"],
+            "icon-size": zlin(14.6, 0.55, 16.5, 0.85, 18, 1.0),
+            "icon-allow-overlap": True, "icon-ignore-placement": True,
+            "text-field": ["step", ["zoom"], "", 16.6, ["get", "r"]], "text-font": MED, "text-size": 10.5,
+            "text-anchor": "top", "text-offset": [0, 1.15], "text-optional": True, "text-padding": 2},
+    paint={"text-color": "#1864ab", "text-halo-color": HALO, "text-halo-width": 1.5})
+add(id="tbus-icon", type="symbol", source="tbuses", minzoom=11.5,
+    layout={"icon-image": ["case", ["==", ["get", "k"], 0], ["case", ["has", "brg"], "t-train-go", "t-train"],
+                           ["case", ["has", "brg"], "t-bus-go", "t-bus"]],
+            "icon-rotate": ["coalesce", ["get", "brg"], 0], "icon-rotation-alignment": "map",
+            "icon-pitch-alignment": "viewport", "icon-size": zlin(11.5, 0.55, 14, 0.8, 17, 1.0),
+            "icon-allow-overlap": True, "icon-ignore-placement": True,
+            "text-field": ["get", "n"], "text-font": MED, "text-size": zlin(11.5, 7.5, 14, 10, 17, 12.5),
+            "text-allow-overlap": True, "text-ignore-placement": True},
+    paint={"text-color": "#ffffff"})
+
 # Enforcement cameras (red light, speed).
 add(id="enf-icon", type="symbol", source="enf", minzoom=11,
     layout={"icon-image": ["match", ["get", "kind"], "red", "t-enf-red", "t-enf"],
@@ -694,6 +714,8 @@ style = {
         "found": {"type": "geojson", "data": EMPTY},
         "enf": {"type": "geojson", "data": EMPTY},
         "fav": {"type": "geojson", "data": EMPTY},
+        "tstops": {"type": "geojson", "data": EMPTY},
+        "tbuses": {"type": "geojson", "data": EMPTY},
         "routehead": {"type": "geojson", "data": EMPTY},
         "routejam": {"type": "geojson", "data": EMPTY},
         # TomTom's traffic as data, within Alberta; asked for only while its layer is shown
@@ -736,6 +758,7 @@ DARK = {
     "#cdc6ba": "#2e3238", "#d6d0c6": "#30343b", "#d2cec7": "#2a2e34", "#dfe2e4": "#2c3138",
     "#7d756c": "#302d2a", "#8a7566": "#3a302a", "#74777b": "#2c2f33", "#8f6a5c": "#3d2c27",
     "#7a5a3c": "#3a2f25", "#5f9a4e": "#234a2b", "#6fae5a": "#2a5631", "#4f8a47": "#1d4026", "#87bd6e": "#2f5f37",
+    "#1864ab": "#74c0fc",
     "#4e8a45": "#1f4427", "#8fca74": "#3a6f40", "#5f9440": "#2a4a24", "#a6cf6c": "#476f38",
     "#3f7d49": "#1a3c26", "#78b96f": "#33653c", "#2e6a41": "#163524", "#5f9f66": "#2b573a",
 }

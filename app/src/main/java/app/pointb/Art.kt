@@ -41,6 +41,78 @@ object Art {
     }
 
     /**
+     * A stop of public transport: a rounded square with a bus seen from the front, blue for a
+     * bus stop; red, with the wire over its roof, for a train station.
+     */
+    fun transitStop(context: Context, train: Boolean, sizeDp: Float = 22f): Bitmap {
+        val d = context.resources.displayMetrics.density
+        val size = (sizeDp * d).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val u = size / 22f
+        val body = if (train) Color.parseColor("#C92A2A") else Color.parseColor("#1971C2")
+        p.color = Color.WHITE
+        c.drawRoundRect(android.graphics.RectF(0f, 0f, size.toFloat(), size.toFloat()), 5.5f * u, 5.5f * u, p)
+        p.color = body
+        c.drawRoundRect(android.graphics.RectF(1.4f * u, 1.4f * u, size - 1.4f * u, size - 1.4f * u), 4.3f * u, 4.3f * u, p)
+        // the vehicle from the front: its body, the windscreen cut out of it, two lamps, two wheels
+        p.color = Color.WHITE
+        val top = if (train) 6.6f * u else 5.2f * u
+        c.drawRoundRect(android.graphics.RectF(5.4f * u, top, 16.6f * u, 16.2f * u), 2.2f * u, 2.2f * u, p)
+        c.drawRect(6.6f * u, 15.6f * u, 9.0f * u, 17.8f * u, p)
+        c.drawRect(13.0f * u, 15.6f * u, 15.4f * u, 17.8f * u, p)
+        if (train) {
+            // the wire and the arm that reaches up to it
+            c.drawRect(5.0f * u, 3.6f * u, 17.0f * u, 4.6f * u, p)
+            c.drawRect(10.5f * u, 4.2f * u, 11.5f * u, 7.0f * u, p)
+        }
+        p.color = body
+        c.drawRoundRect(android.graphics.RectF(6.8f * u, top + 1.5f * u, 15.2f * u, 11.4f * u), 1.0f * u, 1.0f * u, p)
+        c.drawCircle(7.6f * u, 13.8f * u, 0.95f * u, p)
+        c.drawCircle(14.4f * u, 13.8f * u, 0.95f * u, p)
+        return bmp
+    }
+
+    /**
+     * A bus (blue) or a train (red) on the road: a disc the map writes the number of the route
+     * on. With [pointer] a tip stands out of its upper edge: the map turns the picture so that
+     * the tip shows where the vehicle is heading.
+     */
+    fun transitVehicle(context: Context, train: Boolean, pointer: Boolean, sizeDp: Float = 38f): Bitmap {
+        val d = context.resources.displayMetrics.density
+        val size = (sizeDp * d).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = size / 2f
+        val u = size / 38f
+        val body = if (train) Color.parseColor("#D6336C") else Color.parseColor("#1C7ED6")
+        val disc = 12.5f * u
+        if (pointer) {
+            val tip = Path()
+            tip.moveTo(r, 1.2f * u)
+            tip.lineTo(r + 7.4f * u, r - 8.6f * u)
+            tip.lineTo(r - 7.4f * u, r - 8.6f * u)
+            tip.close()
+            p.color = Color.WHITE
+            p.style = Paint.Style.FILL_AND_STROKE
+            p.strokeWidth = 2.6f * u
+            p.strokeJoin = Paint.Join.ROUND
+            c.drawPath(tip, p)
+            p.style = Paint.Style.FILL
+            p.color = body
+            c.drawPath(tip, p)
+        }
+        p.style = Paint.Style.FILL
+        p.color = Color.WHITE
+        c.drawCircle(r, r, disc + 1.5f * u, p)
+        p.color = body
+        c.drawCircle(r, r, disc, p)
+        return bmp
+    }
+
+    /**
      * A place visited often: a violet disc in a white ring, and on it the sign of things done
      * before - a clock whose rim is an arrow going round, back in time.
      */
