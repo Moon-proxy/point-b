@@ -346,6 +346,12 @@ class MainActivity : AppCompatActivity() {
     /** What is known of the jams on each route that is on the map; a route is told by being the same object. */
     private val jamBooks = java.util.IdentityHashMap<Router.Route, RouteJams>()
     private val jamShown = java.util.IdentityHashMap<Router.Route, List<RouteJams.Piece>>()
+
+    /** The same jams as short pieces of line, each in its own shade: what is painted on the route. */
+    private val jamTints = java.util.IdentityHashMap<Router.Route, List<RouteJams.Tint>>()
+
+    /** TomTom's traffic along the routes, asked for by the app itself whatever the map shows. */
+    private val routeTraffic = RouteTraffic { z, x, y -> TrafficFlow.routeTile(tomtomApi, z, x, y) }
     private val jamExec: ExecutorService = Executors.newSingleThreadExecutor()
     private var jamDueAt = 0L
     private var jamRanAt = 0L
@@ -364,6 +370,18 @@ class MainActivity : AppCompatActivity() {
 
     /** The place the destination of the route was taken from: what a trip to it is remembered as. */
     private var routeToPlace: Place? = null
+
+    /** How many places visited often are marked on the map now. */
+    private var oftenShown = 0
+
+    /** The trees are made for a close look (fewer, rounder) or for a look from further away. */
+    private var treesNear = false
+
+    /** What the trees source holds now, as a number: the same trees are not handed to the map again. */
+    private var treesMark = 0L
+
+    /** Test aid: the trips that follow are counted as made this many days later. */
+    private var historyDayShift = 0L
 
     /** The building in the card has no name: its title is only what kind of building it is. */
     private var buildingPlain = false
@@ -760,6 +778,7 @@ class MainActivity : AppCompatActivity() {
         }
         // the place of the phone is wanted from the start: the lists count their distances from it
         if (tracker.hasPermission()) tracker.start()
+        if (route != null || options.isNotEmpty()) scheduleJams(900L)
         watchTheme()
     }
 
@@ -780,6 +799,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         started = false
+        // nobody looks at the route now: TomTom is not asked for its traffic until the app is back
+        ui.removeCallbacks(jamRun)
+        jamDueAt = 0L
         ui.removeCallbacks(trafficRunnable)
         ui.removeCallbacks(themeTick)
         ui.removeCallbacks(lightCheck)
@@ -1170,12 +1192,16 @@ class MainActivity : AppCompatActivity() {
                     lastIdleWork = now
                 }
                 applyBuildingMode(m.cameraPosition.tilt < FLAT_TILT)
-                if (flowOwnLines && (route != null || options.isNotEmpty())) scheduleJams(1300L)
-                refreshPois()
-                refreshHouseNumbers()
-                refreshTrees()
-                if (category != null) refreshCategory(showList = false)
-                update3dLabel()
+                if (gliding || (freeFollow && freeRunning)) {
+                    lookAround()
+                } else {
+                    // A finger that zooms stops for a moment between two moves, and the map calls
+                    // that "standing still". The work that follows a stop (new house numbers,
+                    // places, trees) would then run right into the next move and make it stutter:
+                    // it waits until the map has stood for a moment, and is dropped if it moves again.
+                    ui.removeCallbacks(lookAroundRun)
+                    ui.postDelayed(lookAroundRun, LOOK_AROUND_MS)
+                }
             }
         })
         m.addOnCameraMoveListener(object : MapLibreMap.OnCameraMoveListener {
@@ -1198,6 +1224,7 @@ class MainActivity : AppCompatActivity() {
                 // following the car until the "my location" button is pressed.
                 if (reason == 1 && trip != null) tripFollow = false
                 if (reason == 1) freeFollow = false
+                ui.removeCallbacks(lookAroundRun)
             }
         })
         m.addOnMapLongClickListener(object : MapLibreMap.OnMapLongClickListener {
@@ -1294,6 +1321,7 @@ class MainActivity : AppCompatActivity() {
             st.addImage("t-enf-red", Icons.marker(this, "camera", Color.parseColor("#E03131"), 26f))
             st.addImage("t-enf", Icons.marker(this, "camera", Color.parseColor("#9C36B5"), 26f))
             st.addImage("t-fav", Art.star(this))
+            st.addImage("t-often", Art.often(this))
             st.addImage("t-stop", Art.stopSign(this))
             for (i in 0..2) st.addImage("win-$i", Art.windows(this, i))
         } catch (e: Exception) {
@@ -1344,14 +1372,17 @@ class MainActivity : AppCompatActivity() {
     private fun addHouses(st: Style, meta: JSONObject) {
         if (houseTiles == null) return
         try {
-            st.addSource(
-                CustomGeometrySource(
-                    "houses",
-                    // tiles of zoom 15 and 16, the latter stretched for closer looks
-                    CustomGeometrySourceOptions().withMinZoom(15).withMaxZoom(16).withClip(true).withBuffer(32).withTolerance(0.1f),
-                    houseProvider,
-                ),
+            val houses = CustomGeometrySource(
+                "houses",
+                // tiles of zoom 15 and 16, the latter stretched for closer looks
+                CustomGeometrySourceOptions().withMinZoom(15).withMaxZoom(16).withClip(true).withBuffer(32).withTolerance(0.1f),
+                houseProvider,
             )
+            // By its habit the map would also keep the tiles of zoom 15 ready behind those of 16,
+            // "to have something to show sooner": every house made twice. They are made on this
+            // phone in a moment, so there is nothing to gain and a lot of work to save.
+            houses.prefetchZoomDelta = 0
+            st.addSource(houses)
             val before = meta.optString("before")
             val defs = meta.getJSONArray("layers")
             for (i in 0 until defs.length()) {
@@ -1378,6 +1409,83 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Log.w(TAG, "houses: $e")
         }
+    }
+
+    private val lookAroundRun = Runnable { lookAround() }
+
+    /** What is done for the new view once the map has stopped: places, house numbers, trees. */
+    private fun lookAround() {
+        if (isDestroyed || style == null) return
+        val t0 = SystemClock.elapsedRealtime()
+        refreshPois()
+        val t1 = SystemClock.elapsedRealtime()
+        refreshHouseNumbers()
+        val t2 = SystemClock.elapsedRealtime()
+        refreshTrees()
+        val t3 = SystemClock.elapsedRealtime()
+        if (category != null) refreshCategory(showList = false)
+        update3dLabel()
+        val t4 = SystemClock.elapsedRealtime()
+        // this runs on the thread that also moves the map under the finger: it has to be quick
+        if (t4 - t0 >= 40L) {
+            Log.i(TAG, "slow: the look around took " + (t4 - t0) + " ms (places " + (t1 - t0) + ", house numbers " + (t2 - t1) +
+                ", trees " + (t3 - t2) + ", the rest " + (t4 - t3) + ")")
+        }
+    }
+
+    /**
+     * Test aid: zooms out and in a few times, as fingers do, and says how smooth it was: the
+     * longest waits between two frames of the map, and the longest waits of the thread that
+     * handles the fingers.
+     */
+    private fun zoomTest() {
+        val m = map ?: return
+        val mapGaps = ArrayList<Long>()
+        val uiGaps = ArrayList<Long>()
+        var lastMap = 0L
+        var lastUi = 0L
+        var running = true
+        val frames = object : MapView.OnDidFinishRenderingFrameListener {
+            override fun onDidFinishRenderingFrame(fully: Boolean, frameEncodingTime: Double, frameRenderingTime: Double) {
+                val now = SystemClock.elapsedRealtime()
+                if (lastMap != 0L) mapGaps.add(now - lastMap)
+                lastMap = now
+            }
+        }
+        val beat = object : Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                val now = SystemClock.elapsedRealtime()
+                if (lastUi != 0L) uiGaps.add(now - lastUi)
+                lastUi = now
+                if (running) Choreographer.getInstance().postFrameCallback(this)
+            }
+        }
+        mapView.addOnDidFinishRenderingFrameListener(frames)
+        Choreographer.getInstance().postFrameCallback(beat)
+        val zooms = doubleArrayOf(15.2, 18.6, 15.2, 18.6, 16.4)
+        var step = 0
+        fun next() {
+            if (step >= zooms.size || isDestroyed) {
+                running = false
+                mapView.removeOnDidFinishRenderingFrameListener(frames)
+                fun worst(a: List<Long>) = a.sortedDescending().take(5).joinToString(" ")
+                Log.i(TAG, "zoom test: " + mapGaps.size + " frames of the map, the longest waits " + worst(mapGaps) + " ms, " +
+                    mapGaps.count { it >= 150L } + " of 150 ms or more; the screen's thread: " + uiGaps.size + " beats, the longest waits " +
+                    worst(uiGaps) + " ms, " + uiGaps.count { it >= 100L } + " of 100 ms or more")
+                return
+            }
+            val z = zooms[step++]
+            m.animateCamera(CameraUpdateFactory.zoomTo(z), 1300, object : MapLibreMap.CancelableCallback {
+                override fun onCancel() {
+                    ui.postDelayed({ next() }, 250L)
+                }
+
+                override fun onFinish() {
+                    ui.postDelayed({ next() }, 250L)
+                }
+            })
+        }
+        next()
     }
 
     private fun setSource(id: String, geojson: String) {
@@ -1501,6 +1609,11 @@ class MainActivity : AppCompatActivity() {
         val star = marks.firstOrNull { it.hasProperty("f") }
         if (star != null) {
             favorites.all().getOrNull(star.getNumberProperty("f").toInt())?.let { showPlace(it, moveCamera = false) }
+            return
+        }
+        val often = marks.firstOrNull { it.hasProperty("h") }
+        if (often != null) {
+            history.all().getOrNull(often.getNumberProperty("h").toInt())?.let { showPlace(it, moveCamera = false) }
             return
         }
         val enf = marks.firstOrNull { it.hasProperty("e") }
@@ -1813,6 +1926,7 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton(R.string.history_clear_yes) { _, _ ->
                 history.clear()
                 Log.i(TAG, "history: cleared")
+                drawFavorites()
                 hideResults()
                 toast(R.string.history_cleared)
             }
@@ -1854,8 +1968,12 @@ class MainActivity : AppCompatActivity() {
         val p = (from ?: Place(History.HISTORY_ID, true, to.name, "pin", "", "", "", "", "", to.lat, to.lon, 0))
             .copy(lat = to.lat, lon = to.lon, bld = 0, image = "")
         if (p.id == INCIDENT_ID || p.id == CAMERA_ID) return
-        history.add(p)
-        Log.i(TAG, "history: " + history.all().size + " places, the latest: " + p.name)
+        // the day by the clock of the phone: two trips to a place on one day are one visit
+        val zone = java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis())
+        val today = Math.floorDiv(System.currentTimeMillis() + zone, 86_400_000L) + historyDayShift
+        history.add(p, today)
+        Log.i(TAG, "history: " + history.all().size + " places, the latest: " + p.name + ", visited on " + history.visits(0) + " days")
+        drawFavorites()
     }
 
     // ------------------------------------------------------ category chips
@@ -2586,9 +2704,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Lays the traffic lines around the screen over the routes on the map and paints the slow
-     * stretches on the routes' own lines. What was learnt of a stretch stays for some minutes
-     * after the map has moved away from it.
+     * Asks TomTom for the traffic along the routes on the map (their own tiles of data, whatever
+     * the map shows and whether the traffic is switched on for the map or not), lays it over
+     * the routes and paints the slow stretches on the routes' own lines. Asked again every two
+     * minutes while a route is on the map.
      */
     private fun lookForJams() {
         jamDueAt = 0L
@@ -2597,27 +2716,47 @@ class MainActivity : AppCompatActivity() {
         route?.let { wanted.add(it) }
         if (trip == null) for (o in options) if (wanted.none { it === o.route }) wanted.add(o.route)
         val demo = jamDemo
-        if ((!flowOwnLines && demo == null) || wanted.isEmpty()) {
+        val live = (tomtomKey.isNotEmpty() && !TrafficFlow.refused) || TrafficFlow.testTiles != null
+        if ((!live && demo == null) || wanted.isEmpty()) {
             if (jamBooks.isNotEmpty() || jamShown.isNotEmpty()) {
                 jamBooks.clear()
                 jamShown.clear()
+                jamTints.clear()
                 drawJams()
             }
             return
         }
         val now = SystemClock.elapsedRealtime()
         jamRanAt = now
-        val flows = demo ?: flowLines()
         jamBooks.keys.retainAll { k -> wanted.any { it === k } }
         jamShown.keys.retainAll { k -> wanted.any { it === k } }
+        jamTints.keys.retainAll { k -> wanted.any { it === k } }
         val books = wanted.map { r -> jamBooks.getOrPut(r) { RouteJams(r.coords) } }
+        // on a trip only what is still ahead of the car is asked for
+        val ahead = if (trip != null && route != null) max(0.0, shownAlong - 200.0) else 0.0
         jamExec.execute {
             var steps = 0
+            var lines = 0
+            var said = ""
             val found = ArrayList<List<RouteJams.Piece>>()
+            val tints = ArrayList<List<RouteJams.Tint>>()
             try {
-                for (b in books) {
-                    steps += b.update(flows, now)
-                    found.add(b.pieces(now))
+                for ((i, b) in books.withIndex()) {
+                    if (demo != null) {
+                        steps += b.update(demo, now)
+                        lines = demo.size
+                    } else {
+                        val look = routeTraffic.along(b, if (i == 0) ahead else 0.0, now)
+                        if (look.flows.isNotEmpty()) steps += b.update(look.flows, now, FlowTiles.near(look.zoom))
+                        lines += look.flows.size
+                        if (i == 0) {
+                            said = "; traffic of " + look.tiles + " tiles at zoom " + look.zoom + " (" + look.asked + " asked, " +
+                                look.came + " came, " + look.failed + " failed)"
+                        }
+                    }
+                    val pieces = b.pieces(now)
+                    found.add(pieces)
+                    tints.add(b.tints(pieces))
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "route jams: $e")
@@ -2625,28 +2764,38 @@ class MainActivity : AppCompatActivity() {
             }
             ui.post {
                 if (isDestroyed) return@post
-                for ((i, r) in wanted.withIndex()) if (jamBooks.containsKey(r)) jamShown[r] = found[i]
+                for ((i, r) in wanted.withIndex()) if (jamBooks.containsKey(r)) {
+                    jamShown[r] = found[i]
+                    jamTints[r] = tints[i]
+                }
                 drawJams()
                 val main = route?.let { jamShown[it] } ?: emptyList()
                 Log.i(TAG, "route jams: " + main.size + " slow stretches on the route, " + main.sumOf { it.to - it.from }.toInt() +
-                    " m of " + (route?.meters?.toInt() ?: 0) + "; " + wanted.size + " routes looked at with " + flows.size +
-                    " traffic lines, " + steps + " steps matched")
+                    " m of " + (route?.meters?.toInt() ?: 0) + "; " + wanted.size + " routes looked at with " + lines +
+                    " traffic lines, " + steps + " steps matched" + said)
             }
         }
         // traffic changes: another look in a while, whether the map moves or not
-        scheduleJams(45_000L)
+        if (started) scheduleJams(if (demo != null) 45_000L else JAM_REFRESH_MS)
     }
 
-    /** The slow stretches on the lines of the routes; on a trip only what is still ahead of the car. */
+    /**
+     * The slow stretches on the lines of the routes, each short piece in its own shade, so the
+     * colour runs from the route's blue into yellow and red and back; on a trip only what is
+     * still ahead of the car.
+     */
     private fun drawJams() {
         jamDrawnAt = SystemClock.elapsedRealtime()
         val features = JSONArray()
         fun put(r: Router.Route, kind: String, from: Double) {
             val book = jamBooks[r] ?: return
-            for (p in jamShown[r] ?: return) {
-                if (p.to <= from + 5.0) continue
-                val line = book.slice(max(p.from, from), p.to)
-                if (line.size >= 4) features.put(lineFeature(line, JSONObject().put("kind", kind).put("g", p.grade)))
+            val free = if (kind == "alt") ROUTE_ALT_COLOR else ROUTE_COLOR
+            for (t in jamTints[r] ?: return) {
+                if (t.to <= from + 5.0) continue
+                val line = if (t.from < from) book.slice(from, t.to) else t.line
+                if (line.size < 4) continue
+                val c = String.format(Locale.ROOT, "#%06x", RouteJams.color(t.slow, free))
+                features.put(lineFeature(line, JSONObject().put("kind", kind).put("c", c)))
             }
         }
         val t = trip
@@ -2827,6 +2976,7 @@ class MainActivity : AppCompatActivity() {
         setSource("routehead", EMPTY_FC)
         jamBooks.clear()
         jamShown.clear()
+        jamTints.clear()
         jamRoutes = null
         setSource("routejam", EMPTY_FC)
         decorate(null)
@@ -3862,6 +4012,14 @@ class MainActivity : AppCompatActivity() {
                 requestRoute()
             }
         }
+        // the tests: traffic data for the routes from an address of their own
+        intent.getStringExtra("flowtiles")?.let {
+            TrafficFlow.testTiles = it.ifEmpty { null }
+            jamDemo = null
+            routeTraffic.forget()
+            Log.i(TAG, "route jams: traffic data from " + (TrafficFlow.testTiles ?: "TomTom"))
+            if (route != null || options.isNotEmpty()) scheduleJams(300L)
+        }
         val testKey = intent.getStringExtra("key511")
         val testBase = intent.getStringExtra("base511")
         if (!testKey.isNullOrEmpty() && !testBase.isNullOrEmpty()) {
@@ -3926,6 +4084,10 @@ class MainActivity : AppCompatActivity() {
             // the tests: a route to the place of the open card; a tap on the second line of the history
             "routehere" -> selected?.let { setRouteEnd(it, isDestination = true) }
             "historygo" -> history.all().getOrNull(1)?.let { if (showHistory()) rowTapped(it) }
+            "nextday" -> {
+                historyDayShift += 1L
+            }
+            "zoomtest" -> zoomTest()
             // traffic made up along the route: a jam, a standstill, and the opposite roadway that must not count
             "jamtest" -> route?.let { r ->
                 val line = RouteJams(r.coords)
@@ -4369,10 +4531,22 @@ class MainActivity : AppCompatActivity() {
         Log.i(TAG, "favourites: " + favorites.all().size)
     }
 
+    /** The marks of the user's own places on the map: the starred ones, and those visited often. */
     private fun drawFavorites() {
         val features = JSONArray()
+        var often = 0
+        // a place that has a star already keeps the star alone
+        for ((i, p) in history.all().withIndex()) {
+            if (!history.isOften(i) || favorites.has(p) || favorites.isHome(p)) continue
+            features.put(feature(p.lon, p.lat, JSONObject().put("h", i)))
+            often++
+        }
         for ((i, p) in favorites.all().withIndex()) features.put(feature(p.lon, p.lat, JSONObject().put("f", i)))
         setSource("fav", collection(features))
+        if (often != oftenShown) {
+            oftenShown = often
+            Log.i(TAG, "often: $often places visited often are marked on the map")
+        }
     }
 
     private fun showFavorites() {
@@ -4871,7 +5045,7 @@ class MainActivity : AppCompatActivity() {
             lastHeadAt = now
             val head = t.slice(shownAlong, min(restFrom, t.total))
             setSource("routehead", if (head.size >= 4) collection(JSONArray().put(lineFeature(head, JSONObject()))) else EMPTY_FC)
-            if (now - jamDrawnAt >= 400L && route?.let { jamShown[it] }?.isNotEmpty() == true) drawJams()
+            if (now - jamDrawnAt >= 400L && route?.let { jamTints[it] }?.isNotEmpty() == true) drawJams()
         }
         val m = map
         if (tripFollow && m != null) {
@@ -5045,8 +5219,17 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val tilted = flatBuildings == false
-        // trees are planted again only after the map has moved a good way
-        val key = floor(c.latitude * 600).toString() + "," + floor(c.longitude * 380) + (if (tilted) "t" else "f")
+        // From close by, the trees around the middle of the screen are made with care and those
+        // further off are left out; from further away, more trees, each made simply. Between
+        // the two there is some slack, so the trees are not made again and again at the border.
+        if (pos.zoom >= 17.3) treesNear = true else if (pos.zoom < 17.0) treesNear = false
+        val near = tilted && treesNear
+        // trees are planted again only after the map has moved a good way (a shorter way from close by)
+        val key = if (near) {
+            floor(c.latitude * 1500).toString() + "," + floor(c.longitude * 950) + "n"
+        } else {
+            floor(c.latitude * 600).toString() + "," + floor(c.longitude * 380) + (if (tilted) "t" else "f")
+        }
         if (key == treesKey && !again) return
         if (key != treesKey) {
             // the woods of a new place may not be loaded yet: look once more in a moment
@@ -5071,15 +5254,24 @@ class MainActivity : AppCompatActivity() {
         artExec.execute {
             try {
                 val planted = d.treesIn(c.latitude - 0.0075, c.longitude - 0.012, c.latitude + 0.0075, c.longitude + 0.012, 7000)
-                val solid = if (tilted) Trees.build(woods, planted, c.latitude, c.longitude, 620.0, 2400) else EMPTY_FC
+                val solid = when {
+                    !tilted -> EMPTY_FC
+                    near -> Trees.build(woods, planted, c.latitude, c.longitude, 330.0, 1200, 110.0, 330.0)
+                    else -> Trees.build(woods, planted, c.latitude, c.longitude, 620.0, 2000, 0.0, 220.0)
+                }
                 val dots = if (tilted) EMPTY_FC else Trees.points(planted)
+                val mark = solid.hashCode().toLong() * 31 + dots.hashCode()
                 ui.post {
                     if (treesKey == key) {
-                        setSource("trees", solid)
-                        setSource("treepts", dots)
+                        // the second look at a place mostly finds the same trees: the map is not given them twice
+                        if (mark != treesMark || !treesShown) {
+                            setSource("trees", solid)
+                            setSource("treepts", dots)
+                            treesMark = mark
+                        }
                         treesShown = true
                         Log.i(TAG, "trees: " + planted.size + " of the city, " + woods.size + " woods, " +
-                            (solid.length + dots.length) / 1024 + " KB")
+                            (solid.length + dots.length) / 1024 + " KB" + (if (near) ", close-up" else ""))
                     }
                 }
             } catch (e: Exception) {
@@ -5615,6 +5807,16 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "PointB"
+
+        /** The colours of the chosen route's line and of the lines of the other routes (as in the style of the map). */
+        private const val ROUTE_COLOR = 0x4B7BFF
+        private const val ROUTE_ALT_COLOR = 0xB9C6E6
+
+        /** The map has to stand this long before the work for the new view begins. */
+        private const val LOOK_AROUND_MS = 230L
+
+        /** The traffic along a route on the map is asked for again this often. */
+        private const val JAM_REFRESH_MS = 120_000L
         private const val START_LAT = 51.0461
         private const val START_LON = -114.0652
         private const val TILT_3D = 50.0

@@ -416,11 +416,25 @@ add(id="bsel-3d", type="fill-extrusion", source="bsel", filter=["==", ["get", "k
            "fill-extrusion-base": ["get", "b"], "fill-extrusion-opacity": 1,
            "fill-extrusion-vertical-gradient": False})
 # Trees of the woods, raised by the app around the middle of the screen when the map is tilted.
+# A tree is a stack of slabs (Trees.kt). Each slab says which green its tree is ("c": three
+# leafy ones, 4 a conifer; 0 the trunk) and how high in the crown it sits ("s", 0 the bottom to
+# 1 the top): the crown gets lighter upwards, as a round thing lit from above does. No gradient
+# down each wall: with one, every slab would have a dark foot and the crown would be striped.
+TREE_SHADE = ["coalesce", ["get", "s"], 0.5]
+
+
+def tree_green(dark, light):
+    return ["interpolate", ["linear"], TREE_SHADE, 0, dark, 1, light]
+
+
 add(id="trees-3d", type="fill-extrusion", source="trees", minzoom=15.4,
-    paint={"fill-extrusion-color": ["match", ["get", "c"], 0, "#7a5a3c", 1, "#5f9a4e", 2, "#6fae5a", 3, "#4f8a47",
-                                    "#87bd6e"],
+    paint={"fill-extrusion-color": ["match", ["get", "c"], 0, "#7a5a3c",
+                                    1, tree_green("#4e8a45", "#8fca74"),
+                                    2, tree_green("#5f9440", "#a6cf6c"),
+                                    3, tree_green("#3f7d49", "#78b96f"),
+                                    tree_green("#2e6a41", "#5f9f66")],
            "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": ["get", "b"],
-           "fill-extrusion-vertical-gradient": True, "fill-extrusion-opacity": 1})
+           "fill-extrusion-vertical-gradient": False, "fill-extrusion-opacity": 1})
 
 
 # --------------------------------------- road reports and routes of the app ---
@@ -464,7 +478,9 @@ add(id="routehead-line", type="line", source="routehead",
 
 # Where traffic is slow on a route, that stretch of its line is painted over in the colour of
 # the jam (the app finds the stretches, RouteJams.kt); the rest of the line stays blue.
-JAM_COLOR = ["match", ["get", "g"], 1, FLOW_COLORS[1], 2, FLOW_COLORS[2], FLOW_COLORS[3]]
+# Each short piece comes with its own colour ("c"): the app shades them so the blue of the route
+# runs into the yellow and red of a jam and back out of it, with no sharp border.
+JAM_COLOR = ["to-color", ["get", "c"], FLOW_COLORS[2]]
 add(id="route-jam-alt", type="line", source="routejam", filter=IS_OTHER_ROUTE,
     layout={"line-cap": "butt", "line-join": "round"},
     paint={"line-color": JAM_COLOR, "line-width": zexp(1.4, 9, 3, 14, 6, 18, 12), "line-opacity": 0.75})
@@ -583,9 +599,9 @@ add(id="found-label", type="symbol", source="found", minzoom=12.5,
             "text-anchor": "top", "text-offset": [0, 0.8], "text-max-width": 8, "text-padding": 3},
     paint={"text-color": "#c92a2a", "text-halo-color": HALO, "text-halo-width": 1.6})
 
-# Starred places.
+# The user's own places: the starred ones, and those visited often (they come with "h").
 add(id="fav-icon", type="symbol", source="fav", minzoom=8,
-    layout={"icon-image": "t-fav", "icon-size": zlin(8, 0.6, 13, 0.9, 17, 1.1),
+    layout={"icon-image": ["case", ["has", "h"], "t-often", "t-fav"], "icon-size": zlin(8, 0.6, 13, 0.9, 17, 1.1),
             "icon-allow-overlap": True, "icon-ignore-placement": True})
 
 # Enforcement cameras (red light, speed).
@@ -720,6 +736,8 @@ DARK = {
     "#cdc6ba": "#2e3238", "#d6d0c6": "#30343b", "#d2cec7": "#2a2e34", "#dfe2e4": "#2c3138",
     "#7d756c": "#302d2a", "#8a7566": "#3a302a", "#74777b": "#2c2f33", "#8f6a5c": "#3d2c27",
     "#7a5a3c": "#3a2f25", "#5f9a4e": "#234a2b", "#6fae5a": "#2a5631", "#4f8a47": "#1d4026", "#87bd6e": "#2f5f37",
+    "#4e8a45": "#1f4427", "#8fca74": "#3a6f40", "#5f9440": "#2a4a24", "#a6cf6c": "#476f38",
+    "#3f7d49": "#1a3c26", "#78b96f": "#33653c", "#2e6a41": "#163524", "#5f9f66": "#2b573a",
 }
 DARK_HALO = {"#ffffff": "#15181c", "#f7f4ee": "#1a1d21", "#fff6dc": "#3a3220"}
 

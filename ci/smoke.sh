@@ -161,6 +161,11 @@ launch "--es cam '51.03738,-114.13162,17.8,45'"; sleep 9
 launch "--es demo tapcentre";                    sleep 6;  shot 57b-house-card-3d
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 launch "--es cam '51.0375,-114.1310,16.6,60'";   sleep 12; shot 57c-roofs-trip-zoom
+# the trees from close by; then zooming out and in a few times, as fingers do: how long the map
+# and the screen's thread made anyone wait is written to the log
+launch "--es cam '51.0105,-114.2075,18.6,58'";   sleep 13; shot 57k-trees-close-up
+launch "--es cam '51.0375,-114.1310,18.6,55'";   sleep 12
+launch "--es demo zoomtest";                     sleep 14
 # downtown from afar and from close by: the towers keep their height, they only fade in
 launch "--es cam '51.0468,-114.0665,15.15,55'";  sleep 10; shot 57g-downtown-fading-in
 launch "--es cam '51.0468,-114.0665,15.9,55'";   sleep 10; shot 57h-downtown-solid
@@ -197,6 +202,13 @@ launch "--es q 'calgary tower' --ez pick true";  sleep 10
 launch "--es demo routehere";                    sleep 12
 launch "--es demo trip";                         sleep 5
 launch "--es demo endtrip";                      sleep 3
+# the same place on two more days: a place visited often, which gets its mark on the map
+launch "--es demo nextday";                      sleep 1
+launch "--es demo trip";                         sleep 5
+launch "--es demo endtrip";                      sleep 3
+launch "--es demo nextday";                      sleep 1
+launch "--es demo trip";                         sleep 5
+launch "--es demo endtrip";                      sleep 3
 launch "--es q '6455 macleod' --ez pick true";   sleep 10
 launch "--es demo routehere";                    sleep 12
 launch "--es demo trip";                         sleep 5
@@ -206,6 +218,8 @@ launch "--es q 'x'";                             sleep 2
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 launch "--es demo history";                      sleep 4;  shot 62a-trip-history
 launch "--es demo historygo";                    sleep 12; shot 62b-route-from-history
+launch "--es demo noroute";                      sleep 3
+launch "--es cam '51.0443,-114.0631,16.3,0'";    sleep 9;  shot 62f-often-visited-mark
 # The settings in the light theme, from the top to the bottom
 launch "--es demo noroute";                      sleep 3
 launch "--es demo settings";                     sleep 5;  shot 62c-settings-light
@@ -231,6 +245,13 @@ launch "--es sat off";                           sleep 8
 # the recorded voice says two warnings; TomTom: a key that is not valid, then the flow layer
 launch "--es demo sayrec";                       sleep 14
 launch "--es demo keycheck";                     sleep 12
+# The traffic of a route comes from tiles the app asks for itself, with the traffic switched
+# off for the map: made-up tiles in TomTom's shape (ci/mockflow) stand in for TomTom here.
+MOCKFLOW="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/ci/mockflow/"
+launch "--es flowtiles '$MOCKFLOW' --es route '51.0461,-114.0652;51.0380,-114.0900;auto'"; sleep 18; shot 66a-route-traffic-of-its-own
+launch "--es cam '51.0425,-114.0770,15.6,0'";    sleep 8;  shot 66b-route-traffic-closer
+launch "--es flowtiles ''";                      sleep 2
+launch "--es demo noroute";                      sleep 3
 # with a route on the map the traffic lines stay under it: the route is always seen whole
 launch "--es route '51.0461,-114.0652;51.0380,-114.0900;auto'";          sleep 12
 launch "--es demo flowtest";                     sleep 8;  shot 67-flow-layer
@@ -334,6 +355,10 @@ grep -h -o "favourites: [0-9]*" work/report/logcat.txt | tail -1
 grep -h -o "building of .*" work/report/logcat.txt | tail -2
 grep -h -o "route signs: .*" work/report/logcat.txt | sort | uniq -c | tail -6
 grep -h -o "trees: .*" work/report/logcat.txt | tail -3
+grep -q -E "trees: .* KB, close-up" work/report/logcat.txt || { echo "ERROR: the trees were not made for a close look"; exit 1; }
+grep -h -o "zoom test: .*" work/report/logcat.txt | head -3
+grep -h -o "slow: .*" work/report/logcat.txt | sort | uniq -c | sort -rn | head -8
+grep -q "zoom test: " work/report/logcat.txt || echo "WARNING: the zoom test did not finish"
 grep -h -o "neural voice: .*" work/report/logcat.txt | tail -6
 grep -h -o "voice download: .*\|voice pack.*" work/report/logcat.txt | tail -3
 grep -q "favourites: 1" work/report/logcat.txt || { echo "ERROR: a place was not added to favourites"; exit 1; }
@@ -343,10 +368,13 @@ grep -q "dp: compact panels" work/report/logcat.txt || { echo "ERROR: a half-hei
 grep -q "home: set" work/report/logcat.txt || { echo "ERROR: a place was not made the home"; exit 1; }
 grep -q "home: route asked" work/report/logcat.txt || { echo "ERROR: the home button did not ask for a route"; exit 1; }
 grep -h -o "history: .*" work/report/logcat.txt | head -8
+grep -q -i -E "history: 1 places, the latest: calgary tower.*, visited on 3 days" work/report/logcat.txt || { echo "ERROR: three trips to a place on three days were not counted as three visits"; exit 1; }
+grep -h -o "often: .*" work/report/logcat.txt | head -4
+grep -q "often: 1 places visited often are marked on the map" work/report/logcat.txt || { echo "ERROR: the place visited often did not get its mark on the map"; exit 1; }
 grep -q "history: 2 places, the latest: 6455 " work/report/logcat.txt || { echo "ERROR: the two trips were not kept in the trip history"; exit 1; }
 grep -q -E "history: shown, 2 places, the first: 6455 " work/report/logcat.txt || { echo "ERROR: the trip history was not shown under the search box, the latest trip first"; exit 1; }
 grep -q -i "history: route to 'calgary tower" work/report/logcat.txt || { echo "ERROR: a tap on a place of the history did not ask for the route to it"; exit 1; }
-if grep -q "history: [0-9]* places, the latest: B$" work/report/logcat.txt; then echo "ERROR: a route of the tests got into the trip history"; exit 1; fi
+if grep -q "history: [0-9]* places, the latest: B, visited" work/report/logcat.txt; then echo "ERROR: a route of the tests got into the trip history"; exit 1; fi
 grep -q -E "building of .*: [0-9]+ organisations" work/report/logcat.txt || { echo "ERROR: no organisations were found for a downtown address"; exit 1; }
 grep -q -E "trees: .* [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no trees were planted"; exit 1; }
 grep -q -E "trees: [1-9][0-9]* of the city" work/report/logcat.txt || echo "WARNING: the data pack has no city trees yet"
@@ -376,7 +404,8 @@ grep -q "TomTom key check: refused" work/report/logcat.txt || echo "WARNING: Tom
 grep -q "traffic flow: on, classic" work/report/logcat.txt || { echo "ERROR: the TomTom flow layer was not added"; exit 1; }
 if grep -q "traffic flow: .*over the route" work/report/logcat.txt; then echo "ERROR: the traffic lines were put over the route and hide it"; exit 1; fi
 grep -q "traffic flow: on, classic, our own lines, under the buildings" work/report/logcat.txt || { echo "ERROR: the traffic lines of our own were not switched on"; exit 1; }
-grep -h -o "route jams: .*" work/report/logcat.txt | head -4
+grep -h -o "route jams: .*" work/report/logcat.txt | head -8
+grep -q -E "route jams: [1-9][0-9]* slow stretches on the route, [0-9]+ m of [0-9]+; [0-9]+ routes looked at with [1-9][0-9]* traffic lines, [1-9][0-9]+ steps matched; traffic of [1-9][0-9]* tiles at zoom 14 \([0-9]+ asked, [1-9][0-9]* came" work/report/logcat.txt || { echo "ERROR: the route did not find its slow stretches in traffic tiles it asked for itself"; exit 1; }
 grep -q -E "route jams: [1-9] slow stretches on the route" work/report/logcat.txt || { echo "ERROR: the made-up jams were not painted on the route"; exit 1; }
 grep -q -E "recorded voice: 1 pieces, [0-9.]+ s: Вы у места назначения" work/report/logcat.txt || { echo "ERROR: the end of the route was not said by the recorded voice"; exit 1; }
 grep -q -E "building card: '[^']*Chinook.*, address of its" work/report/logcat.txt || { echo "ERROR: the mall's card has no address"; exit 1; }

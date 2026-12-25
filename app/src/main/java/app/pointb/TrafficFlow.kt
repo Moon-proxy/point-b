@@ -4,6 +4,7 @@ import android.util.Log
 import okhttp3.Dispatcher
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.Response
 import org.maplibre.android.module.http.HttpRequestUtil
 import java.io.IOException
@@ -44,6 +45,20 @@ object TrafficFlow {
     @Volatile var onRefused: ((Int) -> Unit)? = null
     @Volatile private var refusedSaid = false
 
+    /** TomTom has refused the key in this run of the app (until a new key is set): no use asking again. */
+    val refused: Boolean get() = refusedSaid
+
+    private var client: OkHttpClient? = null
+
+    /** The mark of a request made for a route, not by the map: it is not counted as the map's own. */
+    private const val FOR_ROUTE = "route"
+
+    /**
+     * For the tests: traffic data for the routes from another address (its tiles are at
+     * "zoom/x/y.pbf" under it), in place of TomTom and with no key.
+     */
+    @Volatile var testTiles: String? = null
+
     /** The addresses of the pictures, without the key. */
     fun tiles(api: String, dark: Boolean): String = if (api == ORBIS) {
         "https://$HOST/maps/orbis/traffic/flow/raster/tile/{z}/{x}/{y}?apiVersion=2&tileSize=512&style=" +
@@ -63,7 +78,25 @@ object TrafficFlow {
             .readTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(KeyAdder)
             .build()
+        this.client = client
         HttpRequestUtil.setOkHttpClient(client)
+    }
+
+    /**
+     * One tile of traffic data for a route, as TomTom gives it; null when there is none to be
+     * had now (no key, the key refused, an answer that is not the data). Throws IOException
+     * when TomTom cannot be reached. Blocks; call it from a worker thread.
+     */
+    fun routeTile(api: String, z: Int, x: Int, y: Int): ByteArray? {
+        val c = client ?: return null
+        val test = testTiles
+        if (test == null && (key.isEmpty() || refusedSaid)) return null
+        val address = if (test != null) "$test$z/$x/$y.pbf" else FlowTiles.address(api == ORBIS, z, x, y)
+        val request = Request.Builder().url(address).tag(String::class.java, FOR_ROUTE).build()
+        c.newCall(request).execute().use { r ->
+            if (r.code != 200) return null
+            return r.body?.bytes()
+        }
     }
 
     private object KeyAdder : Interceptor {
@@ -83,7 +116,9 @@ object TrafficFlow {
                 }
                 return response
             }
-            if (response.code == 200 && url.encodedPath.endsWith(".pbf")) dataTiles.incrementAndGet()
+            if (response.code == 200 && url.encodedPath.endsWith(".pbf") && request.tag(String::class.java) != FOR_ROUTE) {
+                dataTiles.incrementAndGet()
+            }
             // the map asks again for a picture that is still on the screen once this runs out
             return response.newBuilder()
                 .header("Cache-Control", "max-age=$REFRESH_S")

@@ -26,6 +26,13 @@ class RouteJams(private val route: DoubleArray) {
     /** A slow stretch of the route, in metres from its start. [grade]: 1 slow, 2 a jam, 3 standing. */
     class Piece(val from: Double, val to: Double, val grade: Int)
 
+    /**
+     * A short stretch of the route in one colour of the traffic. [slow] says how slow it is on
+     * the scale of the grades, but with everything in between: 0 a free road, 1 slow, 2 a jam,
+     * 3 standing; 0.5 is half way from free to slow. [line]: lon, lat, lon, lat, ...
+     */
+    class Tint(val from: Double, val to: Double, val slow: Double, val line: DoubleArray)
+
     private val n = route.size / 2
     private val k = if (n > 0) cos(Math.toRadians(route[1])) else 1.0
     private val cum = DoubleArray(max(n, 1))
@@ -47,10 +54,10 @@ class RouteJams(private val route: DoubleArray) {
         // which pieces of the route pass through each square of the ground
         val cells = HashMap<Long, ArrayList<Int>>()
         for (i in 0 until n - 1) {
-            val x0 = floor((min(x(i), x(i + 1)) - NEAR) / CELL).toInt()
-            val x1 = floor((max(x(i), x(i + 1)) + NEAR) / CELL).toInt()
-            val y0 = floor((min(y(i), y(i + 1)) - NEAR) / CELL).toInt()
-            val y1 = floor((max(y(i), y(i + 1)) + NEAR) / CELL).toInt()
+            val x0 = floor((min(x(i), x(i + 1)) - FAR) / CELL).toInt()
+            val x1 = floor((max(x(i), x(i + 1)) + FAR) / CELL).toInt()
+            val y0 = floor((min(y(i), y(i + 1)) - FAR) / CELL).toInt()
+            val y1 = floor((max(y(i), y(i + 1)) + FAR) / CELL).toInt()
             for (cx in x0..x1) for (cy in y0..y1) cells.getOrPut(key(cx, cy)) { ArrayList() }.add(i)
         }
         for ((c, list) in cells) grid[c] = list.toIntArray()
@@ -64,9 +71,12 @@ class RouteJams(private val route: DoubleArray) {
      * Takes in the traffic lines seen at the moment [now] (milliseconds). What they say of a
      * stretch replaces what was known of it; stretches they do not reach keep what was known.
      * Returns how many steps of the route got their speed from these lines.
+     * [near]: a traffic line further than this many metres from the route is another road;
+     * lines drawn roughly (for a small scale) need a little more.
      */
-    fun update(flows: List<Flow>, now: Long): Int {
+    fun update(flows: List<Flow>, now: Long, near: Double = NEAR): Int {
         if (n < 2) return 0
+        val reach = near.coerceIn(5.0, FAR)
         val bins = grades.size
         val best = DoubleArray(bins) { Double.MAX_VALUE }
         val got = IntArray(bins) { -1 }
@@ -99,7 +109,7 @@ class RouteJams(private val route: DoubleArray) {
                         if (turn > ALONG) continue
                         val t = (((px - sx) * dx + (py - sy) * dy) / l2).coerceIn(0.0, 1.0)
                         val d = hypot(px - (sx + dx * t), py - (sy + dy * t))
-                        if (d > NEAR) continue
+                        if (d > reach) continue
                         val bin = min(bins - 1, ((cum[i] + (cum[i + 1] - cum[i]) * t) / BIN).toInt())
                         if (d < best[bin]) {
                             best[bin] = d
@@ -156,6 +166,98 @@ class RouteJams(private val route: DoubleArray) {
         return out
     }
 
+    /**
+     * The slow stretches as short pieces of line, each in its own shade, for painting on the
+     * route: the colour does not jump where a jam begins, it runs from the colour of the free
+     * road into the colour of the jam over some distance, and back out of it at its end.
+     * Only what is not a free road is given; pieces before [from] metres are left out.
+     */
+    fun tints(pieces: List<Piece>, from: Double = 0.0): List<Tint> {
+        if (pieces.isEmpty() || total <= 0.0) return emptyList()
+        // the whole route as runs of one grade (start, end, grade), the free stretches between the jams included
+        val runs = ArrayList<DoubleArray>()
+        var at = 0.0
+        for (p in pieces.sortedBy { it.from }) {
+            val a = p.from.coerceIn(at, total)
+            val b = p.to.coerceIn(a, total)
+            if (b - a < 0.5) continue
+            val gap = a - at >= 0.5
+            if (gap) runs.add(doubleArrayOf(at, a, 0.0))
+            val last = runs.lastOrNull()
+            if (!gap && last != null && last[2] == p.grade.toDouble()) {
+                last[1] = b
+            } else {
+                runs.add(doubleArrayOf(if (gap) a else at, b, p.grade.toDouble()))
+            }
+            at = b
+        }
+        if (runs.isEmpty()) return emptyList()
+        if (total - at >= 0.5) runs.add(doubleArrayOf(at, total, 0.0)) else runs.last()[1] = total
+        // how far the change of colour reaches into a run at its start and at its end
+        val count = runs.size
+        val before = DoubleArray(count)
+        val after = DoubleArray(count)
+        for (i in 0 until count) {
+            val half = min(BLEND / 2, (runs[i][1] - runs[i][0]) * BLEND_SHARE)
+            if (i > 0) before[i] = half
+            if (i + 1 < count) after[i] = half
+        }
+        val out = ArrayList<Tint>()
+        fun put(a: Double, b: Double, slow: Double) {
+            if (slow < 0.03 || b <= from + 1.0 || b - a < 0.05) return
+            val line = slice(max(a, from), b)
+            if (line.size >= 4) out.add(Tint(max(a, from), b, slow, line))
+        }
+        for (i in 0 until count) {
+            // the middle of the run in its own colour
+            put(runs[i][0] + before[i], runs[i][1] - after[i], runs[i][2])
+            if (i + 1 == count) break
+            // the border with the next run: its colour comes in step by step
+            val a = runs[i][1] - after[i]
+            val b = runs[i + 1][0] + before[i + 1]
+            val steps = ceil((b - a) / BLEND_STEP).toInt().coerceIn(2, BLEND_STEPS)
+            for (j in 0 until steps) {
+                val t = (j + 0.5) / steps
+                put(a + (b - a) * j / steps, a + (b - a) * (j + 1) / steps, runs[i][2] + (runs[i + 1][2] - runs[i][2]) * t)
+            }
+        }
+        return out
+    }
+
+    /**
+     * The tiles of a web map at [zoom] that the route passes through from [from] metres on,
+     * and those within [margin] metres of it, in the order the route meets them. A tile is
+     * given as one number: its x in the upper half, its y in the lower.
+     */
+    fun tiles(from: Double, zoom: Int, margin: Double): LinkedHashSet<Long> {
+        val out = LinkedHashSet<Long>()
+        if (n < 2) return out
+        val scale = (1 shl zoom).toDouble()
+        fun add(lon: Double, lat: Double) {
+            val fx = (lon + 180.0) / 360.0 * scale
+            val r = Math.toRadians(lat.coerceIn(-85.0, 85.0))
+            val fy = (1.0 - kotlin.math.ln(kotlin.math.tan(r) + 1.0 / cos(r)) / Math.PI) / 2.0 * scale
+            // the margin as a share of a tile: a tile is 40075 km * cos(lat) / 2^zoom wide
+            val m = margin / (40_075_016.0 * cos(r) / scale)
+            for (tx in floor(fx - m).toInt()..floor(fx + m).toInt()) for (ty in floor(fy - m).toInt()..floor(fy + m).toInt()) {
+                if (tx < 0 || ty < 0 || tx >= scale || ty >= scale) continue
+                out.add((tx.toLong() shl 32) or ty.toLong())
+            }
+        }
+        for (i in 0 until n - 1) {
+            if (cum[i + 1] < from) continue
+            val len = cum[i + 1] - cum[i]
+            val steps = max(1, ceil(len / TILE_STEP).toInt())
+            for (s in 0..steps) {
+                val d = cum[i] + len * s / steps
+                if (d < from) continue
+                val t = s.toDouble() / steps
+                add(route[i * 2] + (route[i * 2 + 2] - route[i * 2]) * t, route[i * 2 + 1] + (route[i * 2 + 3] - route[i * 2 + 1]) * t)
+            }
+        }
+        return out
+    }
+
     /** The line of the route between two distances from its start: lon, lat, lon, lat, ... */
     fun slice(from: Double, to: Double): DoubleArray {
         if (n < 2) return DoubleArray(0)
@@ -186,7 +288,10 @@ class RouteJams(private val route: DoubleArray) {
         const val BIN = 10.0
 
         /** A traffic line further than this from the route is another road. */
-        private const val NEAR = 18.0
+        const val NEAR = 18.0
+
+        /** The most that can ever be asked for as "near" (lines drawn roughly, for a small scale). */
+        const val FAR = 50.0
         private const val CELL = 40.0
         private const val STEP = 6.0
 
@@ -197,8 +302,45 @@ class RouteJams(private val route: DoubleArray) {
         private const val HOLE = 3
         private const val SHORTEST = 3
 
+        /** Metres over which the colour of the free road turns into the colour of a jam, and back. */
+        private const val BLEND = 260.0
+
+        /** ...but not more of a stretch than this share of it at each of its ends: a short jam keeps its colour. */
+        private const val BLEND_SHARE = 0.36
+        private const val BLEND_STEP = 9.0
+        private const val BLEND_STEPS = 24
+
+        /** The route is walked in steps of this many metres when its tiles are counted. */
+        private const val TILE_STEP = 120.0
+
         /** What was seen of a stretch stays this long after the map has stopped showing it. */
         const val KEEP_MS = 6 * 60_000L
+
+        /** The colours of traffic, as 0xRRGGBB: getting slower, slow, a jam, standing. */
+        const val EASING = 0x2FB344
+        const val SLOW = 0xF59F00
+        const val JAM = 0xE03131
+        const val STANDING = 0x8B1A1A
+
+        /**
+         * The colour of a stretch that is [slow] on the scale of [Tint]: the route's own colour
+         * [free] where the road is free, through green into yellow where it is slow, red in a
+         * jam, dark red where the traffic stands, and every shade in between.
+         */
+        fun color(slow: Double, free: Int): Int {
+            val stops = doubleArrayOf(0.0, 0.5, 1.0, 2.0, 3.0)
+            val colors = intArrayOf(free, EASING, SLOW, JAM, STANDING)
+            val s = slow.coerceIn(0.0, 3.0)
+            var i = 0
+            while (i < stops.size - 2 && s > stops[i + 1]) i++
+            val t = ((s - stops[i]) / (stops[i + 1] - stops[i])).coerceIn(0.0, 1.0)
+            fun mix(shift: Int): Int {
+                val a = (colors[i] shr shift) and 0xff
+                val b = (colors[i + 1] shr shift) and 0xff
+                return (a + (b - a) * t + 0.5).toInt().coerceIn(0, 255)
+            }
+            return (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
+        }
 
         /** The speed as a share of the free road's speed: 0 free, 1 slow, 2 a jam, 3 standing (or closed). */
         fun grade(level: Double, closed: Boolean): Int = when {

@@ -40,6 +40,51 @@ object Art {
         return bmp
     }
 
+    /**
+     * A place visited often: a violet disc in a white ring, and on it the sign of things done
+     * before - a clock whose rim is an arrow going round, back in time.
+     */
+    fun often(context: Context, sizeDp: Float = 26f): Bitmap {
+        val d = context.resources.displayMetrics.density
+        val size = (sizeDp * d).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = size / 2f
+        val u = size / 26f
+        p.color = Color.WHITE
+        c.drawCircle(r, r, r, p)
+        p.color = Color.parseColor("#7048E8")
+        c.drawCircle(r, r, r - 1.6f * u, p)
+        p.color = Color.WHITE
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 1.9f * u
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeJoin = Paint.Join.ROUND
+        // the rim: a circle open at the upper left, where the arrow's head is
+        val rim = 6.6f * u
+        val arc = android.graphics.RectF(r - rim, r - rim, r + rim, r + rim)
+        c.drawArc(arc, -110f, 290f, false, p)
+        // the hands: at twelve and at four
+        val hands = Path()
+        hands.moveTo(r, r - 3.7f * u)
+        hands.lineTo(r, r + 0.2f * u)
+        hands.lineTo(r + 2.7f * u, r + 1.9f * u)
+        c.drawPath(hands, p)
+        // the head of the arrow at the open end of the rim, pointing the way the rim was drawn back from
+        val a = Math.toRadians(180.0)
+        val ex = r + (rim * cos(a)).toFloat()
+        val ey = r + (rim * sin(a)).toFloat()
+        p.style = Paint.Style.FILL
+        val head = Path()
+        head.moveTo(ex - 2.6f * u, ey - 0.4f * u)
+        head.lineTo(ex + 2.6f * u, ey - 0.4f * u)
+        head.lineTo(ex, ey + 3.1f * u)
+        head.close()
+        c.drawPath(head, p)
+        return bmp
+    }
+
     /** A starred place: a yellow disc with a white star. */
     /**
      * A house in a circle: blue and white for the home button and a home that is set, grey
