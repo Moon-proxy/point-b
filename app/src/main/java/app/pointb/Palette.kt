@@ -87,8 +87,17 @@ object Palette {
         if (v is ViewGroup) for (i in 0 until v.childCount) apply(v.getChildAt(i))
     }
 
-    /** A round button over the map: its white disc turns dark at night. */
+    /**
+     * A round button over the map: its white disc turns dark at night and gets a light rim,
+     * because a dark disc without one cannot be told from the dark map under it.
+     */
     fun round(v: View) {
-        v.backgroundTintList = if (dark) ColorStateList.valueOf(CARD_D) else null
+        val left = v.paddingLeft
+        val top = v.paddingTop
+        val right = v.paddingRight
+        val bottom = v.paddingBottom
+        v.backgroundTintList = null
+        v.setBackgroundResource(if (dark) R.drawable.bg_round_button_dark else R.drawable.bg_round_button)
+        v.setPadding(left, top, right, bottom)
     }
 }

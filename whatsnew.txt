@@ -1,12 +1,15 @@
 [ru]
+• В тёмном оформлении у круглых кнопок справа появилась чёткая граница.
 • Надпись с источниками данных больше не лежит на карте: она видна несколько секунд при открытии, полный список — в «О карте».
 • Общественный транспорт Калгари: остановки на карте, по нажатию — ближайшие отправления. В настройках можно включить автобусы и поезда на карте и время прибытия онлайн. Нужны свежие данные карты.
 • Убрана главная причина замираний карты при увеличении и уменьшении.
 [en]
+• In the dark theme the round buttons on the right have a clear outline.
 • The line with the sources of the data no longer lies on the map: it shows for a few seconds when the map opens; the full list is in "About the map".
 • Calgary's public transport: stops on the map, tap one for its next departures. In the settings you can switch on buses and trains on the map and live arrival times. Newer map data is needed.
 • The main cause of the map freezing while zooming in and out is removed.
 [uk]
+• У темному оформленні круглі кнопки праворуч отримали чітку межу.
 • Напис із джерелами даних більше не лежить на карті: його видно кілька секунд під час відкриття, повний перелік — у «Про карту».
 • Громадський транспорт Калгарі: зупинки на карті, за дотиком — найближчі відправлення. У налаштуваннях можна ввімкнути автобуси й потяги на карті та час прибуття онлайн. Потрібні свіжі дані карти.
 • Усунено головну причину завмирань карти під час збільшення і зменшення.

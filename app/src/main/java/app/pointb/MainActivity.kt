@@ -2689,11 +2689,25 @@ class MainActivity : AppCompatActivity() {
     private fun updateFlowButton() {
         val on = flowOn && tomtomKey.isNotEmpty()
         btnFlow.setImageResource(if (on) R.drawable.ic_flow else R.drawable.ic_flow_off)
-        btnFlow.alpha = if (on) 1f else 0.75f
+        fadeButton(btnFlow, if (on) 1f else 0.75f)
+    }
+
+    /**
+     * A side button whose layer is switched off looks faded. On the dark map only its sign
+     * fades: the disc and its rim stay whole, or the button would melt into the map.
+     */
+    private fun fadeButton(v: ImageView, share: Float) {
+        if (Palette.dark) {
+            v.alpha = 1f
+            v.imageAlpha = (share * 255).toInt()
+        } else {
+            v.alpha = share
+            v.imageAlpha = 255
+        }
     }
 
     private fun updateTrafficButton() {
-        btnTraffic.alpha = if (trafficOn) 1f else 0.5f
+        fadeButton(btnTraffic, if (trafficOn) 1f else 0.5f)
         btnTraffic.imageTintList = ColorStateList.valueOf(
             if (trafficOn) Palette.accent else Palette.icon,
         )
@@ -6187,6 +6201,8 @@ class MainActivity : AppCompatActivity() {
         val side = findViewById<ViewGroup>(R.id.sideButtons)
         for (i in 0 until side.childCount) Palette.round(side.getChildAt(i))
         updateTrafficButton()
+        updateFlowButton()
+        Log.i(TAG, "buttons: " + side.childCount + " round ones over the map, " + (if (Palette.dark) "dark with a rim" else "light"))
         // the travel modes: a chosen one keeps its light pill, so its text stays dark
         val modeText = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
