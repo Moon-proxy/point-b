@@ -281,7 +281,9 @@
     <string name="voice_get">Завантажити</string>
     <string name="fav_title">Обране</string>
     <string name="history_title">Історія поїздок</string>
-    <string name="history_clear">Очистити історію</string>
+    <string name="history_clear">Очистити</string>
+    <string name="history_clear_question">Очистити історію поїздок?</string>
+    <string name="history_clear_yes">Очистити</string>
     <string name="history_cleared">Історію поїздок очищено</string>
     <string name="chip_home">Дім</string>
     <string name="home_name">Дім</string>

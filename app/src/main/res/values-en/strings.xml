@@ -279,7 +279,9 @@
     <string name="voice_get">Download</string>
     <string name="fav_title">Favourites</string>
     <string name="history_title">Trip history</string>
-    <string name="history_clear">Clear the history</string>
+    <string name="history_clear">Clear</string>
+    <string name="history_clear_question">Clear the trip history?</string>
+    <string name="history_clear_yes">Clear</string>
     <string name="history_cleared">The trip history is cleared</string>
     <string name="chip_home">Home</string>
     <string name="home_name">Home</string>

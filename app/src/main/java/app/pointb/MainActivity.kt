@@ -194,6 +194,7 @@ class MainActivity : AppCompatActivity() {
     private var planCheckGen = 0
     private lateinit var placeOrgs: TextView
     private lateinit var listTitle: TextView
+    private lateinit var listAction: TextView
     private lateinit var placePhone: TextView
     private lateinit var placeEmail: TextView
     private var tallList = false
@@ -688,6 +689,7 @@ class MainActivity : AppCompatActivity() {
         placeFav = findViewById(R.id.placeFav)
         placeOrgs = findViewById(R.id.placeOrgs)
         listTitle = findViewById(R.id.listTitle)
+        listAction = findViewById(R.id.listAction)
         placeFav.setOnClickListener { toggleFavorite() }
         placeHome = findViewById(R.id.placeHome)
         placeHome.setOnClickListener { toggleHome() }
@@ -1666,16 +1668,9 @@ class MainActivity : AppCompatActivity() {
             hidePlace()
             clearFound()
         }
-        showAllRow.setOnClickListener {
-            if (listIsHistory) {
-                history.clear()
-                Log.i(TAG, "history: cleared")
-                hideResults()
-                toast(R.string.history_cleared)
-            } else {
-                showAllFound()
-            }
-        }
+        showAllRow.setOnClickListener { showAllFound() }
+        listAction.setText(R.string.history_clear)
+        listAction.setOnClickListener { askToClearHistory() }
     }
 
     private fun runSearch(pickFirst: Boolean) {
@@ -1766,9 +1761,10 @@ class MainActivity : AppCompatActivity() {
         listIsHistory = isHistory
         listTitle.text = title
         listTitle.visibility = if (title.isEmpty()) View.GONE else View.VISIBLE
-        // the line over the list: all the found places on the map, or, over the history, its clearing
-        showAllRow.visibility = if (everywhere > 1 || isHistory) View.VISIBLE else View.GONE
-        showAllRow.text = if (isHistory) getString(R.string.history_clear) else getString(R.string.show_all_on_map, min(everywhere, FOUND_MAX))
+        // beside the title of the trip history: the way to clear it
+        listAction.visibility = if (isHistory) View.VISIBLE else View.GONE
+        showAllRow.visibility = if (everywhere > 1) View.VISIBLE else View.GONE
+        showAllRow.text = getString(R.string.show_all_on_map, min(everywhere, FOUND_MAX))
         emptyText.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         resultsList.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
         val lp = resultsList.layoutParams
@@ -1806,6 +1802,21 @@ class MainActivity : AppCompatActivity() {
         } else {
             showPlace(place, moveCamera = true)
         }
+    }
+
+    /** The history is cleared only after a "yes": it cannot be brought back. */
+    private fun askToClearHistory() {
+        hideKeyboard()
+        AlertDialog.Builder(dialogContext())
+            .setMessage(R.string.history_clear_question)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.history_clear_yes) { _, _ ->
+                history.clear()
+                Log.i(TAG, "history: cleared")
+                hideResults()
+                toast(R.string.history_cleared)
+            }
+            .show()
     }
 
     /** Empties the search box from the code: the trip history does not open by itself after that. */
