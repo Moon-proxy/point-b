@@ -33,6 +33,9 @@ object Palette {
     private const val GREEN_L = 0xFF087F5B.toInt()
     private const val GREEN_D = 0xFF38D9A9.toInt()
 
+    /** The light rim that the things lying over the dark map get (the same as in bg_round_button_dark). */
+    private const val RIM = 0xFF7A828E.toInt()
+
     val card get() = if (dark) CARD_D else CARD_L
     val text get() = if (dark) TEXT_D else TEXT_L
     val text2 get() = if (dark) TEXT2_D else TEXT2_L
@@ -64,6 +67,7 @@ object Palette {
             is Chip -> {
                 v.chipBackgroundColor = ColorStateList.valueOf(card)
                 v.setTextColor(text)
+                rim(v)
             }
             is TextView -> {
                 // only a colour that changes is set: setting one flattens the states of a button
@@ -85,6 +89,18 @@ object Palette {
             }
         }
         if (v is ViewGroup) for (i in 0 until v.childCount) apply(v.getChildAt(i))
+    }
+
+    /** A chip over the map: at night it gets the same light rim as the round buttons. */
+    fun rim(v: Chip) {
+        v.chipStrokeColor = ColorStateList.valueOf(RIM)
+        v.chipStrokeWidth = if (dark) 1.5f * v.resources.displayMetrics.density else 0f
+    }
+
+    /** The search box over the map: the same. */
+    fun rim(v: MaterialCardView) {
+        v.strokeColor = RIM
+        v.strokeWidth = if (dark) (1.5f * v.resources.displayMetrics.density + 0.5f).toInt() else 0
     }
 
     /**

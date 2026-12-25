@@ -57,6 +57,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.snackbar.Snackbar
@@ -2379,7 +2380,7 @@ class MainActivity : AppCompatActivity() {
         starred.text = getString(R.string.fav_title)
         starred.isCheckable = false
         starred.chipBackgroundColor = ColorStateList.valueOf(Palette.card)
-        starred.chipStrokeWidth = 0f
+        Palette.rim(starred)
         starred.elevation = dp(3).toFloat()
         starred.setTextColor(Palette.text)
         starred.chipIcon = BitmapDrawable(resources, Art.star(this))
@@ -2393,7 +2394,7 @@ class MainActivity : AppCompatActivity() {
         home.text = getString(R.string.chip_home)
         home.isCheckable = false
         home.chipBackgroundColor = ColorStateList.valueOf(Palette.card)
-        home.chipStrokeWidth = 0f
+        Palette.rim(home)
         home.elevation = dp(3).toFloat()
         home.setTextColor(Palette.text)
         home.chipIcon = BitmapDrawable(resources, Art.home(this))
@@ -2412,7 +2413,7 @@ class MainActivity : AppCompatActivity() {
             chip.text = getString(def.label)
             chip.isCheckable = false
             chip.chipBackgroundColor = ColorStateList.valueOf(Palette.card)
-            chip.chipStrokeWidth = 0f
+            Palette.rim(chip)
             chip.elevation = dp(3).toFloat()
             chip.setTextColor(Palette.text)
             chip.chipIcon = BitmapDrawable(resources, Icons.marker(this, def.icon, ResultsAdapter.parseColor(groups[def.icon]?.color), 22f))
@@ -2423,6 +2424,23 @@ class MainActivity : AppCompatActivity() {
             lp.marginEnd = dp(8)
             chipsRow.addView(chip, lp)
         }
+        logRims()
+    }
+
+    /** Says in the log whether the search box and the chips under it have their rim (they do on the dark map). */
+    private fun logRims() {
+        var rimmed = 0
+        for (i in 0 until chipsRow.childCount) {
+            if (((chipsRow.getChildAt(i) as? Chip)?.chipStrokeWidth ?: 0f) > 0f) rimmed++
+        }
+        val box = findViewById<MaterialCardView>(R.id.searchCard).strokeWidth
+        val all = chipsRow.childCount
+        val state = when {
+            box > 0 && rimmed == all -> "on"
+            box == 0 && rimmed == 0 -> "off"
+            else -> "mixed"
+        }
+        Log.i(TAG, "rims: " + state + " (the search box " + box + " px, " + rimmed + " of " + all + " chips, " + (if (Palette.dark) "dark" else "light") + ")")
     }
 
     /** The nearest places of a category around the middle of the map. */
@@ -6202,6 +6220,8 @@ class MainActivity : AppCompatActivity() {
         for (i in 0 until side.childCount) Palette.round(side.getChildAt(i))
         updateTrafficButton()
         updateFlowButton()
+        Palette.rim(findViewById<MaterialCardView>(R.id.searchCard))
+        logRims()
         Log.i(TAG, "buttons: " + side.childCount + " round ones over the map, " + (if (Palette.dark) "dark with a rim" else "light"))
         // the travel modes: a chosen one keeps its light pill, so its text stays dark
         val modeText = ColorStateList(

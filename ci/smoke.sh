@@ -389,6 +389,9 @@ grep -q "home: set" work/report/logcat.txt || { echo "ERROR: a place was not mad
 grep -q "home: route asked" work/report/logcat.txt || { echo "ERROR: the home button did not ask for a route"; exit 1; }
 grep -h -o "buttons: .*" work/report/logcat.txt | sort | uniq -c
 grep -q "buttons: 6 round ones over the map, dark with a rim" work/report/logcat.txt || { echo "ERROR: the round buttons got no rim in the dark theme"; exit 1; }
+grep -h -o "rims: .*" work/report/logcat.txt | sort | uniq -c
+grep -q -E "rims: on \\(the search box [1-9][0-9]* px, [1-9][0-9]* of [0-9]+ chips, dark\\)" work/report/logcat.txt || { echo "ERROR: the search box and the chips got no rim in the dark theme"; exit 1; }
+if grep -q -E "rims: (mixed|on .*light|off .*[1-9][0-9]* chips, dark)" work/report/logcat.txt; then echo "ERROR: the rims of the search box and the chips do not follow the theme"; exit 1; fi
 grep -h -o "credits: .*" work/report/logcat.txt | head -6
 grep -q "credits: on the map for [5-9] s: © OpenStreetMap" work/report/logcat.txt || { echo "ERROR: the sources of the map were not named on it when it opened"; exit 1; }
 grep -q "credits: off the map" work/report/logcat.txt || { echo "ERROR: the line of the sources stayed on the map"; exit 1; }
