@@ -1327,6 +1327,7 @@ class MainActivity : AppCompatActivity() {
                 if (trafficOn && !repaint) refreshTraffic(announce = false)
                 tracker.last?.let { if (trip == null || !replaying) onLocation(it) }
                 if (!repaint) {
+                    showAttribution()
                     pendingIntent?.let { handleIntent(it) }
                     pendingIntent = null
                     checkForUpdate()
@@ -2542,7 +2543,7 @@ class MainActivity : AppCompatActivity() {
         val gen = ++driveGen
         placeDrive.visibility = View.GONE
         val me = tracker.last ?: return
-        if (p.id == INCIDENT_ID || p.id == CAMERA_ID || trip != null) return
+        if (p.id == INCIDENT_ID || p.id == CAMERA_ID || p.id == TBUS_ID || trip != null) return
         val straight = Geo.distanceM(me.latitude, me.longitude, p.lat, p.lon)
         if (straight < 150.0 || straight > 250_000.0) return
         routeExec.execute {
@@ -3194,11 +3195,40 @@ class MainActivity : AppCompatActivity() {
         setSource("routejam", collection(features))
     }
 
-    /** The line under the map that names whose data is on it: TomTom too while its traffic is shown. */
+    /**
+     * The line over the map that names whose data is on it (TomTom too while its traffic is
+     * shown). It does not stay on the map: it is there when the map opens and whenever another
+     * source comes into use, for the time the sources ask for, and then goes away. The whole
+     * list is always in "About the map".
+     */
     private fun updateAttribution() {
         val base = getString(if (settings.satellite) R.string.attribution_sat else R.string.attribution_short)
         val text = if (flowOn && tomtomKey.isNotEmpty()) "$base · TomTom" else base
-        (findViewById<View>(R.id.attribution) as? TextView)?.let { if (it.text.toString() != text) it.text = text }
+        (findViewById<View>(R.id.attribution) as? TextView)?.let {
+            if (it.text.toString() != text) {
+                it.text = text
+                showAttribution()
+            }
+        }
+    }
+
+    private val hideAttribution = Runnable {
+        val v: View = findViewById(R.id.attribution)
+        v.animate().alpha(0f).setDuration(350L).withEndAction {
+            v.visibility = View.GONE
+            Log.i(TAG, "credits: off the map")
+        }.start()
+    }
+
+    /** Puts the line of the sources on the map for a while. */
+    private fun showAttribution() {
+        val v: View = findViewById(R.id.attribution)
+        v.animate().cancel()
+        v.alpha = 1f
+        v.visibility = View.VISIBLE
+        ui.removeCallbacks(hideAttribution)
+        ui.postDelayed(hideAttribution, CREDITS_MS)
+        Log.i(TAG, "credits: on the map for " + CREDITS_MS / 1000 + " s: " + (v as? TextView)?.text)
     }
 
     private fun saveKey(key: String) {
@@ -4484,6 +4514,7 @@ class MainActivity : AppCompatActivity() {
                 historyDayShift += 1L
             }
             "zoomtest" -> zoomTest()
+            "credits" -> showAttribution()
             // public transport: the live data on; the card of the stop nearest to the middle of the map; the card of a bus
             "transiton" -> {
                 settings.transitLive = true
@@ -6222,6 +6253,9 @@ class MainActivity : AppCompatActivity() {
         private const val ROUTE_COLOR = 0x4B7BFF
         private const val ROUTE_ALT_COLOR = 0xB9C6E6
 
+        /** The line that names the sources of the map stays on it this long (the sources ask for five seconds at least). */
+        private const val CREDITS_MS = 6000L
+
         /** The map has to stand this long before the work for the new view begins. */
         private const val LOOK_AROUND_MS = 230L
 
@@ -6266,7 +6300,7 @@ class MainActivity : AppCompatActivity() {
         private const val TBUS_ID = -8L
 
         /** The stops are drawn from this zoom on, the buses from this one. */
-        private const val STOPS_ZOOM = 14.6
+        private const val STOPS_ZOOM = 15.0
         private const val BUSES_ZOOM = 11.5
 
         /** The live places of the buses are asked for this often while they are shown. */

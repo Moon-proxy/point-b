@@ -607,9 +607,9 @@ add(id="fav-icon", type="symbol", source="fav", minzoom=8,
 # Public transport: the stops (a station of the trains is "k" 0) with the numbers of their routes
 # from close by, and the buses and trains on the road, each a disc with the number of its route
 # and a tip that shows where it heads ("brg", when the vehicle says so).
-add(id="tstop-icon", type="symbol", source="tstops", minzoom=14.6,
+add(id="tstop-icon", type="symbol", source="tstops", minzoom=15.0,
     layout={"icon-image": ["case", ["==", ["get", "k"], 0], "t-station", "t-busstop"],
-            "icon-size": zlin(14.6, 0.55, 16.5, 0.85, 18, 1.0),
+            "icon-size": zlin(15.0, 0.6, 16.5, 0.85, 18, 1.0),
             "icon-allow-overlap": True, "icon-ignore-placement": True,
             "text-field": ["step", ["zoom"], "", 16.6, ["get", "r"]], "text-font": MED, "text-size": 10.5,
             "text-anchor": "top", "text-offset": [0, 1.15], "text-optional": True, "text-padding": 2},

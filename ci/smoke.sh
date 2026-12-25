@@ -48,6 +48,9 @@ if [ "$ready" != "1" ]; then
 fi
 
 sleep 15; shot 01-start-3d
+# the line that names the sources of the map: on the map for a few seconds, then off it
+launch "--es demo credits";                      sleep 2;  shot 01a-credits-shown
+sleep 7;                                                   shot 01b-credits-gone
 launch "--es cam '51.0461,-114.0652,11.2,0'";    sleep 10; shot 02-city-overview
 launch "--es cam '51.0440,-114.0700,14.2,0'";    sleep 10; shot 03-district-2d
 launch "--es cam '51.0465,-114.0650,17.2,55'";   sleep 12; shot 04-streets-3d
@@ -384,6 +387,9 @@ grep -h -o "window [0-9x]* dp: .*" work/report/logcat.txt | uniq | head -6
 grep -q "dp: compact panels" work/report/logcat.txt || { echo "ERROR: a half-height window did not get the compact panels"; exit 1; }
 grep -q "home: set" work/report/logcat.txt || { echo "ERROR: a place was not made the home"; exit 1; }
 grep -q "home: route asked" work/report/logcat.txt || { echo "ERROR: the home button did not ask for a route"; exit 1; }
+grep -h -o "credits: .*" work/report/logcat.txt | head -6
+grep -q "credits: on the map for [5-9] s: © OpenStreetMap" work/report/logcat.txt || { echo "ERROR: the sources of the map were not named on it when it opened"; exit 1; }
+grep -q "credits: off the map" work/report/logcat.txt || { echo "ERROR: the line of the sources stayed on the map"; exit 1; }
 grep -h -o "transit: .*" work/report/logcat.txt | head -24
 if grep -q "transit: [1-9][0-9]* stops on the map" work/report/logcat.txt; then
   grep -q "transit: stop 5299 " work/report/logcat.txt || echo "WARNING: the stop nearest to the test's place is not 5299 any more"
