@@ -364,7 +364,7 @@ grep -q "road works: hidden, 0 drawn" work/report/logcat.txt || { echo "ERROR: r
 grep -q -E "road works: shown, [1-9] drawn" work/report/logcat.txt || { echo "ERROR: road works did not come back"; exit 1; }
 grep -q "language: en (Settings)" work/report/logcat.txt || { echo "ERROR: the screen was not made again in English"; exit 1; }
 grep -q "language: uk (Налаштування)" work/report/logcat.txt || { echo "ERROR: the screen was not made again in Ukrainian"; exit 1; }
-grep -q "voice sample (uk): Камера на шістдесят" work/report/logcat.txt || { echo "ERROR: the Ukrainian warning was not said"; exit 1; }
+grep -q "voice sample (uk): Камера контролю швидкості, обмеження шістдесят" work/report/logcat.txt || { echo "ERROR: the Ukrainian warning was not said"; exit 1; }
 [ "$(grep -c "language: ru (Настройки)" work/report/logcat.txt)" -ge 2 ] || { echo "ERROR: the screen did not come back to Russian"; exit 1; }
 grep -h -o "app update: .*" work/report/logcat.txt | head -8
 if grep -q -E "app update: [0-9.]+ available" work/report/logcat.txt; then
