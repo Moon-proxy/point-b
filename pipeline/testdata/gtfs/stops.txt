@@ -1,0 +1,8 @@
+stop_id,stop_code,stop_name,stop_lat,stop_lon,location_type
+5001,5001,"Centre St N @ 12 Av N",51.0620,-114.0626,0
+5002,5002,"Centre St N @ 16 Av N",51.0668,-114.0626,0
+5003,5003,"Centre St N @ 20 Av N",51.0705,-114.0626,0
+8001,8001,"City Hall LRT Station",51.0461,-114.0579,0
+8002,8002,"Victoria Park LRT Station",51.0378,-114.0600,0
+9000,9000,"A station as a whole",51.0461,-114.0579,1
+9999,9999,"Far away",49.2,-123.1,0

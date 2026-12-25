@@ -1,0 +1,3 @@
+route_id,route_short_name,route_long_name,route_type,route_color
+3-20,3,Sandstone / Elbow Dr,3,0055A5
+201-20,201,Red Line,0,C8102E

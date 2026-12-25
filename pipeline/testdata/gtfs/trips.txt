@@ -1,0 +1,6 @@
+route_id,service_id,trip_id,trip_headsign,direction_id
+3-20,WK,t1,Sandstone,0
+3-20,WK,t2,Sandstone,0
+3-20,SA,t3,Sandstone,0
+201-20,WK,r1,Somerset-Bridlewood,0
+3-20,WK,late,Sandstone,0

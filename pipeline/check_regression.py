@@ -24,6 +24,7 @@ SOURCES = {
     "stops": "Stop signs",
     "trees": "Public trees",
     "osm_pois": "OpenStreetMap places",
+    "transit_stops": "Public transport stops",
 }
 TOTALS = {"poi_total": "places", "addr_total": "addresses"}
 MAX_DROP = 0.15

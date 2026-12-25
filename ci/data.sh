@@ -42,6 +42,9 @@ python3 pipeline/build_search.py --pbf pipeline/testdata/mini.osm \
   --trees pipeline/testdata/trees.csv --bbox="$BBOX" \
   --out "$WORK/selftest.db" --min-places 5
 python3 -c "import sqlite3, sys; n = sqlite3.connect(sys.argv[1]).execute(\"SELECT count(*) FROM indoor WHERE kind = 'room' AND ref = '120' AND lvl = '0'\").fetchone()[0]; sys.exit(0 if n == 1 else 'the test room did not reach the database')" "$WORK/selftest.db"
+python3 -c "import glob, os, sys, zipfile; z = zipfile.ZipFile(sys.argv[1], 'w'); [z.write(f, os.path.basename(f)) for f in sorted(glob.glob('pipeline/testdata/gtfs/*.txt'))]; z.close()" "$WORK/selftest-gtfs.zip"
+python3 pipeline/build_transit.py --gtfs "$WORK/selftest-gtfs.zip" --db "$WORK/selftest.db" --bbox="$BBOX" --min-stops 5
+python3 -c "import sqlite3, sys; sys.path.insert(0, 'pipeline'); from build_transit import unpack; r = sqlite3.connect(sys.argv[1]).execute(\"SELECT times FROM ttime WHERE stop = (SELECT id FROM tstop WHERE code = '5001') AND svc = (SELECT id FROM tsvc WHERE days = 31)\").fetchone(); sys.exit(0 if r and unpack(r[0]) == [420, 450, 1450] else 'the test timetable was not built as expected')" "$WORK/selftest.db"
 python3 -c "import sqlite3, sys; n = sqlite3.connect(sys.argv[1]).execute(\"SELECT count(*) FROM bldg WHERE name = 'Safeway'\").fetchone()[0]; sys.exit(0 if n == 1 else 'the named test building did not reach the database')" "$WORK/selftest.db"
 
 step "OpenStreetMap extract (Alberta)"
@@ -133,6 +136,12 @@ curl -fL --retry 3 --retry-delay 15 --max-time 600 -sS -o "$WORK/trees.csv" \
   || rm -f "$WORK/trees.csv"
 ls -la "$WORK/trees.csv" 2>/dev/null || echo "the tree inventory was not fetched"
 
+# Calgary Transit's timetable feed (GTFS): stops, routes, the times of every trip.
+curl -fL --retry 3 --retry-delay 15 --max-time 600 -sS -o "$WORK/gtfs.zip" \
+  "https://data.calgary.ca/download/npk7-z3bj/application%2Fzip" \
+  || rm -f "$WORK/gtfs.zip"
+ls -la "$WORK/gtfs.zip" 2>/dev/null || echo "the transit feed was not fetched"
+
 step "Overture Maps places"
 # The catalogue lookup fails now and then; retry, the last attempts without the catalogue.
 overture_ok=0
@@ -169,6 +178,23 @@ python3 pipeline/build_search.py --pbf "$WORK/calgary.osm.pbf" \
   --trees "$WORK/trees.csv" --bbox="$BBOX" \
   --out "$WORK/search.db" --stats "$OUT/stats.json" --version "$VERSION"
 cat "$OUT/stats.json" | head -c 6000
+
+step "public transport (stops, routes, timetables)"
+# Optional as the other city sources are; once a pack has it, a build without it is not published.
+if [ -s "$WORK/gtfs.zip" ] && python3 pipeline/build_transit.py --gtfs "$WORK/gtfs.zip" --db "$WORK/search.db" \
+     --bbox="$BBOX" --stats "$WORK/transit.json" --min-stops 500; then
+  python3 - "$OUT/stats.json" "$WORK/transit.json" <<'PY'
+import json, sys
+stats = json.load(open(sys.argv[1], encoding="utf-8"))
+t = json.load(open(sys.argv[2], encoding="utf-8"))
+stats.update(transit_stops=t["stops"], transit_routes=t["routes"], transit_departures=t["departures"],
+             transit_first=t["first"], transit_last=t["last"])
+json.dump(stats, open(sys.argv[1], "w", encoding="utf-8"), indent=1)
+PY
+  ls -la "$WORK/search.db"
+else
+  echo "WARNING: no public transport in this pack"
+fi
 gzip -9 -c "$WORK/search.db" > "$OUT/search.db.gz"
 ls -la "$OUT"
 
