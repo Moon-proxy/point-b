@@ -99,6 +99,10 @@ launch "--es cam '51.0465,-114.0650,17.0,55'";   sleep 11; shot 32-dark-streets-
 launch "--es q 'tim hortons'";                   sleep 6;  shot 33-dark-search
 launch "--es q 'x'";                             sleep 2
 launch "--es demo settings";                     sleep 6;  shot 34-settings
+sw=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); sx=$(( ${sw%x*} / 2 )); sy=${sw#*x}
+adb shell input swipe $sx $(( sy * 62 / 100 )) $sx $(( sy * 30 / 100 )) 500; sleep 2; shot 34a-settings-middle
+adb shell input swipe $sx $(( sy * 62 / 100 )) $sx $(( sy * 20 / 100 )) 300; sleep 1
+adb shell input swipe $sx $(( sy * 62 / 100 )) $sx $(( sy * 20 / 100 )) 300; sleep 2; shot 34b-settings-bottom
 adb shell input keyevent KEYCODE_BACK;           sleep 2
 # a trip past enforcement cameras, driven at 90 km/h
 launch "--es route '50.9985,-114.0738;51.0462,-114.0577;auto'";         sleep 15; shot 35-route-past-cameras
@@ -186,6 +190,30 @@ adb emu geo fix -114.0652 51.0461 >/dev/null 2>&1 || true
 launch "--es demo home";                         sleep 4
 adb emu geo fix -114.0652 51.0462 >/dev/null 2>&1 || true
 sleep 14; shot 62-route-home
+
+# The trip history: two trips to places found by the search; after that the empty search box
+# offers them, the latest first, and a tap on one builds the route to it at once.
+launch "--es q 'calgary tower' --ez pick true";  sleep 10
+launch "--es demo routehere";                    sleep 12
+launch "--es demo trip";                         sleep 5
+launch "--es demo endtrip";                      sleep 3
+launch "--es q '6455 macleod' --ez pick true";   sleep 10
+launch "--es demo routehere";                    sleep 12
+launch "--es demo trip";                         sleep 5
+launch "--es demo endtrip";                      sleep 3
+launch "--es demo noroute";                      sleep 3
+launch "--es q 'x'";                             sleep 2
+adb shell input keyevent KEYCODE_BACK;           sleep 2
+launch "--es demo history";                      sleep 4;  shot 62a-trip-history
+launch "--es demo historygo";                    sleep 12; shot 62b-route-from-history
+# The settings in the light theme, from the top to the bottom
+launch "--es demo noroute";                      sleep 3
+launch "--es demo settings";                     sleep 5;  shot 62c-settings-light
+sw=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); sx=$(( ${sw%x*} / 2 )); sy=${sw#*x}
+adb shell input swipe $sx $(( sy * 62 / 100 )) $sx $(( sy * 30 / 100 )) 500; sleep 2; shot 62d-settings-light-middle
+adb shell input swipe $sx $(( sy * 62 / 100 )) $sx $(( sy * 20 / 100 )) 300; sleep 1
+adb shell input swipe $sx $(( sy * 62 / 100 )) $sx $(( sy * 20 / 100 )) 300; sleep 2; shot 62e-settings-light-bottom
+adb shell input keyevent KEYCODE_BACK;           sleep 2
 
 # A window half as tall, as in a split screen: the position stays in the free part of the map.
 size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
@@ -314,6 +342,11 @@ grep -h -o "window [0-9x]* dp: .*" work/report/logcat.txt | uniq | head -6
 grep -q "dp: compact panels" work/report/logcat.txt || { echo "ERROR: a half-height window did not get the compact panels"; exit 1; }
 grep -q "home: set" work/report/logcat.txt || { echo "ERROR: a place was not made the home"; exit 1; }
 grep -q "home: route asked" work/report/logcat.txt || { echo "ERROR: the home button did not ask for a route"; exit 1; }
+grep -h -o "history: .*" work/report/logcat.txt | head -8
+grep -q "history: 2 places, the latest: 6455 " work/report/logcat.txt || { echo "ERROR: the two trips were not kept in the trip history"; exit 1; }
+grep -q -E "history: shown, 2 places, the first: 6455 " work/report/logcat.txt || { echo "ERROR: the trip history was not shown under the search box, the latest trip first"; exit 1; }
+grep -q -i "history: route to 'calgary tower" work/report/logcat.txt || { echo "ERROR: a tap on a place of the history did not ask for the route to it"; exit 1; }
+if grep -q "history: [0-9]* places, the latest: B$" work/report/logcat.txt; then echo "ERROR: a route of the tests got into the trip history"; exit 1; fi
 grep -q -E "building of .*: [0-9]+ organisations" work/report/logcat.txt || { echo "ERROR: no organisations were found for a downtown address"; exit 1; }
 grep -q -E "trees: .* [1-9][0-9]* KB" work/report/logcat.txt || { echo "ERROR: no trees were planted"; exit 1; }
 grep -q -E "trees: [1-9][0-9]* of the city" work/report/logcat.txt || echo "WARNING: the data pack has no city trees yet"

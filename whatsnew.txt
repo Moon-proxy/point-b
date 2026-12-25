@@ -1,18 +1,9 @@
 [ru]
-• Дорожные происшествия обновляются каждые две минуты; ДТП так и подписаны, видно, когда список проверен.
-• Украинский язык переписан: фразы голоса и надписи теперь звучат естественно.
-• Карта всей Альберты — по желанию: «Настройки → Область карты». Загружается в фоне, пока вы пользуетесь картой Калгари.
-• К карте Калгари можно вернуться в любой момент, а карту Альберты удалить.
-• В настройках видно, от какого числа данные карты, и можно проверить обновление.
+• История поездок: нажмите на пустую строку поиска — появятся места, куда вы ездили. Нажатие на место сразу строит к нему маршрут.
+• Настройки стали аккуратнее: всё выровнено, ничего не выходит за край.
 [en]
-• Road incidents are refreshed every two minutes; collisions are labelled as such, and you can see when the list was checked.
-• Ukrainian is rewritten: the voice phrases and the texts sound natural now.
-• A map of all of Alberta, if you want it: Settings → Map area. It downloads in the background while you use the map of Calgary.
-• You can go back to the map of Calgary at any time and delete the map of Alberta.
-• The settings show the date of the map data and let you check for an update.
+• Trip history: tap the empty search box to see the places you drove to. A tap on a place builds the route to it at once.
+• The settings are tidier: everything is aligned and nothing sticks out.
 [uk]
-• Дорожні пригоди оновлюються кожні дві хвилини; ДТП так і підписано, видно, коли список перевірено.
-• Українську переписано: фрази голосу й написи тепер звучать природно.
-• Карта всієї Альберти — за бажанням: «Налаштування → Територія карти». Завантажується у фоні, поки ви користуєтеся картою Калгарі.
-• До карти Калгарі можна повернутися будь-коли, а карту Альберти видалити.
-• У налаштуваннях видно, від якого числа дані карти, і можна перевірити оновлення.
+• Історія поїздок: торкніться порожнього рядка пошуку — з'являться місця, куди ви їздили. Дотик до місця одразу будує до нього маршрут.
+• Налаштування стали охайнішими: усе вирівняно, нічого не виходить за край.

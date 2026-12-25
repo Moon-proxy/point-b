@@ -240,6 +240,8 @@
     <string name="theme_time_range">Dark from %1$s to %2$s</string>
     <string name="theme_no_sensor">This phone has no light sensor — choose “By time”</string>
     <string name="settings_assistant">Voice assistant</string>
+    <string name="settings_general">General</string>
+    <string name="settings_warnings">Cameras and speed</string>
     <string name="assistant_on">Speak aloud</string>
     <string name="assistant_language">Language</string>
     <string name="assistant_voice">Voice</string>
@@ -276,6 +278,9 @@
     <string name="voice_offer">A natural offline voice for the assistant (%1$d MB)</string>
     <string name="voice_get">Download</string>
     <string name="fav_title">Favourites</string>
+    <string name="history_title">Trip history</string>
+    <string name="history_clear">Clear the history</string>
+    <string name="history_cleared">The trip history is cleared</string>
     <string name="chip_home">Home</string>
     <string name="home_name">Home</string>
     <string name="home_button">My home</string>
@@ -299,8 +304,9 @@
     <string name="category_zoom_out">%1$s: none here, zoom out</string>
     <string name="speed_only_cameras">Only before a speed camera</string>
     <string name="settings_map">What the map shows</string>
-    <string name="map_places_none">Places: hidden, they appear when you search</string>
-    <string name="map_places_some">Places: groups chosen — %1$d</string>
+    <string name="map_places_label">Places on the map</string>
+    <string name="map_places_none">Hidden, they appear when you search</string>
+    <string name="map_places_some">Groups chosen: %1$d</string>
     <string name="map_places_title">Show on the map</string>
     <string name="map_places_clear">Hide all</string>
     <string name="map_traffic_cams">City cameras among the road events</string>

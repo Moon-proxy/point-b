@@ -242,6 +242,8 @@
     <string name="theme_time_range">Тёмная с %1$s до %2$s</string>
     <string name="theme_no_sensor">В телефоне нет датчика освещённости — выберите «По времени»</string>
     <string name="settings_assistant">Голосовой ассистент</string>
+    <string name="settings_general">Общие</string>
+    <string name="settings_warnings">Камеры и скорость</string>
     <string name="assistant_on">Говорить вслух</string>
     <string name="assistant_language">Язык</string>
     <string name="assistant_voice">Голос</string>
@@ -278,6 +280,9 @@
     <string name="voice_offer">Естественный офлайн-голос для ассистента (%1$d МБ)</string>
     <string name="voice_get">Скачать</string>
     <string name="fav_title">Избранное</string>
+    <string name="history_title">История поездок</string>
+    <string name="history_clear">Очистить историю</string>
+    <string name="history_cleared">История поездок очищена</string>
     <string name="chip_home">Дом</string>
     <string name="home_name">Дом</string>
     <string name="home_button">Мой дом</string>
@@ -301,8 +306,9 @@
     <string name="category_zoom_out">%1$s: здесь нет, уменьшите масштаб</string>
     <string name="speed_only_cameras">Только перед камерой скорости</string>
     <string name="settings_map">Что видно на карте</string>
-    <string name="map_places_none">Организации: скрыты, появляются по поиску</string>
-    <string name="map_places_some">Организации: выбрано групп — %1$d</string>
+    <string name="map_places_label">Организации на карте</string>
+    <string name="map_places_none">Скрыты, появляются по поиску</string>
+    <string name="map_places_some">Выбрано групп: %1$d</string>
     <string name="map_places_title">Показывать на карте</string>
     <string name="map_places_clear">Скрыть все</string>
     <string name="map_traffic_cams">Городские камеры в слое пробок</string>

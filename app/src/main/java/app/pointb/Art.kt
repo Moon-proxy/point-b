@@ -14,6 +14,32 @@ import kotlin.math.sin
 /** Small pictures the app paints for the map: a star, a stop sign, walls with windows. */
 object Art {
 
+    /** A place of the trip history: a grey disc with a clock on it. */
+    fun clock(context: Context, sizeDp: Float = 30f): Bitmap {
+        val d = context.resources.displayMetrics.density
+        val size = (sizeDp * d).toInt()
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val r = size / 2f
+        val u = size / 30f
+        p.color = Color.parseColor("#6C757D")
+        c.drawCircle(r, r, r, p)
+        p.color = Color.WHITE
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 2.2f * u
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeJoin = Paint.Join.ROUND
+        c.drawCircle(r, r, 8.2f * u, p)
+        // the hands: at twelve and at four
+        val hands = Path()
+        hands.moveTo(r, r - 5.2f * u)
+        hands.lineTo(r, r)
+        hands.lineTo(r + 3.6f * u, r + 2.2f * u)
+        c.drawPath(hands, p)
+        return bmp
+    }
+
     /** A starred place: a yellow disc with a white star. */
     /**
      * A house in a circle: blue and white for the home button and a home that is set, grey

@@ -242,6 +242,8 @@
     <string name="theme_time_range">Темна з %1$s до %2$s</string>
     <string name="theme_no_sensor">У телефоні немає датчика освітлення — виберіть «За часом»</string>
     <string name="settings_assistant">Голосовий асистент</string>
+    <string name="settings_general">Загальні</string>
+    <string name="settings_warnings">Камери та швидкість</string>
     <string name="assistant_on">Говорити вголос</string>
     <string name="assistant_language">Мова</string>
     <string name="assistant_voice">Голос</string>
@@ -278,6 +280,9 @@
     <string name="voice_offer">Природний офлайн-голос для асистента (%1$d МБ)</string>
     <string name="voice_get">Завантажити</string>
     <string name="fav_title">Обране</string>
+    <string name="history_title">Історія поїздок</string>
+    <string name="history_clear">Очистити історію</string>
+    <string name="history_cleared">Історію поїздок очищено</string>
     <string name="chip_home">Дім</string>
     <string name="home_name">Дім</string>
     <string name="home_button">Мій дім</string>
@@ -301,8 +306,9 @@
     <string name="category_zoom_out">%1$s: тут немає, зменште масштаб</string>
     <string name="speed_only_cameras">Лише перед камерою швидкості</string>
     <string name="settings_map">Що видно на карті</string>
-    <string name="map_places_none">Організації: приховано, з\'являються під час пошуку</string>
-    <string name="map_places_some">Організації: вибрано груп — %1$d</string>
+    <string name="map_places_label">Організації на карті</string>
+    <string name="map_places_none">Приховано, з\'являються під час пошуку</string>
+    <string name="map_places_some">Вибрано груп: %1$d</string>
     <string name="map_places_title">Показувати на карті</string>
     <string name="map_places_clear">Приховати всі</string>
     <string name="map_traffic_cams">Міські камери серед дорожніх подій</string>

@@ -31,6 +31,7 @@ import android.text.style.ImageSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import android.util.Log
+import android.view.MotionEvent
 import android.view.Choreographer
 import android.view.Gravity
 import android.view.ContextThemeWrapper
@@ -108,7 +109,8 @@ import kotlin.math.sin
 class MainActivity : AppCompatActivity() {
 
     /** One end of a route. [isMe]: follow the phone's position instead of fixed coordinates. */
-    private class Endpoint(val name: String, val lat: Double, val lon: Double, val isMe: Boolean)
+    /** [remembered]: a trip to this end goes into the trip history (the home and the routes of the tests do not). */
+    private class Endpoint(val name: String, val lat: Double, val lon: Double, val isMe: Boolean, val remembered: Boolean = true)
 
     /** One way to get there: the route, where it passes traffic lights, where its label goes on the map. */
     private class Option(
@@ -200,6 +202,7 @@ class MainActivity : AppCompatActivity() {
     private val houseTilesMade = java.util.concurrent.atomic.AtomicInteger()
     private var buildingShown = false
     private lateinit var favorites: Favorites
+    private lateinit var history: History
     private lateinit var voicePack: VoicePack
     private lateinit var neural: NeuralVoice
     private var voiceLoading = false
@@ -351,6 +354,15 @@ class MainActivity : AppCompatActivity() {
     /** Test aid: traffic lines made up along the route, in place of TomTom's. */
     private var jamDemo: List<RouteJams.Flow>? = null
     private var rowsWaitForFix = false
+
+    /** The list under the search box is the trip history: a tap on a row builds the route to it. */
+    private var listIsHistory = false
+
+    /** The history does not open by itself for a moment after its list was closed or the box cleared. */
+    private var historyQuietUntil = 0L
+
+    /** The place the destination of the route was taken from: what a trip to it is remembered as. */
+    private var routeToPlace: Place? = null
 
     /** The building in the card has no name: its title is only what kind of building it is. */
     private var buildingPlain = false
@@ -669,6 +681,7 @@ class MainActivity : AppCompatActivity() {
         assistant = Assistant(this, settings)
         drive = Drive(settings, assistant)
         favorites = Favorites(this)
+        history = History(this)
         voicePack = VoicePack(this)
         neural = NeuralVoice(this, voicePack)
         assistant.neural = neural
@@ -1614,11 +1627,7 @@ class MainActivity : AppCompatActivity() {
     // --------------------------------------------------------------- search
 
     private fun setupSearchUi() {
-        adapter = ResultsAdapter { place ->
-            hideKeyboard()
-            hideResults()
-            showPlace(place, moveCamera = true)
-        }
+        adapter = ResultsAdapter { place -> rowTapped(place) }
         resultsList.layoutManager = LinearLayoutManager(this)
         resultsList.adapter = adapter
 
@@ -1644,13 +1653,29 @@ class MainActivity : AppCompatActivity() {
         searchInput.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus && searchInput.text.isNotEmpty() && adapter.itemCount > 0) resultsCard.visibility = View.VISIBLE
         }
+        // a tap on the empty search box: where the user drove before, to go there again in one tap
+        searchInput.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_UP && searchInput.text.isEmpty()) {
+                ui.post { if (searchInput.text.isEmpty() && resultsCard.visibility != View.VISIBLE) showHistory() }
+            }
+            false
+        }
         clearBtn.setOnClickListener {
-            searchInput.setText("")
+            emptySearchBox()
             hideResults()
             hidePlace()
             clearFound()
         }
-        showAllRow.setOnClickListener { showAllFound() }
+        showAllRow.setOnClickListener {
+            if (listIsHistory) {
+                history.clear()
+                Log.i(TAG, "history: cleared")
+                hideResults()
+                toast(R.string.history_cleared)
+            } else {
+                showAllFound()
+            }
+        }
     }
 
     private fun runSearch(pickFirst: Boolean) {
@@ -1664,6 +1689,8 @@ class MainActivity : AppCompatActivity() {
         val q = searchInput.text.toString().trim()
         val gen = ++searchGen
         if (q.length < 2) {
+            // the box was emptied by hand while typing: the history comes back
+            if (q.isEmpty() && searchInput.hasFocus() && SystemClock.uptimeMillis() > historyQuietUntil && showHistory()) return
             adapter.submit(emptyList())
             hideResults()
             return
@@ -1714,14 +1741,14 @@ class MainActivity : AppCompatActivity() {
      * [known]: the distance is counted from where the phone is. Without that it is not shown at
      * all: counted from the middle of the map it would read as the way from the user.
      */
-    private fun toRow(p: Place, d: SearchDb, fromLat: Double, fromLon: Double, known: Boolean = true): ResultsAdapter.Row {
+    private fun toRow(p: Place, d: SearchDb, fromLat: Double, fromLon: Double, known: Boolean = true, picture: Bitmap? = null): ResultsAdapter.Row {
         val g = d.groups[p.grp]
         val subtitle = if (p.isAddress) {
             p.addr.ifEmpty { getString(R.string.kind_address) }
         } else {
             listOf(groupLabel(p.grp), localAddr(p.addr)).filter { it.isNotEmpty() }.joinToString(" · ")
         }
-        val icon = if (p.isAddress) {
+        val icon = picture ?: if (p.isAddress) {
             Icons.marker(this, "pin", Color.parseColor("#495057"), 30f)
         } else {
             Icons.marker(this, p.grp, ResultsAdapter.parseColor(g?.color), 30f)
@@ -1733,13 +1760,15 @@ class MainActivity : AppCompatActivity() {
     /** [everywhere]: how many places the whole data pack has for this name. */
     /** [tall]: the list takes the screen down to its lower edge (the card of the place steps aside). */
     private fun showRows(gen: Int, rows: List<ResultsAdapter.Row>, pickFirst: Boolean, everywhere: Int = 0, title: String = "",
-                         tall: Boolean = false) {
+                         tall: Boolean = false, isHistory: Boolean = false) {
         if (gen != searchGen || isDestroyed) return
         adapter.submit(rows)
+        listIsHistory = isHistory
         listTitle.text = title
         listTitle.visibility = if (title.isEmpty()) View.GONE else View.VISIBLE
-        showAllRow.visibility = if (everywhere > 1) View.VISIBLE else View.GONE
-        showAllRow.text = getString(R.string.show_all_on_map, min(everywhere, FOUND_MAX))
+        // the line over the list: all the found places on the map, or, over the history, its clearing
+        showAllRow.visibility = if (everywhere > 1 || isHistory) View.VISIBLE else View.GONE
+        showAllRow.text = if (isHistory) getString(R.string.history_clear) else getString(R.string.show_all_on_map, min(everywhere, FOUND_MAX))
         emptyText.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         resultsList.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
         val lp = resultsList.layoutParams
@@ -1762,6 +1791,60 @@ class MainActivity : AppCompatActivity() {
             hideResults()
             showPlace(rows[0].place, moveCamera = true)
         }
+    }
+
+    /** A row of the list under the search box was tapped. */
+    private fun rowTapped(place: Place) {
+        hideKeyboard()
+        val fromHistory = listIsHistory
+        hideResults()
+        if (fromHistory) {
+            // a place of the history is a place to go to: the route to it at once, from where the user is
+            Log.i(TAG, "history: route to '" + place.name + "'")
+            if (routeOn) clearRoute()
+            setRouteEnd(place, isDestination = true)
+        } else {
+            showPlace(place, moveCamera = true)
+        }
+    }
+
+    /** Empties the search box from the code: the trip history does not open by itself after that. */
+    private fun emptySearchBox() {
+        historyQuietUntil = SystemClock.uptimeMillis() + 800L
+        searchInput.setText("")
+    }
+
+    /**
+     * The trip history under the empty search box, the latest trip first. Returns false when
+     * there is nothing to show.
+     */
+    private fun showHistory(): Boolean {
+        val d = db ?: return false
+        val list = history.all()
+        if (list.isEmpty() || trip != null) return false
+        val gen = ++searchGen
+        val me = tracker.last
+        val c = map?.cameraPosition?.target
+        val fromLat = me?.latitude ?: c?.latitude ?: START_LAT
+        val fromLon = me?.longitude ?: c?.longitude ?: START_LON
+        val clock = Art.clock(this)
+        val rows = list.map { toRow(it, d, fromLat, fromLon, me != null, clock) }
+        Log.i(TAG, "history: shown, " + rows.size + " places, the first: " + rows[0].title)
+        showRows(gen, rows, pickFirst = false, title = getString(R.string.history_title), isHistory = true)
+        return true
+    }
+
+    /** A trip has begun: where it goes is remembered for the history under the search box. */
+    private fun rememberTrip() {
+        val to = routeTo ?: return
+        if (to.isMe || !to.remembered) return
+        // the place the end was taken from (the route may end at its door, some way from its own point)
+        val from = routeToPlace?.takeIf { it.name == to.name || Geo.distanceM(it.lat, it.lon, to.lat, to.lon) < 60.0 }
+        val p = (from ?: Place(History.HISTORY_ID, true, to.name, "pin", "", "", "", "", "", to.lat, to.lon, 0))
+            .copy(lat = to.lat, lon = to.lon, bld = 0, image = "")
+        if (p.id == INCIDENT_ID || p.id == CAMERA_ID) return
+        history.add(p)
+        Log.i(TAG, "history: " + history.all().size + " places, the latest: " + p.name)
     }
 
     // ------------------------------------------------------ category chips
@@ -1858,6 +1941,8 @@ class MainActivity : AppCompatActivity() {
         }
         resultsCard.visibility = View.GONE
         chipsScroll.visibility = View.VISIBLE
+        if (listIsHistory) historyQuietUntil = SystemClock.uptimeMillis() + 800L
+        listIsHistory = false
         searchInput.clearFocus()
     }
 
@@ -2705,6 +2790,7 @@ class MainActivity : AppCompatActivity() {
     private fun setRouteEnd(p: Place, isDestination: Boolean) {
         val end = endpointOf(p)
         if (isDestination) {
+            routeToPlace = p
             routeTo = end
             if (routeFrom == null) routeFrom = Endpoint(getString(R.string.route_me), 0.0, 0.0, true)
         } else {
@@ -2720,6 +2806,7 @@ class MainActivity : AppCompatActivity() {
         routeOn = false
         routeFrom = null
         routeTo = null
+        routeToPlace = null
         route = null
         routeLights = null
         options = emptyList()
@@ -3126,6 +3213,7 @@ class MainActivity : AppCompatActivity() {
     private fun beginTrip() {
         val r = route ?: return
         tripPending = false
+        rememberTrip()
         options = options.filter { it.route === r }
         chosen = 0
         val made = Trip(r, routeLights)
@@ -3562,9 +3650,9 @@ class MainActivity : AppCompatActivity() {
                     routeOn -> clearRoute()
                     foundPlaces.isNotEmpty() -> {
                         clearFound()
-                        searchInput.setText("")
+                        emptySearchBox()
                     }
-                    searchInput.text.isNotEmpty() -> searchInput.setText("")
+                    searchInput.text.isNotEmpty() -> emptySearchBox()
                     else -> {
                         isEnabled = false
                         onBackPressedDispatcher.onBackPressed()
@@ -3757,7 +3845,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 selected = null
                 routeFrom = Endpoint("A", a[0], a[1], false)
-                routeTo = Endpoint("B", b[0], b[1], false)
+                routeTo = Endpoint("B", b[0], b[1], false, remembered = false)
                 routeOn = true
                 hidePlace()
                 requestRoute()
@@ -3823,6 +3911,10 @@ class MainActivity : AppCompatActivity() {
                 applyFlow()
             }
             "noroute" -> clearRoute()
+            "history" -> showHistory()
+            // the tests: a route to the place of the open card; a tap on the second line of the history
+            "routehere" -> selected?.let { setRouteEnd(it, isDestination = true) }
+            "historygo" -> history.all().getOrNull(1)?.let { if (showHistory()) rowTapped(it) }
             // traffic made up along the route: a jam, a standstill, and the opposite roadway that must not count
             "jamtest" -> route?.let { r ->
                 val line = RouteJams(r.coords)
@@ -4186,7 +4278,7 @@ class MainActivity : AppCompatActivity() {
         hideResults()
         clearRoute()
         if (selected != null) hidePlace()
-        routeTo = Endpoint(getString(R.string.home_name), h.lat, h.lon, false)
+        routeTo = Endpoint(getString(R.string.home_name), h.lat, h.lon, false, remembered = false)      // the home has its own button
         routeFrom = Endpoint(getString(R.string.route_me), 0.0, 0.0, true)
         routeOn = true
         Log.i(TAG, "home: route asked")
@@ -5477,6 +5569,8 @@ class MainActivity : AppCompatActivity() {
         ContextThemeWrapper(this, if (Palette.dark) R.style.Theme_PointB_Dark else R.style.Theme_PointB)
 
     private fun showSettings() {
+        hideKeyboard()
+        searchInput.clearFocus()
         val groups = (db?.groups?.values ?: emptyList()).filter { it.onMap }.map { it.id to groupLabel(it.id) }.sortedBy { it.second }
         SettingsDialog(
             this, settings, assistant, onTheme = { watchTheme() }, onAbout = { showAbout() }, voiceHost = voiceHost,

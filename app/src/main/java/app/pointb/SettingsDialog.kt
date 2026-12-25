@@ -5,18 +5,17 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import android.text.SpannableString
 import android.text.format.DateFormat
+import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -25,7 +24,16 @@ import androidx.core.widget.TextViewCompat
 import com.google.android.material.button.MaterialButton
 import java.util.Locale
 
-/** The "Settings" window: the language, the theme of the map, the voice assistant, what the map shows. Every change applies at once. */
+/**
+ * The "Settings" window: the language, the theme of the map, the voice assistant, the area of
+ * the map, what the map shows. Every change applies at once.
+ *
+ * Every line is built the same way, so the window reads as one list: a setting with a few
+ * values is its name with the chosen value under it (a tap opens the list of values), a switch
+ * is its name with the switch at the right edge, an action is one line in the accent colour.
+ * All of them begin at the same left edge as the title and end at the same right edge; nothing
+ * is sized by its text, so no text can push a control out of the window.
+ */
 class SettingsDialog(
     private val host: Context,
     private val settings: Settings,
@@ -62,21 +70,25 @@ class SettingsDialog(
 
     private val ctx = ContextThemeWrapper(host, if (Palette.dark) R.style.Theme_PointB_Dark else R.style.Theme_PointB)
     private val density = host.resources.displayMetrics.density
-    private lateinit var voiceSpinner: Spinner
+    private lateinit var voiceRow: Choice
     private lateinit var voiceHint: TextView
     private var voiceNames: List<String> = emptyList()
 
     private fun dp(v: Int): Int = (v * density + 0.5f).toInt()
+
+    /** The left and right edge of every line: the same as the title of the window has. */
+    private val side = dp(24)
 
     private var dialog: AlertDialog? = null
 
     fun show() {
         val box = LinearLayout(ctx)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(dp(22), dp(4), dp(22), dp(4))
+        box.setPadding(0, dp(2), 0, dp(8))
 
         // ---- the language of the texts and of the voice; the screen is made again in the new one
-        box.addView(row(R.string.assistant_language, spinner(Lang.ALL.map { it.second }, Lang.ALL.indexOfFirst { it.first == settings.language }) { i ->
+        box.addView(header(R.string.settings_general, first = true))
+        val language = Choice(R.string.assistant_language) { i ->
             val code = Lang.ALL[i].first
             if (settings.language != code) {
                 settings.language = code
@@ -85,20 +97,18 @@ class SettingsDialog(
                 dialog?.dismiss()
                 onLanguage()
             }
-        }))
+        }
+        language.set(Lang.ALL.map { it.second }, Lang.ALL.indexOfFirst { it.first == settings.language })
+        box.addView(language.view)
 
         // ---- theme
         val themes = listOf("light" to R.string.theme_light, "dark" to R.string.theme_dark, "time" to R.string.theme_time, "sensor" to R.string.theme_sensor)
-        val range = TextView(ctx)
-        range.setPadding(0, 0, 0, dp(6))
-        range.textSize = 14f
-        range.gravity = Gravity.END
-        range.setTextColor(Palette.accent)
+        val range = action("") {}
         fun showRange() {
             range.visibility = if (settings.theme == "time") View.VISIBLE else View.GONE
             range.text = host.getString(R.string.theme_time_range, clock(settings.darkFrom), clock(settings.darkTo))
         }
-        box.addView(row(R.string.settings_theme, spinner(themes.map { host.getString(it.second) }, themes.indexOfFirst { it.first == settings.theme }) { i ->
+        val theme = Choice(R.string.settings_theme) { i ->
             val chosen = themes[i].first
             if (chosen == "sensor") {
                 val sm = host.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -109,8 +119,10 @@ class SettingsDialog(
             settings.theme = chosen
             showRange()
             onTheme()
-        }))
-        box.addView(range, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        theme.set(themes.map { host.getString(it.second) }, themes.indexOfFirst { it.first == settings.theme })
+        box.addView(theme.view)
+        box.addView(range)
         showRange()
         range.setOnClickListener {
             pickTime(settings.darkFrom) { from ->
@@ -126,12 +138,12 @@ class SettingsDialog(
         // ---- assistant
         box.addView(header(R.string.settings_assistant))
         box.addView(switch(R.string.assistant_on, settings.voiceOn) { settings.voiceOn = it })
-        voiceSpinner = Spinner(ctx)
-        box.addView(row(R.string.assistant_voice, voiceSpinner))
+        voiceRow = Choice(R.string.assistant_voice) { position -> voiceChosen(position) }
+        box.addView(voiceRow.view)
         // two buttons of one size on one line, whatever the language
         val buttons = LinearLayout(ctx)
         buttons.orientation = LinearLayout.HORIZONTAL
-        buttons.setPadding(0, dp(2), 0, dp(2))
+        buttons.setPadding(side, dp(4), side, dp(6))
         val test = button(R.string.assistant_test)
         test.setOnClickListener {
             assistant.applyVoice()
@@ -150,15 +162,11 @@ class SettingsDialog(
             }
         }
         val second = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        second.marginStart = dp(10)
+        second.marginStart = dp(12)
         buttons.addView(install, second)
         box.addView(buttons)
-        downloadRow = TextView(ctx)
-        downloadRow.textSize = 14f
-        downloadRow.setTextColor(Palette.accent)
-        downloadRow.setPadding(0, dp(6), 0, dp(6))
-        downloadRow.setOnClickListener {
-            if (downloading || voiceHost.neuralReady) return@setOnClickListener
+        downloadRow = action("") {
+            if (downloading || voiceHost.neuralReady) return@action
             downloading = true
             downloadRow.text = host.getString(R.string.voice_downloading, 0, VoicePack.SIZE_MB)
             voiceHost.downloadVoice(
@@ -175,10 +183,12 @@ class SettingsDialog(
         voiceHint.textSize = 13f
         voiceHint.setText(R.string.assistant_no_voice)
         voiceHint.setTextColor(0xFFE8590C.toInt())
+        voiceHint.setPadding(side, dp(2), side, dp(6))
         voiceHint.visibility = View.GONE
         box.addView(voiceHint)
 
         // ---- cameras and speed
+        box.addView(header(R.string.settings_warnings))
         box.addView(switch(R.string.settings_cameras, settings.cameraWarn) { settings.cameraWarn = it })
         box.addView(slider(R.string.camera_distance, 100, 1000, 50, settings.cameraDistance,
             { host.getString(R.string.meters_value, it) }) { settings.cameraDistance = it })
@@ -190,18 +200,20 @@ class SettingsDialog(
         // ---- the area of the map and its data
         box.addView(header(R.string.area_header))
         val areas = listOf(DataPack.CALGARY to R.string.area_calgary, DataPack.ALBERTA to R.string.area_alberta)
-        box.addView(row(R.string.area_label, spinner(areas.map { host.getString(it.second) }, areas.indexOfFirst { it.first == areaNow }) { i ->
+        val area = Choice(R.string.area_label) { i ->
             dialog?.dismiss()
             onArea(areas[i].first)
-        }))
+        }
+        area.set(areas.map { host.getString(it.second) }, areas.indexOfFirst { it.first == areaNow })
+        box.addView(area.view)
         if (dataDate.isNotEmpty()) {
-            box.addView(link(host.getString(R.string.area_data, dataDate)) {
+            box.addView(action(host.getString(R.string.area_data, dataDate)) {
                 dialog?.dismiss()
                 onCheckData()
             })
         }
         if (albertaKeptMb > 0) {
-            box.addView(link(host.getString(R.string.area_delete, albertaKeptMb)) {
+            box.addView(action(host.getString(R.string.area_delete, albertaKeptMb)) {
                 dialog?.dismiss()
                 onDeleteAlberta()
             })
@@ -209,16 +221,11 @@ class SettingsDialog(
 
         // ---- what the map shows
         box.addView(header(R.string.settings_map))
-        val layers = TextView(ctx)
-        layers.textSize = 15f
-        layers.setTextColor(Palette.accent)
-        layers.setPadding(0, dp(6), 0, dp(6))
-        fun showLayers() {
+        fun layersText(): String {
             val n = settings.poiGroups.size
-            layers.text = if (n == 0) host.getString(R.string.map_places_none) else host.getString(R.string.map_places_some, n)
+            return if (n == 0) host.getString(R.string.map_places_none) else host.getString(R.string.map_places_some, n)
         }
-        showLayers()
-        layers.setOnClickListener {
+        val layers = Line(R.string.map_places_label) { line ->
             val chosen = HashSet(settings.poiGroups)
             val checked = BooleanArray(groups.size) { groups[it].first in chosen }
             AlertDialog.Builder(ctx)
@@ -228,17 +235,18 @@ class SettingsDialog(
                 }
                 .setPositiveButton(R.string.done) { _, _ ->
                     settings.poiGroups = chosen
-                    showLayers()
+                    line.text = layersText()
                     onLayers()
                 }
                 .setNeutralButton(R.string.map_places_clear) { _, _ ->
                     settings.poiGroups = emptySet()
-                    showLayers()
+                    line.text = layersText()
                     onLayers()
                 }
                 .show()
         }
-        box.addView(layers)
+        layers.text = layersText()
+        box.addView(layers.view)
         box.addView(switch(R.string.map_traffic_cams, settings.trafficCams) {
             settings.trafficCams = it
             onLayers()
@@ -259,13 +267,88 @@ class SettingsDialog(
         assistant.start { fillVoices() }
     }
 
-    /** A line of text that is tapped like a link. */
-    private fun link(text: String, tapped: () -> Unit): TextView {
+    /** A line of two: the name of a setting and, under it in grey, what it is set to. A tap does [tapped]. */
+    private inner class Line(title: Int, tapped: (Line) -> Unit) {
+        val view = LinearLayout(ctx)
+        private val value = TextView(ctx)
+
+        var text: String
+            get() = value.text.toString()
+            set(v) {
+                value.text = v
+            }
+
+        init {
+            view.orientation = LinearLayout.VERTICAL
+            view.gravity = Gravity.CENTER_VERTICAL
+            view.minimumHeight = dp(60)
+            view.setPadding(side, dp(9), side, dp(9))
+            val name = TextView(ctx)
+            name.setText(title)
+            name.textSize = 16f
+            name.setTextColor(Palette.text)
+            value.textSize = 14f
+            value.setTextColor(Palette.text2)
+            value.setPadding(0, dp(2), 0, 0)
+            view.addView(name)
+            view.addView(value)
+            tappable(view)
+            view.setOnClickListener { tapped(this@Line) }
+        }
+    }
+
+    /**
+     * A setting with a few values to choose from: its name and, under it, the value chosen.
+     * A tap on the line opens the list of the values.
+     */
+    private inner class Choice(private val title: Int, private val changed: (Int) -> Unit) {
+        private val line = Line(title) { open() }
+        val view: View get() = line.view
+        private var labels: List<String> = emptyList()
+        private var selected = 0
+
+        fun set(all: List<String>, chosen: Int) {
+            labels = all
+            selected = if (all.isEmpty()) 0 else chosen.coerceIn(0, all.size - 1)
+            line.text = all.getOrNull(selected) ?: ""
+        }
+
+        private fun open() {
+            if (labels.isEmpty()) return
+            AlertDialog.Builder(ctx)
+                .setTitle(title)
+                .setSingleChoiceItems(labels.toTypedArray(), selected) { d, which ->
+                    d.dismiss()
+                    if (which != selected) {
+                        selected = which
+                        line.text = labels[which]
+                        changed(which)
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+    }
+
+    /** The line answers a touch the way a list item does. */
+    private fun tappable(v: View) {
+        val out = TypedValue()
+        ctx.theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true)
+        if (out.resourceId != 0) v.setBackgroundResource(out.resourceId)
+        v.isClickable = true
+        v.isFocusable = true
+    }
+
+    /** One line in the accent colour that does something when tapped. */
+    private fun action(text: String, tapped: () -> Unit): TextView {
         val v = TextView(ctx)
         v.text = text
-        v.textSize = 14f
+        v.textSize = 15f
         v.setTextColor(Palette.accent)
-        v.setPadding(0, dp(6), 0, dp(6))
+        v.gravity = Gravity.CENTER_VERTICAL
+        v.minHeight = dp(46)
+        v.setPadding(side, dp(8), side, dp(8))
+        tappable(v)
         v.setOnClickListener { tapped() }
         return v
     }
@@ -279,8 +362,8 @@ class SettingsDialog(
         b.ellipsize = android.text.TextUtils.TruncateAt.END
         b.insetTop = dp(2)
         b.insetBottom = dp(2)
-        b.minHeight = dp(42)
-        b.minimumHeight = dp(42)
+        b.minHeight = dp(44)
+        b.minimumHeight = dp(44)
         b.setPadding(dp(8), 0, dp(8), 0)
         TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(b, 11, 14, 1, TypedValue.COMPLEX_UNIT_SP)
         return b
@@ -318,35 +401,33 @@ class SettingsDialog(
             }
         }
         voiceNames = names
-        val adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_item, labels)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        voiceSpinner.onItemSelectedListener = null
-        voiceSpinner.adapter = adapter
         val recorded = names.indexOf("r" + assistant.recorded)
         val chosen = when {
             recorded >= 0 -> recorded
             neural -> names.indexOf("n" + settings.neuralVoice.coerceIn(0, 9)).coerceAtLeast(0)
             else -> names.indexOf(settings.voiceName).coerceAtLeast(0)
         }
-        voiceSpinner.setSelection(chosen, false)
-        voiceSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val name = voiceNames.getOrNull(position) ?: return
-                if (name.startsWith("r") && name.length == 3) {
-                    settings.setPhraseVoice(assistant.lang, name.substring(1))
-                    showVoiceHint()
-                    return
-                }
-                settings.setPhraseVoice(assistant.lang, "")
-                if (name.startsWith("n") && name.length == 2) {
-                    settings.neuralVoice = name.substring(1).toInt()
-                    return
-                }
-                if (name == settings.voiceName) return
-                settings.voiceName = name
-                assistant.applyVoice()
-            }
+        voiceRow.set(labels, chosen)
+        showVoiceHint()
+    }
+
+    /** A voice was picked in the list: a recorded one, one of the offline model, or one of the phone. */
+    private fun voiceChosen(position: Int) {
+        val name = voiceNames.getOrNull(position) ?: return
+        if (name.startsWith("r") && name.length == 3) {
+            settings.setPhraseVoice(assistant.lang, name.substring(1))
+            showVoiceHint()
+            return
+        }
+        settings.setPhraseVoice(assistant.lang, "")
+        if (name.startsWith("n") && name.length == 2) {
+            settings.neuralVoice = name.substring(1).toInt()
+            showVoiceHint()
+            return
+        }
+        if (name != settings.voiceName) {
+            settings.voiceName = name
+            assistant.applyVoice()
         }
         showVoiceHint()
     }
@@ -356,86 +437,80 @@ class SettingsDialog(
             assistant.recorded.isNotEmpty()) View.GONE else View.VISIBLE
     }
 
-    private fun header(text: Int): TextView {
+    /** The name of a group of settings, with a thin line over it that parts it from the group before. */
+    private fun header(text: Int, first: Boolean = false): View {
+        val box = LinearLayout(ctx)
+        box.orientation = LinearLayout.VERTICAL
+        if (!first) {
+            val line = View(ctx)
+            line.setBackgroundColor(Palette.line)
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+            lp.topMargin = dp(10)
+            box.addView(line, lp)
+        }
         val v = TextView(ctx)
         v.setText(text)
-        v.textSize = 13f
+        v.textSize = 12f
         v.setTypeface(v.typeface, android.graphics.Typeface.BOLD)
         v.isAllCaps = true
-        v.letterSpacing = 0.04f
+        v.letterSpacing = 0.08f
         v.setTextColor(Palette.accent)
-        v.setPadding(0, dp(14), 0, dp(4))
-        return v
+        v.setPadding(side, dp(if (first) 6 else 18), side, dp(4))
+        box.addView(v)
+        return box
     }
 
     private fun switch(text: Int, on: Boolean, changed: (Boolean) -> Unit): View {
         val v = SwitchCompat(ctx)
         v.setText(text)
-        v.textSize = 15f
+        v.textSize = 16f
+        v.setTextColor(Palette.text)
         v.isChecked = on
-        v.setPadding(0, dp(5), 0, dp(5))
+        v.minHeight = dp(52)
+        v.switchPadding = dp(16)
+        v.setPadding(side, dp(6), side, dp(6))
         v.setOnCheckedChangeListener { _, value -> changed(value) }
         return v
     }
 
-    /** A slider with its value written above it. */
+    /** A slider: its name with the value, in the accent colour, at the end of the line; the bar under it. */
     private fun slider(label: Int, min: Int, max: Int, step: Int, value: Int, format: (Int) -> String, changed: (Int) -> Unit): View {
         val box = LinearLayout(ctx)
         box.orientation = LinearLayout.VERTICAL
-        box.setPadding(0, dp(4), 0, dp(2))
+        box.setPadding(0, dp(10), 0, dp(4))
         val title = TextView(ctx)
-        title.textSize = 15f
+        title.textSize = 16f
+        title.setTextColor(Palette.text)
+        title.setPadding(side, 0, side, 0)
         val start = value.coerceIn(min, max)
-        title.text = host.getString(label) + " " + format(start)
+        fun write(v: Int) {
+            val name = host.getString(label)
+            val text = SpannableString(name + " " + format(v))
+            text.setSpan(ForegroundColorSpan(Palette.accent), name.length + 1, text.length, 0)
+            title.text = text
+        }
+        write(start)
         val bar = SeekBar(ctx)
         bar.max = (max - min) / step
         bar.progress = (start - min) / step
+        // the bar begins and ends where the texts do; the room for the knob at its ends is beyond that
+        val knob = dp(16)
+        bar.setPadding(knob, dp(10), knob, dp(8))
         bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 val v = min + progress * step
-                title.text = host.getString(label) + " " + format(v)
+                write(v)
                 if (fromUser) changed(v)
             }
         })
         box.addView(title)
-        box.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.marginStart = side - knob
+        lp.marginEnd = side - knob
+        box.addView(bar, lp)
         return box
-    }
-
-    private fun row(label: Int, control: View): View {
-        val line = LinearLayout(ctx)
-        line.orientation = LinearLayout.HORIZONTAL
-        line.gravity = Gravity.CENTER_VERTICAL
-        line.setPadding(0, dp(1), 0, dp(1))
-        val t = TextView(ctx)
-        t.setText(label)
-        t.textSize = 15f
-        // the label keeps its width; a long choice is cut short instead of squeezing the label
-        line.addView(t, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        line.addView(View(ctx), LinearLayout.LayoutParams(dp(12), 1, 1f))
-        line.addView(control, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        return line
-    }
-
-    private fun spinner(labels: List<String>, selected: Int, changed: (Int) -> Unit): Spinner {
-        val s = Spinner(ctx)
-        val adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_item, labels)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        s.adapter = adapter
-        val start = selected.coerceAtLeast(0)
-        s.setSelection(start, false)
-        s.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            private var last = start
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                if (position == last) return
-                last = position
-                changed(position)
-            }
-        }
-        return s
     }
 
     private fun clock(minutes: Int): String = String.format(Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
