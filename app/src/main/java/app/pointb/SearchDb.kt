@@ -352,8 +352,15 @@ class SearchDb(file: File) : Closeable {
     /** False for a data pack built before public transport was put into it. */
     val hasTransit: Boolean = columns("tstop").contains("code") && columns("ttime").contains("times")
 
-    /** A stop: [code] is the number the transit agency knows it by; [routes] the numbers of the routes that call, in order. */
-    class TStop(val id: Int, val code: String, val name: String, val lat: Double, val lon: Double, val routes: List<String>, val train: Boolean)
+    /**
+     * A stop: [code] is the number riders know it by, [sid] the name the agency's data (and its
+     * live feeds) call it; [routes] the numbers of the routes that call, in order.
+     */
+    class TStop(val id: Int, val code: String, val name: String, val lat: Double, val lon: Double, val routes: List<String>,
+                val train: Boolean, val sid: String)
+
+    /** The first packs with public transport did not keep the agency's own name of a stop: there it is the stop's number. */
+    private val stopCols: String = "id, code, name, lat, lon, routes, kind" + if (columns("tstop").contains("sid")) ", sid" else ", code"
 
     /** A route: its number as riders know it, its name; [train]: light rail, not a bus. */
     class TRoute(val id: Int, val short: String, val name: String, val train: Boolean)
@@ -364,14 +371,14 @@ class SearchDb(file: File) : Closeable {
     private fun readStop(c: Cursor): TStop =
         // a route may be in the list once for each edition of the timetable: each number once
         TStop(c.getInt(0), c.getString(1), c.getString(2), c.getDouble(3), c.getDouble(4),
-            c.getString(5).split(',').filter { it.isNotEmpty() }.distinct(), c.getInt(6) == 0)
+            c.getString(5).split(',').filter { it.isNotEmpty() }.distinct(), c.getInt(6) == 0, c.getString(7))
 
     /** The stops in a part of the map, the train stations first. */
     fun transitStopsIn(south: Double, west: Double, north: Double, east: Double, limit: Int): List<TStop> {
         if (!hasTransit) return emptyList()
         val out = ArrayList<TStop>()
         val args = arrayOf(south.toString(), north.toString(), west.toString(), east.toString(), limit.toString())
-        db.rawQuery("SELECT id, code, name, lat, lon, routes, kind FROM tstop WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? " +
+        db.rawQuery("SELECT $stopCols FROM tstop WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? " +
             "ORDER BY kind, id LIMIT ?", args).use { c ->
             while (c.moveToNext()) out.add(readStop(c))
         }
@@ -380,7 +387,7 @@ class SearchDb(file: File) : Closeable {
 
     fun transitStop(id: Int): TStop? {
         if (!hasTransit) return null
-        return db.rawQuery("SELECT id, code, name, lat, lon, routes, kind FROM tstop WHERE id = ?", arrayOf(id.toString())).use { c ->
+        return db.rawQuery("SELECT $stopCols FROM tstop WHERE id = ?", arrayOf(id.toString())).use { c ->
             if (c.moveToFirst()) readStop(c) else null
         }
     }

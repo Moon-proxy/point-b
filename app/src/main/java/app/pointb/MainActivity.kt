@@ -1651,7 +1651,7 @@ class MainActivity : AppCompatActivity() {
             stopLiveAsking = true
             transitExec.execute {
                 val got = try {
-                    Transit.arrivals(s.code)
+                    Transit.arrivals(s.sid)
                 } catch (e: Exception) {
                     Log.i(TAG, "transit: no live arrivals: $e")
                     null
