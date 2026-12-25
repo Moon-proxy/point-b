@@ -6,7 +6,8 @@ every trip at every stop, and the days each trip runs) and writes it to the data
 data pack in a shape a phone can ask quickly:
 
   troute  the routes: their number, name, kind (0 a train, 3 a bus) and colour
-  tstop   the stops: the agency's own number of the stop, its name, its place, the routes that call
+  tstop   the stops: the number riders know the stop by ("code") and the one the agency's data
+          names it by ("sid", which the live data uses), its name, its place, the routes that call
   thead   the destinations shown on the front of a bus
   ttime   for a stop, a route, a destination and a kind of day: every departure of that day,
           minutes after midnight, packed (each as its difference from the one before)
@@ -169,7 +170,7 @@ def build(gtfs, db_path, bbox=None):
         if box and not (box[0] <= lon <= box[2] and box[1] <= lat <= box[3]):
             continue
         stops[sid] = len(stops) + 1
-        stop_rows[stops[sid]] = [r.get("stop_code", "") or sid, r.get("stop_name", ""), lat, lon]
+        stop_rows[stops[sid]] = [r.get("stop_code", "") or sid, r.get("stop_name", ""), lat, lon, sid]
 
     # ---- the times: first where every trip ends, then every departure before that
     last_seq = {}
@@ -224,7 +225,7 @@ def build(gtfs, db_path, bbox=None):
         CREATE TABLE troute (id INTEGER PRIMARY KEY, rid TEXT NOT NULL, short TEXT NOT NULL, name TEXT NOT NULL,
                              kind INTEGER NOT NULL, color TEXT NOT NULL);
         CREATE TABLE tstop (id INTEGER PRIMARY KEY, code TEXT NOT NULL, name TEXT NOT NULL, lat REAL NOT NULL,
-                            lon REAL NOT NULL, routes TEXT NOT NULL, kind INTEGER NOT NULL);
+                            lon REAL NOT NULL, routes TEXT NOT NULL, kind INTEGER NOT NULL, sid TEXT NOT NULL);
         CREATE TABLE thead (id INTEGER PRIMARY KEY, text TEXT NOT NULL);
         CREATE TABLE ttime (stop INTEGER NOT NULL, route INTEGER NOT NULL, head INTEGER NOT NULL, svc INTEGER NOT NULL,
                             times BLOB NOT NULL, PRIMARY KEY (stop, route, head, svc)) WITHOUT ROWID;
@@ -236,10 +237,11 @@ def build(gtfs, db_path, bbox=None):
     db.executemany("INSERT INTO troute VALUES (?,?,?,?,?,?)", route_rows)
     # a stop no trip calls at is of no use on the map
     used = [s for s in stop_rows if s in stop_routes]
-    db.executemany("INSERT INTO tstop VALUES (?,?,?,?,?,?,?)", [
+    db.executemany("INSERT INTO tstop VALUES (?,?,?,?,?,?,?,?)", [
         (s, stop_rows[s][0], stop_rows[s][1], stop_rows[s][2], stop_rows[s][3],
          # a route comes once for each edition of the timetable in the feed: its number once
-         ",".join(dict.fromkeys(route_rows[i - 1][2] for i in sorted(stop_routes[s], key=route_order))), stop_kind.get(s, 3))
+         ",".join(dict.fromkeys(route_rows[i - 1][2] for i in sorted(stop_routes[s], key=route_order))), stop_kind.get(s, 3),
+         stop_rows[s][4])
         for s in used])
     db.execute("CREATE INDEX tstop_at ON tstop (lat, lon)")
     db.execute("CREATE INDEX tstop_code ON tstop (code)")
